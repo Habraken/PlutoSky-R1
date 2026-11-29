@@ -4,7 +4,7 @@ product: PlutoSky 7020 AD936X SDR
 doc_id: OSSDRLAB-PlutoSky-7020-QSG
 version: 1.0
 date: 2026-11-12
-repo: https://github.com/OpenSourceSDRLab/PlutoSky_7020_AD936X_SDR
+repo: https://github.com/OpenSourceSDRLab/PlutoSky-R1
 ---
 
 <!-- ossl:header -->

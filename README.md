@@ -1,6 +1,6 @@
 <p><a href="https://www.opensourcesdrlab.com"><img src="images/OpenSourceSDRLab-banner.jpg" alt="OpenSourceSDRLab" width="100%"></a></p>
 
-# PlutoSky_7020_AD936X_SDR
+# PlutoSky-R1
 
 Hardware files, firmware and documentation for the **OpenSourceSDRLab PlutoSky 7020 AD936X SDR** ("New PlutoSky"), a PlutoSDR-compatible software-defined radio with a Zynq-7020, an AD9361 transceiver, transmit amplifiers and Gigabit Ethernet.
 
