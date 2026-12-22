@@ -21,6 +21,7 @@ Hardware files, firmware and documentation for the **OpenSourceSDRLab PlutoSky 7
 - Interfaces: **Gigabit Ethernet**, USB-C **OTG** (USB 2.0), USB-C **DEBUG** (JTAG + UART, power), GPIO expansion header, external LO and reference clock inputs
 - Firmware: port of the Analog Devices PlutoSDR firmware v0.38; works with libiio, IIO Oscilloscope, GNU Radio, MATLAB and other PlutoSDR software
 - Aluminium enclosure with fan; CAD files in `3D case/`
+- Mechanical files for the board in `hardware/mechanical/`: 3D model (STEP), outline drawing (DWG) and the connector-layout PCB (Altium PcbDoc)
 
 ## Quick start
 
@@ -35,6 +36,7 @@ The full steps are in the **[Quick Start Guide](docs/Quick-Start-Guide.md)** ([P
 | Path | Contents |
 |---|---|
 | `hardware/` | Schematics: current revision with PA, PA-bypass variant, and the earlier 2025-05 revision (PDF) |
+| `hardware/mechanical/` | Board 3D model (`PlutoSky-R1_3D.step`), outline drawing (`PlutoSky-R1_outline.dwg`) and connector-layout PCB (`PlutoSky-R1_interface-layout.PcbDoc`, Altium Designer) |
 | `firmware/` | Where to get the prebuilt firmware; `firmware/source/` has the firmware source changes |
 | `3D case/` | Enclosure CAD files (STEP, DWG) |
 | `docs/` | Quick Start Guide (Markdown and PDF) |
