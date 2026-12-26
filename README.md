@@ -21,7 +21,7 @@ Hardware files, firmware and documentation for the **OpenSourceSDRLab PlutoSky 7
 - Interfaces: **Gigabit Ethernet**, USB-C **OTG** (USB 2.0), USB-C **DEBUG** (JTAG + UART, power), GPIO expansion header, external LO and reference clock inputs
 - Firmware: port of the Analog Devices PlutoSDR firmware v0.38; works with libiio, IIO Oscilloscope, GNU Radio, MATLAB and other PlutoSDR software
 - Aluminium enclosure with fan; CAD files in `3D case/`
-- Mechanical files for the board in `hardware/mechanical/`: 3D model (STEP), outline drawing (DWG) and the connector-layout PCB (Altium PcbDoc)
+- PCB and mechanical files for the board in `hardware/PCB/`: 3D model (STEP), outline drawing (DWG) and the connector-layout PCB (Altium PcbDoc)
 
 ## Quick start
 
@@ -36,7 +36,7 @@ The full steps and the bare-metal Vivado/Vitis test designs are in the **[Quick 
 | Path | Contents |
 |---|---|
 | `hardware/` | Schematics: current revision with PA, PA-bypass variant, and the earlier 2025-05 revision (PDF) |
-| `hardware/mechanical/` | Board 3D model (`PlutoSky-R1_3D.step`), outline drawing (`PlutoSky-R1_outline.dwg`) and connector-layout PCB (`PlutoSky-R1_interface-layout.PcbDoc`, Altium Designer) |
+| `hardware/PCB/` | Board 3D model (`PlutoSky-R1_3D.step`), outline drawing (`PlutoSky-R1_outline.dwg`) and connector-layout PCB (`PlutoSky-R1_interface-layout.PcbDoc`, Altium Designer) |
 | `firmware/` | Where to get the prebuilt firmware; `firmware/source/` has the firmware source changes |
 | `vivado/AD936X/` | Bare-metal AD936X reference design: Analog Devices HDL library and `fmcomms2` project adapted to this board (`AD936X_PL/projects/fmcomms2/zc702/zc702.xpr`), no-OS AD9361 application sources and `system_top.xsa` (`AD936X_PS/`) |
 | `vivado/AD936X_only_PL/` | Logic-only AD936X test: Verilog that sets up the AD9361 over SPI and sends test tones, Vivado project `AD936X_only_PL.xpr` |

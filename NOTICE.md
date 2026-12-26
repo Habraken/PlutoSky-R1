@@ -17,7 +17,7 @@ All other material keeps its original copyright notices and licences:
 | Root file system (`uramdisk.image.gz`, rootfs in `pluto.dfu`), built with buildroot | Releases | buildroot and the authors of each package (libiio, BusyBox, glibc ...) | GPL-2.0, LGPL and other open-source licences of each package |
 | FPGA design (bitstream in `BOOT.bin` / `pluto.dfu`) | Releases | Analog Devices, Inc. (HDL), Xilinx/AMD (IP cores) | Analog Devices HDL licence; Xilinx/AMD licence terms |
 | First-stage boot loader `fsbl.elf` | Releases | Xilinx/AMD | Xilinx/AMD licence terms |
-| 3D component models (connectors, headers and other parts) inside `hardware/mechanical/PlutoSky-R1_3D.step` and embedded in `hardware/mechanical/PlutoSky-R1_interface-layout.PcbDoc` | repository | their original authors (author information is kept in the model files) | terms of each model's original source |
+| 3D component models (connectors, headers and other parts) inside `hardware/PCB/PlutoSky-R1_3D.step` and embedded in `hardware/PCB/PlutoSky-R1_interface-layout.PcbDoc` | repository | their original authors (author information is kept in the model files) | terms of each model's original source |
 
 **Bare-metal test designs in `vivado/`.** Apart from the files listed at the top, the source code in `vivado/` comes from Analog Devices, Xilinx/AMD and other third parties. It keeps its original copyright notices and licences, which have not been changed:
 
