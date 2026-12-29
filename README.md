@@ -32,6 +32,13 @@ The full steps are in the **[Quick Start Guide](docs/Quick-Start-Guide.md)** ([P
 
 ## Repository layout
 
+Project development notes: [context and measured findings](CONTEXT.md),
+[CaribouLite reuse plan](docs/cariboulite-reuse-plan.md), and
+[local NBFM DSP benchmark](tools/pluto_nbfm_bench/README.md).
+Small diagnostic reports and build manifests are versioned under `local/`;
+recordings, firmware backups, compiled binaries and downloaded toolchains remain
+local and are excluded by `.gitignore`.
+
 | Path | Contents |
 |---|---|
 | `hardware/` | Schematics: current revision with PA, PA-bypass variant, and the earlier 2025-05 revision (PDF) |

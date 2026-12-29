@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-29",
+  "tx_frequency_hz": 430100000,
+  "tx_level_dbm": -12,
+  "link_attenuation_db": 70,
+  "nominal_rx_input_dbm": -82,
+  "nominal_rx_input_note": "Calculated from reported TX level and link attenuation; not independently measured.",
+  "rx_lo_hz": 430150000,
+  "requested_rate_hz": 1000000,
+  "iq_pairs": 30000000,
+  "processing_block_pairs": 10000,
+  "iio_capture_buffer_pairs": 65536,
+  "local_iio": true,
+  "audio_playback": false,
+  "network_iq": false,
+  "binary_sha256": "a952449a429767b1cacb15fc7cd4b41fde0061d5c1177d9fad64998133461f4d"
+}

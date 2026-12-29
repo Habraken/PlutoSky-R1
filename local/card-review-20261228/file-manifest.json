@@ -1,0 +1,37 @@
+[
+  {
+    "path": "BOOT.bin",
+    "size": 2849956,
+    "sha256": "920e5317436aa24402e1a6aad744c7861871904c9e49392c3b1c137cd74d8039"
+  },
+  {
+    "path": "System Volume Information/IndexerVolumeGuid",
+    "size": 76,
+    "sha256": "51d37a4c8cecbbf573ed7a09b87021fc60b582eb8200a27c08a1206dc27785a5"
+  },
+  {
+    "path": "System Volume Information/WPSettings.dat",
+    "size": 12,
+    "sha256": "e0bca37111a2cf6a9d507adecc7c5ec0420abd2fa57ec8f19ccb114cac3a50ef"
+  },
+  {
+    "path": "devicetree.dtb",
+    "size": 22385,
+    "sha256": "ce37c1034cba8c98975507c037a2e5253aab18493909e5dba72b326cbe896175"
+  },
+  {
+    "path": "uEnv.txt",
+    "size": 7586,
+    "sha256": "f1d5a78b094d50b133a25a4435e9ae83b14a7ed110daadd23419ed1191ccccdc"
+  },
+  {
+    "path": "uImage",
+    "size": 4543712,
+    "sha256": "d1f0f1cf512c906a3b4e3a72e60330a3b5c53e2c3419194bb39555da771aff6e"
+  },
+  {
+    "path": "uramdisk.image.gz",
+    "size": 6644483,
+    "sha256": "01672665d7d25bcde380862968091fd175b22716a837241b5ec1e2aeeb43dc1d"
+  }
+]

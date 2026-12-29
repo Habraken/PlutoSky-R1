@@ -1,0 +1,62 @@
+--- a/source_modules/plutosdr_source/src/main.cpp
++++ b/source_modules/plutosdr_source/src/main.cpp
+@@ -443,7 +443,10 @@
+ 
+     static void worker(void* ctx) {
+         PlutoSDRSourceModule* _this = (PlutoSDRSourceModule*)ctx;
+-        int blockSize = _this->samplerate / 200.0f;
++        // Amortize network round trips over 50 ms, rather than 5 ms.
++        // Never exceed the downstream stream's allocated sample capacity.
++        const int blockSize = std::clamp<int>(_this->samplerate / 20.0,
++                                             1, STREAM_BUFFER_SIZE);
+ 
+         // Acquire channels
+         iio_channel* rx0_i = iio_device_find_channel(_this->dev, "voltage0", 0);
+@@ -461,23 +464,41 @@
+         iio_buffer* rxbuf = iio_device_create_buffer(_this->dev, blockSize, false);
+         if (!rxbuf) {
+             flog::error("Could not create RX buffer");
+-            return;
+-        }
++            iio_channel_disable(rx0_i);
++            iio_channel_disable(rx0_q);
++            return;
++        }
++        flog::info("PlutoSDR RX: {} samples per buffer (50 ms target)", blockSize);
+ 
+         // Receive loop
+         while (true) {
+             // Read samples
+-            iio_buffer_refill(rxbuf);
++            const ssize_t bytes = iio_buffer_refill(rxbuf);
++            if (bytes < 0) {
++                char error[256];
++                iio_strerror(static_cast<int>(-bytes), error, sizeof(error));
++                flog::error("PlutoSDR RX refill failed: {}", error);
++                break;
++            }
++            if (bytes == 0) { continue; }
+ 
+             // Get buffer pointer
+             int16_t* buf = (int16_t*)iio_buffer_first(rxbuf, rx0_i);
+-            if (!buf) { break; }
++            const auto* qbuf = static_cast<const char*>(iio_buffer_first(rxbuf, rx0_q));
++            const ptrdiff_t step = iio_buffer_step(rxbuf);
++            if (!buf || !qbuf || step != 2 * sizeof(int16_t) ||
++                qbuf != reinterpret_cast<const char*>(buf) + sizeof(int16_t) ||
++                bytes % step != 0 || bytes / step > blockSize) {
++                flog::error("PlutoSDR RX: unexpected I/Q buffer layout or length");
++                break;
++            }
++            const int sampleCount = static_cast<int>(bytes / step);
+ 
+             // Convert samples to CF32
+-            volk_16i_s32f_convert_32f((float*)_this->stream.writeBuf, buf, 32768.0f, blockSize * 2);
++            volk_16i_s32f_convert_32f((float*)_this->stream.writeBuf, buf, 32768.0f, sampleCount * 2);
+ 
+             // Send out the samples
+-            if (!_this->stream.swap(blockSize)) { break; };
++            if (!_this->stream.swap(sampleCount)) { break; };
+         }
+ 
+         // Stop streaming

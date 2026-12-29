@@ -1,0 +1,4 @@
+5a4f348466a9ff352b4f958c005f28657f4b734e68d1cfb16fc81887ebc6c78a  PlutoSky-7020_QSPI-flash-firmware_v0.38-no-tuning.zip
+1a1d11f1e235d2787f10f2c2f2b08638aedc7d1592ea6fcc7cb484500760637a  PlutoSky-7020_QSPI-flash-firmware_v0.38.zip
+b402a5b2f68752c2e68e1773f809f08ca326b52edf94c52387c0108f6c013fda  PlutoSky-7020_SD-card-firmware_v0.38-no-tuning.zip
+76e39f675a47efa1fc34353ceb7a3ac5a1a974cc3acd5db22f28f94608b25588  PlutoSky-7020_SD-card-firmware_v0.38.zip

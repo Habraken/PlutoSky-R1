@@ -1,0 +1,225 @@
+{
+  "samples": 1439999,
+  "duration_seconds": 29.999979166666666,
+  "clipped_samples": 18,
+  "one_second_windows": [
+    {
+      "second": 0.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934028349277736,
+      "rms": 3325.916579969598,
+      "peak": 32768.0
+    },
+    {
+      "second": 1.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934217102292329,
+      "rms": 3219.5784438630317,
+      "peak": 4772.0
+    },
+    {
+      "second": 2.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.993413579012933,
+      "rms": 3219.1659591680987,
+      "peak": 4786.0
+    },
+    {
+      "second": 3.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9933873801541862,
+      "rms": 3219.4681976091433,
+      "peak": 4761.0
+    },
+    {
+      "second": 4.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9935065044472753,
+      "rms": 3219.8852984908485,
+      "peak": 4829.0
+    },
+    {
+      "second": 5.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934023824846518,
+      "rms": 3218.720218153482,
+      "peak": 4803.0
+    },
+    {
+      "second": 6.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934171983989749,
+      "rms": 3217.8736812884945,
+      "peak": 4780.0
+    },
+    {
+      "second": 7.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934423208811138,
+      "rms": 3216.581784415458,
+      "peak": 4773.0
+    },
+    {
+      "second": 8.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9933798387093451,
+      "rms": 3217.354154448315,
+      "peak": 4767.0
+    },
+    {
+      "second": 9.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934987921141251,
+      "rms": 3219.1396667885765,
+      "peak": 4766.0
+    },
+    {
+      "second": 10.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934090551730194,
+      "rms": 3220.0328094148877,
+      "peak": 4743.0
+    },
+    {
+      "second": 11.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9935455774815,
+      "rms": 3220.0982443281137,
+      "peak": 4793.0
+    },
+    {
+      "second": 12.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934984784245872,
+      "rms": 3219.761156582503,
+      "peak": 4747.0
+    },
+    {
+      "second": 13.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934472443606426,
+      "rms": 3220.132744704919,
+      "peak": 4737.0
+    },
+    {
+      "second": 14.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934948568339064,
+      "rms": 3219.7912773093694,
+      "peak": 4747.0
+    },
+    {
+      "second": 15.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934982770501333,
+      "rms": 3219.755044817074,
+      "peak": 4773.0
+    },
+    {
+      "second": 16.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934592889482569,
+      "rms": 3219.6137544807557,
+      "peak": 4790.0
+    },
+    {
+      "second": 17.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9933846298283491,
+      "rms": 3219.753332804264,
+      "peak": 4780.0
+    },
+    {
+      "second": 18.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934895383893108,
+      "rms": 3220.202514891985,
+      "peak": 4804.0
+    },
+    {
+      "second": 19.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934123221827378,
+      "rms": 3220.6823282594173,
+      "peak": 4770.0
+    },
+    {
+      "second": 20.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934472340431607,
+      "rms": 3220.6123959841343,
+      "peak": 4745.0
+    },
+    {
+      "second": 21.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9933880623090277,
+      "rms": 3220.5559591862393,
+      "peak": 4761.0
+    },
+    {
+      "second": 22.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934539392067792,
+      "rms": 3221.161386593222,
+      "peak": 4800.0
+    },
+    {
+      "second": 23.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934720985578278,
+      "rms": 3220.89858795906,
+      "peak": 4814.0
+    },
+    {
+      "second": 24.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.993494813094798,
+      "rms": 3220.7972974320865,
+      "peak": 4792.0
+    },
+    {
+      "second": 25.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934611575978726,
+      "rms": 3220.1434155691472,
+      "peak": 4807.0
+    },
+    {
+      "second": 26.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934175887687485,
+      "rms": 3220.4090679892674,
+      "peak": 4746.0
+    },
+    {
+      "second": 27.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9934525815420664,
+      "rms": 3220.2408390490245,
+      "peak": 4816.0
+    },
+    {
+      "second": 28.0,
+      "tone_hz": 600.0,
+      "tone_band_fraction": 0.9935446699335567,
+      "rms": 3219.1478991212357,
+      "peak": 4785.0
+    }
+  ],
+  "startup_clipping": {
+    "count": 18,
+    "first_ms": 0.16666666666666666,
+    "last_ms": 0.7708333333333334,
+    "none_after_100ms": true
+  },
+  "100ms_windows_after_settling": {
+    "count": 298,
+    "min_tone_band_fraction": 0.9931123042377743,
+    "tone_hz_values": [
+      600.0
+    ],
+    "rms_min": 3214.4733841965985,
+    "rms_max": 3223.662339961078
+  }
+}

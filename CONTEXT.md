@@ -1,0 +1,188 @@
+# PlutoSky-R1 project context
+
+Updated: 2026-12-29
+
+This file records project-specific findings and working guidance. Read it when
+resuming work on this board. Observations apply to the tested unit and firmware;
+they are not guarantees for every PlutoSky revision.
+
+## Application objective
+
+Jan clarified on 2026-12-29 that SDR++ is not the ultimate application. The goal
+is to reuse the existing CaribouLite project's functionality on PlutoSky, with
+the possibility of separating components over Ethernet. Prioritize shared DSP,
+control/lifecycle behavior, and hardware/transport interfaces over further
+SDR++-specific optimization. The initial source assessment and staged proposal
+are in [the CaribouLite reuse plan](docs/cariboulite-reuse-plan.md).
+
+Subsequent preference: Jan favors the Controller ↔ Backend split, keeping DSP
+near the radio and carrying control/status/audio over Ethernet. Whether the
+complete backend fits on Pluto's own CPU remains to be measured; the initial
+local NBFM path passed the benchmark below. The prior CaribouLite
+baseline used a Pi Zero **2 W** (four Cortex-A53 cores at 1 GHz), whereas the
+Zynq-7020 has two 32-bit Cortex-A9 cores. Its actual running CPU clock has not
+yet been read back. `armv7l` denotes an architecture, not an
+ARM7 processor. Do not equate the Pi result with proof of Pluto CPU headroom.
+
+CPU readback on 2026-12-29 confirmed online CPUs `0-1`, CPU implementer `0x41`,
+part `0xc09` (Cortex-A9), and `neon`, `vfpv3`, `vfpd32` features on both cores.
+Each reports BogoMIPS 333.33; this is not a CPU clock or application benchmark.
+`/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_cur_freq` is absent, so that
+interface cannot establish the running frequency. NEON availability permits
+targeted optimization but does not prove that the reused DSP currently uses it.
+
+## First CaribouLite DSP benchmark on Pluto (2026-12-29)
+
+Implemented [the receive-only benchmark](tools/pluto_nbfm_bench/README.md) using
+unchanged DSP sources from the sibling CaribouLite checkout via its public API.
+The harness adds an independent stateful frequency translator, raw IQ16 file or
+stdin input, optional 48 kHz mono S16 output, and JSON processing-time metrics.
+It does not link CaribouLite hardware code or reconfigure the radio.
+
+Mac acceptance checks passed: synthetic FM, verified Pluto capture, byte-identical
+PCM with 10,000- versus 997-pair chunks, and invalid input/rate rejection.
+A static ARMv7 Cortex-A9 executable was built with checksum-verified Zig 0.15.2
+and successfully deployed to `/tmp/plutosky-nbfm-bench-20261229` on the board at
+the then-current address `169.254.8.25`. No firmware or system libraries changed.
+
+Actual Pluto replay of 30 seconds represented by the one-second capture repeated
+30 times used 42.449% of one core for translation plus NBFM DSP. Across 3,000
+10 ms blocks: mean 4.239 ms, p99 4.355 ms, max 4.548 ms; zero budget misses.
+Mixer and DSP each accounted for about half the processing wall time.
+A separate short run measured 48.284% of one core and max 5.832 ms. ARM-produced
+PCM recovered 600.014 Hz with approximately 99.48% of 100–5000 Hz spectral power
+within 590–610 Hz after settling. These are replay CPU measurements, not live
+whole-system performance or endurance claims.
+
+Jan subsequently confirmed SDR++ was stopped and enabled a CaribouLite NBFM
+tone at 430.100 MHz, -12 dBm through a nominal 70 dB link. A 30-second local
+live run then passed: 30 million IQ pairs, acquisition/DSP exit statuses both
+0, 42.303% of one core for translation plus DSP, p99 4.382 ms and max 5.172 ms
+per 10 ms block, zero processing-budget misses. All 298 checked 100 ms audio
+windows after settling contained a 600 Hz tone, with minimum tone-band power
+fraction 99.31%. There was a brief startup transient: 18 clipped PCM samples
+within the first millisecond, no clipping after 100 ms. Future playback must
+define startup mute/settling behavior. These metrics exclude the separate
+acquisition process and kernel CPU; they are not whole-system CPU usage or an
+exact hardware continuity guarantee.
+
+`run_live.sh` and `session.sh` were deployed temporarily to /tmp. They use local
+iio_readdev through a private FIFO, verify idle/rate, preserve PCM/metrics/logs,
+and check both statuses. Saved RX settings were restored and read back:
+1.5 MS/s, 430.150 MHz LO, 1.5 MHz bandwidth, fast_attack AGC, buffer disabled.
+No raw IQ crossed Ethernet during acquisition. Queue occupancy, exact hardware
+sample loss, long live endurance and remote audio remain unimplemented/unvalidated.
+Build manifests and results are in `local/pluto-nbfm-bench/`.
+
+## Linux and firmware maintenance
+
+The PlutoSky runs an embedded firmware stack, not a general-purpose Linux
+distribution maintained through routine `apt upgrade` commands. Its Linux kernel,
+Analog Devices radio drivers, FPGA design, device tree, U-Boot, and Buildroot
+userspace must remain compatible. Maintain them through board-specific firmware
+releases or a controlled rebuild of the documented source stack.
+
+Observed serial-console output:
+
+```text
+Linux pluto 5.15.0 #15 SMP PREEMPT Tue Dec 16 18:08:53 PST 2025 armv7l GNU/Linux
+Pluto firmware banner: v0.38-4-g95aad-dirty
+```
+
+The `5.15.0` release string and build date do not establish which security or bug
+fixes are present. Vendor trees can backport fixes without updating the displayed
+version. Likewise, the `dirty` suffix does not by itself establish a defect.
+
+As checked on 2026-12-29, kernel.org lists Linux **5.15.227**, released
+2026-12-01, as the final upstream 5.15 release, marked **EOL**. Continued support
+by Analog Devices or the PlutoSky vendor has **not been confirmed**. Recheck
+upstream and vendor status before future maintenance decisions.
+
+Sources:
+
+- [Kernel.org release status](https://www.kernel.org/)
+- [Kernel maintenance explanation](https://www.kernel.org/category/releases.html)
+- [Project firmware source and exact component revisions](firmware/source/README.md)
+- [Firmware image descriptions](firmware/README.md)
+- [Board boot and installation guide](docs/Quick-Start-Guide.md)
+
+### Working maintenance policy
+
+1. Retain the verified supplied-card backup as a recovery baseline. Its findings
+   are recorded in [the local card review](local/card-review-20261228/README.md).
+2. Prefer firmware explicitly built for this PlutoSky board and hardware revision.
+3. Test updates on a second SD card; preserve the working card for rollback.
+4. Validate boot, console access, Ethernet, radio configuration, tuning, and
+   sustained reception after changes.
+5. For custom builds, record source commits, board patches, toolchain versions,
+   build commands, image checksums, and test results. The source README documents
+   the v0.38 stack and Vivado/Vitis 2022.2 build requirements.
+6. Treat migration to a newer kernel as a separate compatibility and validation
+   project. Do not assume a generic ARM kernel image can replace this kernel.
+
+## Meaning of SMP and PREEMPT
+
+**SMP — Symmetric Multiprocessing:** the kernel is built to support multiple CPU
+cores executing work concurrently. The label alone does not establish how many
+cores are enabled or online. Inspect the running board with:
+
+```sh
+cat /sys/devices/system/cpu/online
+```
+
+**PREEMPT — kernel preemption:** the scheduler can interrupt eligible work running
+in kernel context to run another task, improving responsiveness. Critical sections
+still limit where preemption is permitted. This does not guarantee real-time
+deadlines and is distinct from `PREEMPT_RT`. User-space scheduling and interrupts
+also exist on kernels without this preemption model.
+
+References:
+
+- [Linux scheduler preemption documentation](https://www.kernel.org/doc/html/latest/scheduler/sched-preemption.html)
+- [Linux 5.15 locking documentation, including SMP and preemption](https://docs.kernel.org/5.15/kernel-hacking/locking.html)
+
+## Receive-stream investigation context
+
+The kernel version is background information, not an established explanation for
+the observed SDR++ streaming discontinuities. No kernel changes have been made.
+
+- The Pluto Ethernet interface reported **1000 Mbit/s, full duplex**. The Mac
+  was connected over Wi-Fi; the complete path's sustained throughput and jitter
+  have not been established.
+- At 1 MS/s, an onboard raw I/Q capture demodulated a clean 600 Hz FM test tone.
+- The original SDR++ live recording had discontinuities at 5,000-sample receive
+  boundaries. Increasing the plugin buffer from 5 ms to 50 ms and adding refill
+  checks produced an audibly clean tone at 1 MS/s.
+- A later 1.5 MS/s recording still contained 65 large phase discontinuities at
+  75,000-sample boundaries between approximately 7.3 and 11.2 seconds. It did not
+  establish a substantial RF frequency shift. Hardware readback confirmed
+  1,500,000 samples/s and an RX LO of 430,150,000 Hz.
+- These findings implicate block continuity in the live receive path. They do
+  not isolate Wi-Fi, device/kernel buffering, libiio, or application scheduling
+  as the cause. An audio-output-only underrun cannot explain discontinuities
+  already present in recorded baseband.
+
+Implementation, backup, and evidence:
+
+- [SDR++ plugin fix and rollback notes](local/sdrpp-pluto-fix/README.md)
+- [1.5 MS/s recording analysis](local/sdrpp-pluto-fix/recording-231045-analysis.md)
+
+The modified plugin is installed in
+`/Applications/SDR++.app/Contents/Plugins/plutosdr_source.dylib`. The original is
+backed up under `local/sdrpp-pluto-fix/`. The sibling SDRPlusPlus source checkout
+was not modified by this fix. Further buffering changes and refill timing
+diagnostics were discussed but have **not** been implemented.
+
+## Connection details that can change
+
+The board has used self-assigned Ethernet addresses in `169.254.0.0/16`, and both
+its observed address and MAC address have changed during the session. Do not
+assume an old IP is still valid. Check through the serial console:
+
+```sh
+ip addr show eth0
+```
+
+Standalone macOS libiio tools previously failed to connect while SDR++ and some
+other network tools could connect. The exact cause was not established; do not
+record macOS Local Network permissions as a confirmed diagnosis.

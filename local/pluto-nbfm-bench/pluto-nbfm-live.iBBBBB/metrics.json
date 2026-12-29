@@ -1,0 +1,11 @@
+{
+  "rate_hz": 1000000, "block_pairs": 10000, "offset_hz": -50000.000000,
+  "iq_pairs": 30000000, "pcm_samples": 1439999, "blocks": 3000,
+  "signal_seconds": 30.000000, "elapsed_seconds": 30.110858,
+  "processing_wall_seconds": 12.676858, "processing_cpu_seconds": 12.690828,
+  "mixer_wall_seconds": 6.325832, "dsp_wall_seconds": 6.351026,
+  "processing_cpu_percent_of_one_core": 42.303,
+  "block_wall_mean_ms": 4.225619, "block_wall_p99_ms": 4.381638,
+  "block_wall_max_ms": 5.171502, "blocks_over_signal_budget": 0,
+  "max_input_read_ms": 134.347639, "timing_samples_stored": 3000
+}

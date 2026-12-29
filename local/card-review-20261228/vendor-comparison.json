@@ -1,0 +1,32 @@
+[
+  {
+    "file": "BOOT.bin",
+    "vendor_path": "BOOT.bin",
+    "identical": true,
+    "vendor_sha256": "920e5317436aa24402e1a6aad744c7861871904c9e49392c3b1c137cd74d8039"
+  },
+  {
+    "file": "devicetree.dtb",
+    "vendor_path": "devicetree.dtb",
+    "identical": true,
+    "vendor_sha256": "ce37c1034cba8c98975507c037a2e5253aab18493909e5dba72b326cbe896175"
+  },
+  {
+    "file": "uEnv.txt",
+    "vendor_path": "uEnv.txt",
+    "identical": true,
+    "vendor_sha256": "f1d5a78b094d50b133a25a4435e9ae83b14a7ed110daadd23419ed1191ccccdc"
+  },
+  {
+    "file": "uImage",
+    "vendor_path": "uImage",
+    "identical": true,
+    "vendor_sha256": "d1f0f1cf512c906a3b4e3a72e60330a3b5c53e2c3419194bb39555da771aff6e"
+  },
+  {
+    "file": "uramdisk.image.gz",
+    "vendor_path": "uramdisk.image.gz",
+    "identical": false,
+    "vendor_sha256": "735123aef1a3723f4bd669427ecba14602e1d30b35bee51d162d4a6175f114d3"
+  }
+]

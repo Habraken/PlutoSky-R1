@@ -1,0 +1,13 @@
+{
+  "acquisition_exit": 0,
+  "dsp_exit": 0,
+  "restored": {
+    "rate_hz": 1500000,
+    "lo_hz": 430150000,
+    "bandwidth_hz": 1500000,
+    "gain_mode": "fast_attack",
+    "buffer_enabled": false
+  },
+  "remote_session": "/tmp/pluto-nbfm-session.w8T5Oa",
+  "remote_evidence": "/tmp/pluto-nbfm-live.iBBBBB"
+}

@@ -1,0 +1,14 @@
+[
+  {
+    "path": "lib/libstdc++.so.6.0.24-gdb.py",
+    "change": "content",
+    "vendor_size": 2580,
+    "card_size": 2580
+  },
+  {
+    "path": "usr/lib/libfftw3.so.3.6.10",
+    "change": "content",
+    "vendor_size": 828628,
+    "card_size": 828628
+  }
+]
