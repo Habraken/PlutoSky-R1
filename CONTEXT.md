@@ -174,6 +174,12 @@ audio-device playback, packaged installers, a graphical UI and long endurance
 remain future validation/work. Runtime evidence is in `local/pluto-controller/`;
 Python environments, raw PCM and binaries remain ignored.
 
+CI follow-up for code commit `4e531be`: the GitHub Windows and Ubuntu core jobs
+passed. The GitHub macOS job was still queued at the last check; macOS core
+tests passed locally. Do not equate this with a completed three-job CI run.
+Run metadata is in `local/pluto-controller/ci-results.json` and at
+<https://github.com/Habraken/PlutoSky-R1/actions/runs/52533795215>.
+
 ## Linux and firmware maintenance
 
 The PlutoSky runs an embedded firmware stack, not a general-purpose Linux

@@ -1,0 +1,33 @@
+{
+  "tested_commit": "4e531bea8c172f91b1a801404374fa5f603bd1e9",
+  "run_id": 52533795215,
+  "url": "https://github.com/Habraken/PlutoSky-R1/actions/runs/52533795215",
+  "jobs": [
+    {
+      "id": 162533722332,
+      "name": "portable-core (ubuntu-latest)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "id": 162533722627,
+      "name": "portable-core (macos-latest)",
+      "status": "queued",
+      "conclusion": null
+    },
+    {
+      "id": 162533722689,
+      "name": "portable-core (windows-latest)",
+      "status": "completed",
+      "conclusion": "success"
+    }
+  ],
+  "macos_local_core_tests": "passed",
+  "hardware_playback_tested": [
+    "macOS"
+  ],
+  "hardware_playback_pending": [
+    "Windows",
+    "Linux"
+  ]
+}

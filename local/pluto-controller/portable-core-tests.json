@@ -6,8 +6,9 @@
     -300,
     300
   ],
-  "cross_platform_CI": "configured; results pending first push",
+  "cross_platform_CI": "Windows and Ubuntu passed; GitHub macOS queued; macOS core passed locally",
   "macos_hardware_playback": true,
   "windows_hardware_playback": false,
-  "linux_hardware_playback": false
+  "linux_hardware_playback": false,
+  "ci_results": "ci-results.json"
 }
