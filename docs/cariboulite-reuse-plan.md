@@ -43,8 +43,8 @@ the hardware-specific backend remains Linux software. Mac playback and
 disconnect cleanup have been tested, and the user confirmed live CaribouLite
 test-tone reception and demodulation from the MacBook controller on 2026-12-29.
 The user also confirmed live NBFM reception and audible 600 Hz tone playback
-in the Windows VM on the MacBook. Linux device playback and native packaging
-remain pending. TX and full mode/control parity are still future steps.
+in both Windows and Ubuntu UTM VMs on the MacBook, completing user-verified
+live reception on all three target platforms. Native packaging remains pending. TX and full mode/control parity are still future steps.
 
 ## Existing implementation reviewed
 

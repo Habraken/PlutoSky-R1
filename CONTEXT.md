@@ -179,8 +179,13 @@ tests and the existing Unix-socket backend suite passed. The user also confirmed
 successful live NBFM reception and audible 600 Hz CaribouLite tone playback in
 the Windows VM on the MacBook on 2026-12-29. This validates the Windows VM audio
 path; no additional performance counters or physical Windows PC test were supplied.
-Linux audio-device playback, packaged installers, a graphical UI and long endurance
-remain future validation/work. Runtime evidence is in `local/pluto-controller/`;
+The user subsequently confirmed the same audible live reception in the Ubuntu
+UTM VM on the MacBook, using ALSA default output (device 8), after raising the
+muted speaker volume. User-verified end-to-end reception now passes on macOS,
+Windows VM and Ubuntu VM; VM tests do not establish physical-PC performance.
+Ubuntu dependency installation required a temporary `enp0s1` MTU of 1400 after
+PyPI TLS stalled; no persistent network change was configured. Packaged installers,
+a graphical UI and long endurance remain future validation/work. Runtime evidence is in `local/pluto-controller/`;
 Python environments, raw PCM and binaries remain ignored.
 
 CI follow-up for code commit `4e531be`: the GitHub Windows and Ubuntu core jobs

@@ -178,8 +178,8 @@ Measured locally on 2026-12-29:
 - The pre-existing Unix-socket backend regression suite and new stdio tests
   passed. The blocked-output test shut down in about 2.74 s, including time to
   fill the pipe and trigger the write deadline.
-- **Linux audio-device playback and native packaging remain to be tested.**
-  Windows VM playback was subsequently confirmed by the user, as recorded below.
+- User acceptance subsequently confirmed Windows and Ubuntu VM audio playback,
+  as recorded below. Native packaging remains future work.
 
 Reports are under `local/pluto-controller/`. Binaries, virtual environments,
 raw audio and recordings remain local and ignored.
@@ -195,3 +195,10 @@ the CaribouLite 600 Hz tone in a Windows VM on the MacBook (2026-12-29). This
 establishes Windows VM end-to-end acceptance, without additional measured
 performance counters or a physical Windows PC test. The result is recorded in
 the same user-acceptance report.
+
+Ubuntu UTM VM reception and playback was also confirmed by the user on
+2026-12-29, using ALSA default output (device 8) after raising muted speaker
+volume. This completes user-verified live-tone reception on macOS, Windows VM
+and Ubuntu VM. No new performance counters or physical Windows/Linux PC tests
+were supplied. During Ubuntu setup, a temporary `enp0s1` MTU of 1400 resolved
+PyPI HTTPS stalls; persistence was not configured.
