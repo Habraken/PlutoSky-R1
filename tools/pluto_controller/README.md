@@ -183,3 +183,9 @@ Measured locally on 2026-12-29:
 
 Reports are under `local/pluto-controller/`. Binaries, virtual environments,
 raw audio and recordings remain local and ignored.
+
+Subsequent user acceptance on 2026-12-29 confirmed successful live CaribouLite
+test-tone reception and demodulation with the controller running on the MacBook.
+This establishes macOS end-to-end live-tone acceptance. The user report is
+recorded in `local/pluto-controller/user-acceptance.json`; it supplies no new
+instrumented performance counters and is separate from the earlier runs above.

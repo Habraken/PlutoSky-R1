@@ -40,7 +40,9 @@ application queue drops, observed gaps, clipping or processing-budget misses.
 The first [portable SSH controller and audio path](../tools/pluto_controller/README.md)
 is now implemented. Its controller must deploy on macOS, Windows and Linux;
 the hardware-specific backend remains Linux software. Mac playback and
-disconnect cleanup have been tested; Windows/Linux device playback and native
+disconnect cleanup have been tested, and the user confirmed live CaribouLite
+test-tone reception and demodulation from the MacBook controller on 2026-12-29.
+Windows/Linux device playback and native
 packaging remain pending. TX and full mode/control parity are still future steps.
 
 ## Existing implementation reviewed

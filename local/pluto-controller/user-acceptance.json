@@ -1,0 +1,11 @@
+{
+  "date": "2026-12-29",
+  "source": "user report",
+  "platform": "macOS",
+  "host": "MacBook",
+  "live_receive_and_demodulation": "passed",
+  "signal_source": "CaribouLite test tone",
+  "scope": "End-to-end live controller acceptance; no additional instrumented performance data supplied.",
+  "windows_hardware_playback": "not tested",
+  "linux_hardware_playback": "not tested"
+}

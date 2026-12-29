@@ -166,6 +166,12 @@ fraction 99.45%, no clipping). Abrupt SSH termination restored RX settings in
 the tested disconnect path, with matching readback observed after about 0.56 s.
 Backend handles SIGHUP as well as stdin EOF, SIGTERM and blocked-output failure.
 
+Subsequent user acceptance on 2026-12-29 confirmed that the controller running
+on the MacBook received and demodulated the live CaribouLite test tone. This
+closes the macOS end-to-end live-tone acceptance check. It is a user-reported
+result, separate from the instrumented runs above; no additional performance
+counters were supplied. See `local/pluto-controller/user-acceptance.json`.
+
 Hardware-free framing/burst/drift tests passed locally, including simulated
 +/-300 ppm clock differences. A GitHub Actions matrix is configured for the
 portable core on macOS, Windows and Linux. Native stdio lifecycle/backpressure
