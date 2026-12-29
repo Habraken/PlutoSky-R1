@@ -26,3 +26,19 @@ __pycache__/
 !/local/toolchains/
 /local/toolchains/*
 !/local/toolchains/zig-download.json
+
+# Vivado / Vitis generated files (prebuilt files are attached to Releases)
+*.cache/
+*.gen/
+*.runs/
+*.sim/
+*.hw/
+*.sdk/
+*.ip_user_files/
+*.jou
+*.log
+.Xil/
+.metadata/
+Debug/
+Release/
+_ide/

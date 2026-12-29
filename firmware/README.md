@@ -1,6 +1,6 @@
 # Firmware
 
-The prebuilt firmware files are attached to the [Releases](../../../releases) page:
+The prebuilt firmware files are attached to the [Releases](https://github.com/OpenSourceSDRLab/PlutoSky-R1/releases) page:
 
 | File | Contents |
 |---|---|

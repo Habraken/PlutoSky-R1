@@ -6,6 +6,21 @@ This file records project-specific findings and working guidance. Read it when
 resuming work on this board. Observations apply to the tested unit and firmware;
 they are not guarantees for every PlutoSky revision.
 
+## Repository workflow
+
+GitHub is the source of truth for this project's versioned source, documentation
+and compact evidence: <https://github.com/Habraken/PlutoSky-R1> (public fork).
+The local `origin` remote points there; `upstream` points to
+<https://github.com/OpenSourceSDRLab/PlutoSky-R1>. The default push remote is
+`origin`, and local `main` should track `origin/main`. Preserve vendor provenance
+and integrate upstream changes deliberately; do not force-push to replace history.
+
+Keep code changes and project context committed and synchronized with the fork
+when authorized. Large captures, card backups, binaries and downloaded toolchains
+remain local under the ignore rules; GitHub does not back up those files. Vendor
+release downloads stay explicitly linked to upstream because forking the Git
+repository does not copy its release assets.
+
 ## Application objective
 
 Jan clarified on 2026-12-29 that SDR++ is not the ultimate application. The goal
