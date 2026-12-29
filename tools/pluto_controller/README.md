@@ -178,8 +178,8 @@ Measured locally on 2026-12-29:
 - The pre-existing Unix-socket backend regression suite and new stdio tests
   passed. The blocked-output test shut down in about 2.74 s, including time to
   fill the pipe and trigger the write deadline.
-- **Windows and Linux audio-device playback and native packaging remain to be
-  tested.** Only macOS hardware playback has been exercised locally.
+- **Linux audio-device playback and native packaging remain to be tested.**
+  Windows VM playback was subsequently confirmed by the user, as recorded below.
 
 Reports are under `local/pluto-controller/`. Binaries, virtual environments,
 raw audio and recordings remain local and ignored.
@@ -189,3 +189,9 @@ test-tone reception and demodulation with the controller running on the MacBook.
 This establishes macOS end-to-end live-tone acceptance. The user report is
 recorded in `local/pluto-controller/user-acceptance.json`; it supplies no new
 instrumented performance counters and is separate from the earlier runs above.
+
+The user subsequently confirmed successful live NBFM reception and playback of
+the CaribouLite 600 Hz tone in a Windows VM on the MacBook (2026-12-29). This
+establishes Windows VM end-to-end acceptance, without additional measured
+performance counters or a physical Windows PC test. The result is recorded in
+the same user-acceptance report.

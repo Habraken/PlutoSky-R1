@@ -175,8 +175,11 @@ counters were supplied. See `local/pluto-controller/user-acceptance.json`.
 Hardware-free framing/burst/drift tests passed locally, including simulated
 +/-300 ppm clock differences. A GitHub Actions matrix is configured for the
 portable core on macOS, Windows and Linux. Native stdio lifecycle/backpressure
-tests and the existing Unix-socket backend suite passed. Windows/Linux actual
-audio-device playback, packaged installers, a graphical UI and long endurance
+tests and the existing Unix-socket backend suite passed. The user also confirmed
+successful live NBFM reception and audible 600 Hz CaribouLite tone playback in
+the Windows VM on the MacBook on 2026-12-29. This validates the Windows VM audio
+path; no additional performance counters or physical Windows PC test were supplied.
+Linux audio-device playback, packaged installers, a graphical UI and long endurance
 remain future validation/work. Runtime evidence is in `local/pluto-controller/`;
 Python environments, raw PCM and binaries remain ignored.
 
