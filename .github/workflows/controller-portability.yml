@@ -1,0 +1,26 @@
+name: Controller portability
+on:
+  push:
+    paths:
+      - 'tools/pluto_controller/**'
+      - '.github/workflows/controller-portability.yml'
+  pull_request:
+    paths:
+      - 'tools/pluto_controller/**'
+      - '.github/workflows/controller-portability.yml'
+permissions:
+  contents: read
+jobs:
+  portable-core:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'numpy>=2.0,<3'
+      - run: python -m unittest discover -s tools/pluto_controller -p 'test_*.py'

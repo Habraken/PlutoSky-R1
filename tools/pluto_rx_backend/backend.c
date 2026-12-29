@@ -3,6 +3,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "audio_demod.h"
 #include "source.h"
+#include "wire.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
@@ -46,6 +47,8 @@ typedef struct {
     const char *state;
     char error[128];
     double started;
+    wire *remote;
+    uint32_t epoch;
 } backend;
 static volatile sig_atomic_t interrupted;
 static void on_signal(int sig){(void)sig;interrupted=1;}
@@ -115,7 +118,7 @@ static int16_t quantize(double x){return x>32767?32767:x< -32768?-32768:(int16_t
 static void *worker_main(void *arg) {
     backend *b=arg;frame *f=malloc(sizeof(*f));int16_t pcm[AUDIO_CAP];
     if(!f){fail(b,"DSP allocation failed");atomic_store(&b->worker_done,true);return NULL;}
-    uint64_t expected=0,osc_samples=0;size_t warmup=4800;
+    uint64_t expected=0,osc_samples=0,audio_sequence=0;size_t warmup=4800;
     const double angle=2*acos(-1.0)*50000/RF_RATE;
     const double ci=cos(angle),cq=sin(angle);
     double oi=1,oq=0,cpu=now(CLOCK_THREAD_CPUTIME_ID);
@@ -126,7 +129,8 @@ static void *worker_main(void *arg) {
         *f=b->queue[b->head];b->head=(b->head+1)%b->capacity;b->count--;
         pthread_mutex_unlock(&b->mutex);
         double start=now(CLOCK_MONOTONIC);
-        if(f->index!=expected) {
+        bool gap=f->index!=expected;
+        if(gap) {
             audio_demod_reset(b->dsp);oi=1;oq=0;osc_samples=0;warmup=4800;
             pthread_mutex_lock(&b->mutex);b->stats.gaps++;b->stats.resets++;pthread_mutex_unlock(&b->mutex);
         }
@@ -144,6 +148,10 @@ static void *worker_main(void *arg) {
         double elapsed=now(CLOCK_MONOTONIC)-start;
         if(b->diagnostic_delay_ms)pause_ms(b->diagnostic_delay_ms);
         if(b->pcm&&fwrite(pcm,sizeof(*pcm),r.produced,b->pcm)!=r.produced){fail(b,"PCM write failed");break;}
+        if(b->remote&&r.produced) {
+            wire_send(b->remote,1,gap?1:0,b->epoch,audio_sequence,pcm,r.produced*sizeof(*pcm));
+            audio_sequence+=r.produced;
+        }
         pthread_mutex_lock(&b->mutex);
         b->stats.processed++;b->stats.processed_pairs+=f->count;b->stats.pcm+=r.produced;b->stats.muted+=muted;
         b->stats.dsp_wall+=elapsed;if(elapsed>b->stats.dsp_max)b->stats.dsp_max=elapsed;
@@ -197,6 +205,7 @@ static void start_backend(backend *b) {
         b->source=NULL;b->state="fault";return;
     }
     b->started=now(CLOCK_MONOTONIC);
+    b->epoch++;
     int rc=pthread_create(&b->worker,NULL,worker_main,b);
     if(!rc) {
         rc=pthread_create(&b->reader,NULL,reader_main,b);
@@ -220,11 +229,11 @@ static void status(backend *b,char *out,size_t cap) {
         "\"read_calls\":%"PRIu64",\"errors\":%"PRIu64",\"cancelled_blocks\":%"PRIu64","
         "\"processing_budget_misses\":%"PRIu64",\"processing_max_ms\":%.6f,"
         "\"processing_wall_seconds\":%.6f,\"dsp_cpu_seconds\":%.6f,\"reader_cpu_seconds\":%.6f,"
-        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"hardware_lost_pairs\":null}\n",
+        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null}\n",
         b->state,b->error,b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
         s.drops,s.dropped_pairs,s.gaps,s.resets,s.muted,s.reads,s.errors,s.cancelled,
         s.budget_misses,s.dsp_max*1000,s.dsp_wall,s.dsp_cpu,s.reader_cpu,s.read_max*1000,
-        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed);
+        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote));
     pthread_mutex_unlock(&b->mutex);
 }
 static int address(const char *path,struct sockaddr_un *a) {
@@ -240,11 +249,48 @@ static int client(const char *path,const char *command) {
     while((got=read(fd,buf,sizeof(buf)))>0)if(fwrite(buf,1,(size_t)got,stdout)!=(size_t)got)return 1;
     close(fd);return got<0?1:0;
 }
+static bool dispatch(backend *b,const char *command,bool *quit) {
+    if(!strcmp(command,"start"))start_backend(b);
+    else if(!strcmp(command,"stop"))stop_backend(b,true);
+    else if(!strcmp(command,"quit")){stop_backend(b,true);*quit=true;}
+    else if(strcmp(command,"status"))return false;
+    return true;
+}
+static int stdio_session(backend *b) {
+    if(isatty(STDOUT_FILENO)){fprintf(stderr,"Framed stdout requires a pipe, not a terminal\n");return 2;}
+    b->remote=wire_open(STDOUT_FILENO);if(!b->remote)return 1;
+    char line[128];size_t used=0;double deadline=0;bool quit=false;uint64_t reply=0;
+    while(!quit&&!interrupted&&!wire_failed(b->remote)) {
+        if(b->active&&atomic_load(&b->worker_done)) {
+            stop_backend(b,false);char report[4096];status(b,report,sizeof(report));
+            if(!wire_send(b->remote,2,0,b->epoch,0,report,strlen(report)))break;
+        }
+        if(used&&now(CLOCK_MONOTONIC)>deadline)break;
+        struct pollfd p={STDIN_FILENO,POLLIN,0};int ready=poll(&p,1,100);
+        if(ready<0){if(errno==EINTR)continue;break;}
+        if(!ready)continue;
+        char ch;ssize_t n=read(STDIN_FILENO,&ch,1);
+        if(n<=0)break;
+        if(!used)deadline=now(CLOCK_MONOTONIC)+1;
+        if(ch!='\n') {
+            if(used==sizeof(line)-1)break;
+            line[used++]=ch;continue;
+        }
+        line[used]=0;used=0;char report[4096];
+        if(dispatch(b,line,&quit))status(b,report,sizeof(report));
+        else strcpy(report,"{\"error\":\"unknown command\"}\n");
+        if(!wire_send(b->remote,2,0,b->epoch,++reply,report,strlen(report)))break;
+    }
+    stop_backend(b,true);wire_close(b->remote);b->remote=NULL;
+    return b->error[0]?1:0;
+}
 int main(int argc,char **argv) {
     backend b={.mutex=PTHREAD_MUTEX_INITIALIZER,.available=PTHREAD_COND_INITIALIZER,.capacity=32,.state="idle"};
     atomic_init(&b.stop,false);atomic_init(&b.worker_done,false);
     const char *path=NULL,*command=NULL;
+    bool stdio=false;
     for(int i=1;i<argc;i++) {
+        if(!strcmp(argv[i],"--stdio")){stdio=true;continue;}
         if(i+1==argc)goto usage;const char *key=argv[i],*value=argv[++i];
         if(!strcmp(key,"--socket"))path=value;
         else if(!strcmp(key,"--input"))b.input=value;
@@ -259,7 +305,14 @@ int main(int argc,char **argv) {
             else goto usage;
         }
     }
-    if(!path)goto usage;if(command)return client(path,command);
+    if(stdio&&(path||command))goto usage;
+    if(!path&&!stdio)goto usage;if(command)return client(path,command);
+    if(stdio) {
+        b.queue=calloc(b.capacity,sizeof(frame));if(!b.queue)return 1;
+        signal(SIGINT,on_signal);signal(SIGTERM,on_signal);signal(SIGHUP,on_signal);signal(SIGPIPE,SIG_IGN);
+        int rc=stdio_session(&b);free(b.queue);
+        pthread_cond_destroy(&b.available);pthread_mutex_destroy(&b.mutex);return rc;
+    }
     /* A private directory plus same-UID socket access forms the local boundary.
      * There is intentionally no TCP listener in this milestone. */
     char dir[sizeof(((struct sockaddr_un*)0)->sun_path)];
@@ -272,7 +325,7 @@ int main(int argc,char **argv) {
     umask(077);int server=socket(AF_UNIX,SOCK_STREAM,0);
     if(server<0||bind(server,(struct sockaddr*)&addr,sizeof(addr))||listen(server,4)){perror("listen");return 1;}
     struct stat owned;if(lstat(path,&owned))return 1;
-    signal(SIGINT,on_signal);signal(SIGTERM,on_signal);signal(SIGPIPE,SIG_IGN);
+    signal(SIGINT,on_signal);signal(SIGTERM,on_signal);signal(SIGHUP,on_signal);signal(SIGPIPE,SIG_IGN);
     bool quit=false;
     while(!quit&&!interrupted) {
         if(b.active&&atomic_load(&b.worker_done))stop_backend(&b,false);
@@ -297,10 +350,7 @@ int main(int argc,char **argv) {
         line[used]=0;
         if(complete) {
             line[used-1]=0;
-            if(!strcmp(line,"start"))start_backend(&b);
-            else if(!strcmp(line,"stop"))stop_backend(&b,true);
-            else if(!strcmp(line,"quit")){stop_backend(&b,true);quit=true;}
-            else if(strcmp(line,"status")){const char e[]="{\"error\":\"unknown command\"}\n";(void)write(fd,e,sizeof(e)-1);close(fd);continue;}
+            if(!dispatch(&b,line,&quit)){const char e[]="{\"error\":\"unknown command\"}\n";(void)write(fd,e,sizeof(e)-1);close(fd);continue;}
             char report[4096];status(&b,report,sizeof(report));(void)write(fd,report,strlen(report));
         }
         close(fd);
@@ -312,5 +362,6 @@ int main(int argc,char **argv) {
 usage:
     fprintf(stderr,"Usage: %s --socket PRIVATE_DIR/control.sock [--input IQ16_FILE]\n"
       " [--pcm OUTPUT_S16] [--seconds N] [--queue-blocks 32]\n"
-      " [--diagnostic-delay-ms N] | --socket PATH --command start|stop|status|quit\n",argv[0]);return 2;
+      " [--diagnostic-delay-ms N] | --socket PATH --command start|stop|status|quit\n"
+      " or --stdio [--input IQ16_FILE] [--seconds N]\n",argv[0]);return 2;
 }

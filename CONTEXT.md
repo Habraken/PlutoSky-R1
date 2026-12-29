@@ -23,6 +23,11 @@ repository does not copy its release assets.
 
 ## Application objective
 
+**Controller portability is a requirement:** Jan explicitly requires deployment
+on macOS, Windows and Linux. Keep hardware/Linux dependencies in the backend,
+and separate the controller's transport, buffering, audio adapter and UI. Do not
+describe macOS-only hardware tests as validation on all three platforms.
+
 Jan clarified on 2026-12-29 that SDR++ is not the ultimate application. The goal
 is to reuse the existing CaribouLite project's functionality on PlutoSky, with
 the possibility of separating components over Ethernet. Prioritize shared DSP,
@@ -96,8 +101,9 @@ one persistent process with direct local libiio capture, separate acquisition
 and DSP threads, a bounded 32-block queue, unchanged CaribouLite NBFM DSP,
 100 ms settling mute, and `start`/`stop`/`status`/`quit` over a private Unix socket.
 It is RX-only and currently fixed to 1 MS/s, 430.150 MHz LO and a 430.100 MHz
-NBFM signal. There is no network controller/audio service, playback, TX, full
-mode/rate parity or automatic boot installation yet.
+NBFM signal. There is no local playback, TX, full mode/rate parity or automatic
+boot installation. The subsequent portable controller below supplies SSH
+control/audio and desktop playback.
 
 The ARM build statically links a private local-only libiio v0.26 with the ADI
 high-speed mmap/DMA API enabled. Disabling that API in the first test made
@@ -136,6 +142,37 @@ Runtime builds, reports and raw PCM are under `local/pluto-rx-backend/`; compact
 JSON/snapshot/log evidence is versioned, binaries and audio remain local. The
 temporary device binary is `/tmp/plutosky-rx-backend-20261229`. Intermediate
 performance/cleanup failures are retained and labeled in the backend README.
+
+## Portable remote control/audio milestone (2026-12-29)
+
+[tools/pluto_controller](tools/pluto_controller/README.md) implements a portable
+Python CLI with NumPy buffering and sounddevice/PortAudio playback. It launches
+the Linux backend's new `--stdio` mode over standard OpenSSH without a PTY.
+Commands, JSON status and bounded PSR1-framed S16LE audio share stdin/stdout;
+logs remain on stderr. No new TCP listener or authentication scheme was added.
+The local Unix-socket interface still works, but the desktop never needs it.
+
+The controller targets 150 ms of audio in a bounded 500 ms buffer, applies
+continuous +/-1000 ppm fractional clock adaptation, and counts network sequence
+gaps, buffer underruns/overflows, resets and device underruns. Reported occupancy
+and device latency are not synchronized end-to-end latency measurements.
+
+MacBook Pro Speakers playback over the real SSH path ran for 60 seconds with
+no transport drops, wire gaps, jitter underruns/overflows, buffer lock misses or
+PortAudio underruns. The live RF input was not a steady tone; do not claim new
+live RF tone acceptance from that run. Replaying the verified capture remotely
+through the same Mac playback path passed the 600 Hz check (minimum tone-band
+fraction 99.45%, no clipping). Abrupt SSH termination restored RX settings in
+the tested disconnect path, with matching readback observed after about 0.56 s.
+Backend handles SIGHUP as well as stdin EOF, SIGTERM and blocked-output failure.
+
+Hardware-free framing/burst/drift tests passed locally, including simulated
++/-300 ppm clock differences. A GitHub Actions matrix is configured for the
+portable core on macOS, Windows and Linux. Native stdio lifecycle/backpressure
+tests and the existing Unix-socket backend suite passed. Windows/Linux actual
+audio-device playback, packaged installers, a graphical UI and long endurance
+remain future validation/work. Runtime evidence is in `local/pluto-controller/`;
+Python environments, raw PCM and binaries remain ignored.
 
 ## Linux and firmware maintenance
 

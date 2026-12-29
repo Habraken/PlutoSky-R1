@@ -1,0 +1,13 @@
+{
+  "local_python": "3.14.6 (main, Jun 10 2026, 10:03:53) [Clang 21.0.0 (clang-2100.0.123.102)]",
+  "local_platform": "darwin",
+  "tests_passed": 5,
+  "clock_drift_ppm_tested": [
+    -300,
+    300
+  ],
+  "cross_platform_CI": "configured; results pending first push",
+  "macos_hardware_playback": true,
+  "windows_hardware_playback": false,
+  "linux_hardware_playback": false
+}

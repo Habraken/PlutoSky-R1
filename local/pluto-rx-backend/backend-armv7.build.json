@@ -13,6 +13,7 @@
     "-I/Users/janhabraken/src/cariboulite/software/libcariboulite/src",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.c",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/nbfm_demod.c",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/nbfm_demod_dsp.c",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/wbfm_demod.c",
@@ -26,9 +27,11 @@
   "compiler": "clang version 20.1.2 (https://github.com/ziglang/zig-bootstrap 7ef74e656cf8ddbd6bf891a8475892aa1afa6891)\nTarget: arm-unknown-linux-musleabihf\nThread model: posix\nInstalledDir: /Users/janhabraken/src/PlutoSky-R1/local/toolchains/zig-aarch64-macos-0.15.2\n",
   "cariboulite_commit": "e6d2cd82359c3cf846c247f634e90cd550108a7e",
   "source_sha256": {
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "ed433f428a51460605589f3e1521a4c5cd7d2ed495463d45dffc828e10c2a6a2",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "638da3797f54f8c28f2616bba58e4b97550f225f2d47c33e79006636392fc1bb",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c": "3546e058f2e37f30d56dd2e41cb3d911df12592b2f15262204d0a253068c0ef7",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.h": "ea89d62b751a99eca5123db0f25800247778930a177202fb207b4d9d80c4c359",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.c": "3368ed9c7be8f5afec24ad50ade457861ad5bb3325085d0c455962e13e226147",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.h": "f8680a9e63c7ab30b69298588e21d46d69506456fa89ea2bc0d9990fbb24ee11",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/alsa_sink.h": "93e507cd6edc24015659eac40f2981dac43484a01bd97ae360466bbdab958b1c",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/alsa_source.h": "f61a852f96bd369f3ca7869c53726a32a7a2d6173b3ca368e7ea638070ea8059",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/am_dac_shaper.h": "4f05cae2e271dd3520c0764ab9d74aaf0b77fbd1963c29de19eb4d61d3dd7f3e",
@@ -92,5 +95,5 @@
   "libraries_sha256": {
     "/Users/janhabraken/src/PlutoSky-R1/local/pluto-rx-backend/libiio-build/libiio-arm.a": "f1f1cb9d62d9b7d6edfbcb251a5e9de819760b2705e7d66e94fe92c898300c0e"
   },
-  "binary_sha256": "a227ff87816e01bf657bc81c3d3ce40b5d24104c79493bb43eecac1e9826650d"
+  "binary_sha256": "fc19aeef47f7defed6a1c2ddb2a67a7776ab1680e24b41f1af58524d566ee69a"
 }

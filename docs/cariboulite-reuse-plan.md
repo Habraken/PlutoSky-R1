@@ -37,7 +37,11 @@ overload/lifecycle tests and actual-board DMA capture/cleanup checks passed.
 Recorded-file tone recovery passed. After Jan confirmed the transmitter was on,
 the new backend also passed a 30-second live 600 Hz tone check, with no
 application queue drops, observed gaps, clipping or processing-budget misses.
-Remote control/audio, TX and full parity are still future steps.
+The first [portable SSH controller and audio path](../tools/pluto_controller/README.md)
+is now implemented. Its controller must deploy on macOS, Windows and Linux;
+the hardware-specific backend remains Linux software. Mac playback and
+disconnect cleanup have been tested; Windows/Linux device playback and native
+packaging remain pending. TX and full mode/control parity are still future steps.
 
 ## Existing implementation reviewed
 

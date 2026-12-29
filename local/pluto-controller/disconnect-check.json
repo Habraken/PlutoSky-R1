@@ -1,0 +1,29 @@
+{
+  "abrupt_ssh_disconnect_restored_rx": true,
+  "observed_seconds_to_matching_snapshot": 0.5626409999094903,
+  "before": [
+    "1500000",
+    "430150000",
+    "1500000",
+    "fast_attack",
+    "A_BALANCED",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0"
+  ],
+  "after": [
+    "1500000",
+    "430150000",
+    "1500000",
+    "fast_attack",
+    "A_BALANCED",
+    "0",
+    "0",
+    "0",
+    "0",
+    "0"
+  ],
+  "received_pairs_before_disconnect": 262144
+}

@@ -38,6 +38,11 @@ __pycache__/
 !/local/pluto-rx-backend/plutosky-rx-validation.*/*.txt
 !/local/pluto-rx-backend/plutosky-rx-validation.*/*.log
 
+!/local/pluto-controller/
+/local/pluto-controller/*
+!/local/pluto-controller/*.json
+!/local/pluto-controller/*.jsonl
+
 # Vivado / Vitis generated files (prebuilt files are attached to Releases)
 *.cache/
 *.gen/

@@ -7,9 +7,10 @@ accepting local `start`, `stop`, `status`, and `quit` commands. It is an initial
 backend implementation, not full CaribouLite feature parity.
 
 Current profile is deliberately fixed: **RX1, 1 MS/s, 430.150 MHz LO, 430.100 MHz
-NBFM signal, 48 kHz mono S16 audio**. There is no transmitter code, playback,
-TCP listener, network audio, automatic boot service, or live retuning interface.
-Those belong to subsequent integration milestones.
+NBFM signal, 48 kHz mono S16 audio**. There is no transmitter code, local playback,
+TCP listener, automatic boot service, or live retuning interface.
+The subsequent [portable controller](../pluto_controller/README.md) adds SSH-framed
+control/audio through optional `--stdio` mode, with playback on the desktop.
 
 ## Architecture and contracts
 
@@ -177,8 +178,9 @@ the backend itself discovers device identities by name.
 Compact reports and build manifests are stored in `local/pluto-rx-backend/`;
 executables, archives and raw audio remain ignored. See the project context for
 the measured live results and remaining work. This version does not yet include
-remote controller transport, network audio with clock adaptation, playback, TX,
-the complete original command set, or mode/rate parity.
+TX, the complete original command set, or mode/rate parity. The subsequent
+portable-controller layer supplies SSH transport, desktop playback and audio
+clock adaptation without changing the radio DSP.
 
 ### Measured results, 2026-12-29
 

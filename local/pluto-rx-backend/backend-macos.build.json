@@ -10,6 +10,7 @@
     "-I/Users/janhabraken/src/cariboulite/software/libcariboulite/src",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.c",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/nbfm_demod.c",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/nbfm_demod_dsp.c",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/wbfm_demod.c",
@@ -22,9 +23,11 @@
   "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.6.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin\n",
   "cariboulite_commit": "e6d2cd82359c3cf846c247f634e90cd550108a7e",
   "source_sha256": {
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "ed433f428a51460605589f3e1521a4c5cd7d2ed495463d45dffc828e10c2a6a2",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "638da3797f54f8c28f2616bba58e4b97550f225f2d47c33e79006636392fc1bb",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c": "3546e058f2e37f30d56dd2e41cb3d911df12592b2f15262204d0a253068c0ef7",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.h": "ea89d62b751a99eca5123db0f25800247778930a177202fb207b4d9d80c4c359",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.c": "3368ed9c7be8f5afec24ad50ade457861ad5bb3325085d0c455962e13e226147",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.h": "f8680a9e63c7ab30b69298588e21d46d69506456fa89ea2bc0d9990fbb24ee11",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/alsa_sink.h": "93e507cd6edc24015659eac40f2981dac43484a01bd97ae360466bbdab958b1c",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/alsa_source.h": "f61a852f96bd369f3ca7869c53726a32a7a2d6173b3ca368e7ea638070ea8059",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/am_dac_shaper.h": "4f05cae2e271dd3520c0764ab9d74aaf0b77fbd1963c29de19eb4d61d3dd7f3e",
@@ -86,5 +89,5 @@
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/wbfm_demod.c": "8c9a307f0c67fd5c5b6ead184fce836320f0bc2ba6d0c61948b9f0c5785f2603"
   },
   "libraries_sha256": {},
-  "binary_sha256": "6e8eb207bb29d7c200d28a084bd432f32e41501d6dfdab94ba6c463cb3e8fa20"
+  "binary_sha256": "a80ca4530eef93a4e379c734a49c0747356413e4aa46d492e71e7f71e8b5765f"
 }
