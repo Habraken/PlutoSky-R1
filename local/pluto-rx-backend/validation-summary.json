@@ -1,11 +1,19 @@
 {
   "date": "2026-12-29",
-  "final_live_evidence": "plutosky-rx-validation.b8VH4i",
+  "final_live_evidence": "plutosky-rx-validation.h9CK8K",
   "lifecycle_and_restoration_passed": true,
-  "live_tone_acceptance": "pending transmitter confirmation; recorded live audio is noise",
+  "live_tone_acceptance": "passed after user confirmed transmitter enabled",
   "arm_recorded_tone_passed": true,
   "application_queue_drops": 0,
   "observed_application_gaps": 0,
   "hardware_lost_pairs": null,
-  "initial_generic_binary_sha256": "84b1d1e9d11231c16b507cb1c2615f10a73caad330d2c9a4e21a55440afd2e14"
+  "initial_generic_binary_sha256": "84b1d1e9d11231c16b507cb1c2615f10a73caad330d2c9a4e21a55440afd2e14",
+  "live_tone_passed": true,
+  "user_confirmed_transmitting": true,
+  "live_audio_check": "plutosky-rx-validation.h9CK8K/audio-check.json",
+  "previous_noise_runs": [
+    "plutosky-rx-validation.vYDg9R",
+    "plutosky-rx-validation.vxJubq",
+    "plutosky-rx-validation.b8VH4i"
+  ]
 }

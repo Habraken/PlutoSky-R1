@@ -113,11 +113,18 @@ exceeded its 10 ms processing budget (max 13.660 ms), absorbed by the queue.
 Restart, stop, SIGTERM cleanup, socket removal, and saved RX/scan-mask/buffer-
 attribute restoration comparisons passed; the device was left stopped.
 
-**Do not claim live tone acceptance for this new backend yet.** The new live
-recordings contain noise, while recorded-file playback passes. Jan was asked
-to confirm the CaribouLite transmitter is still on at 430.100 MHz with the
-600 Hz NBFM tone. That confirmation and the subsequent live signal test remain
-pending. The prior successful live benchmark is a separate result.
+**Live tone acceptance subsequently passed.** Jan confirmed that the CaribouLite
+was transmitting, then the unchanged backend completed a 30-second live run:
+30 million received/processed pairs, zero application drops, observed gaps,
+read errors or processing-budget misses. Queue max was 7/32 and maximum
+processing time 5.289 ms per 10 ms block. Capture/DSP thread CPU times were
+1.546 / 12.752 s (about 47.7% of one core combined per signal second).
+All 298 evaluated 100 ms windows after startup showed a 600 Hz tone; minimum
+tone-band power fraction was 99.31%, startup mute was silent and no clipping
+was found. Completion, restart/stop and SIGTERM restoration snapshots all
+matched the baseline; the radio was left stopped. Evidence is under
+`local/pluto-rx-backend/plutosky-rx-validation.h9CK8K/`. Earlier noise recordings
+are retained as historical evidence, not an outstanding tone failure.
 
 Queue indices count application-delivered pairs. They detect application queue
 discards, not exact hardware losses; `hardware_lost_pairs` is null. A full queue

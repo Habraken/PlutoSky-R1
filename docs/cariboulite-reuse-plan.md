@@ -34,9 +34,10 @@ Subsequent implementation: [the persistent RX backend](../tools/pluto_rx_backend
 now owns local IIO capture directly, queues framed IQ to the reused DSP, exposes
 local lifecycle/status commands, and restores RX settings on stop. Native
 overload/lifecycle tests and actual-board DMA capture/cleanup checks passed.
-Recorded-file tone recovery passed; the latest live recordings contain noise,
-so new-backend live tone acceptance awaits transmitter confirmation. Remote
-control/audio, TX and full parity are still future steps.
+Recorded-file tone recovery passed. After Jan confirmed the transmitter was on,
+the new backend also passed a 30-second live 600 Hz tone check, with no
+application queue drops, observed gaps, clipping or processing-budget misses.
+Remote control/audio, TX and full parity are still future steps.
 
 ## Existing implementation reviewed
 

@@ -209,18 +209,42 @@ the complete original command set, or mode/rate parity.
 - Repeated start/stop, SIGTERM shutdown, socket removal and byte-for-byte RX/
   buffer-settings restoration checks passed on the actual board. It was left
   stopped with its original settings, not installed as a boot service.
-- **Live signal acceptance remains pending:** the new live recordings contain
-  noise rather than a clear 600 Hz tone. Jan was asked to confirm that the
-  CaribouLite transmitter is still enabled. Lifecycle/queue success must not be
-  described as successful live tone reception. The earlier benchmark's live
-  tone acceptance and the new backend's recorded-file tone acceptance are
-  separate results.
+- The initial live recordings contained noise rather than a clear 600 Hz tone;
+  they established lifecycle/queue behavior, not signal acceptance. After Jan
+  confirmed the transmitter was enabled, **live signal acceptance passed** in
+  a separate 30-second run with the same backend executable. Results follow.
+
+### Confirmed-transmitter acceptance
+
+The run in `plutosky-rx-validation.h9CK8K` received and processed **30 million
+I/Q pairs** at 1 MS/s and produced **1,439,999 PCM samples**. Both the main run
+and subsequent restart/stop/SIGTERM checks completed successfully. All saved RX,
+scan-mask and buffer-setting snapshots matched after cleanup.
+
+| Check | Result |
+| --- | --- |
+| Queue maximum | 7 of 32 blocks |
+| Application drops / observed gaps / errors | 0 / 0 / 0 |
+| Processing budget misses | 0 of 3,000 blocks |
+| Maximum processing wall time | 5.289 ms per 10 ms block |
+| DSP / acquisition thread CPU | 12.752 / 1.546 seconds |
+| Elapsed time | 30.062 seconds |
+| Tone after startup | 600 Hz in all 298 evaluated 100 ms windows |
+| Minimum tone-band spectral fraction | 99.31% |
+| PCM clipping | 0 samples |
+| First 100 ms | Silent, as specified by startup mute |
+
+Combined measured thread CPU is approximately 47.7% of one core per signal
+second; this is not all-system CPU utilization. Exact hardware sample losses
+remain unknown. The radio was left idle with its original settings. No changes
+to the executable were needed between the noise and confirmed-tone runs.
 
 Evidence directories:
 
 - `plutosky-rx-validation.vYDg9R`: initial generic-read capture.
 - `plutosky-rx-validation.vxJubq`: DMA capture with the cleanup false fault.
 - `plutosky-rx-validation.b8VH4i`: corrected DMA lifecycle/restoration run.
+- `plutosky-rx-validation.h9CK8K`: confirmed-transmitter live tone acceptance.
 - `arm-replay.json`, `arm-replay-audio.json`: final ARM recorded-tone checks.
 
 Use `analyze_audio.py INPUT.pcm --report REPORT.json` for the conducted 600 Hz

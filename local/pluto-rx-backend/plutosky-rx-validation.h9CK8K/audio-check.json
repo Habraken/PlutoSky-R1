@@ -1,0 +1,14 @@
+{
+  "samples": 1439999,
+  "duration_seconds": 29.999979166666666,
+  "startup_100ms_silent": true,
+  "clipped_samples": 0,
+  "windows_checked": 298,
+  "tone_hz_values": [
+    600.0
+  ],
+  "minimum_tone_fraction": 0.993144293145714,
+  "rms_min": 3214.163091789992,
+  "rms_max": 3222.447931923545,
+  "passed": true
+}
