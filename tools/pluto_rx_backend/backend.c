@@ -1,0 +1,316 @@
+#define _GNU_SOURCE
+#define _DARWIN_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#include "audio_demod.h"
+#include "source.h"
+#include <errno.h>
+#include <fcntl.h>
+#include <inttypes.h>
+#include <math.h>
+#include <poll.h>
+#include <pthread.h>
+#include <signal.h>
+#include <stdatomic.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
+#include <sys/un.h>
+#include <time.h>
+#include <unistd.h>
+
+enum { RF_RATE=1000000, BLOCK=10000, READ_CAP=65536, AUDIO_CAP=512 };
+typedef struct { uint64_t index; size_t count; iq16_t iq[BLOCK]; } frame;
+typedef struct {
+    uint64_t received, enqueued, processed, processed_pairs, pcm, drops, dropped_pairs;
+    uint64_t reads, errors, gaps, resets, muted, budget_misses, cancelled;
+    size_t max_depth;
+    double read_max, dsp_max, dsp_wall, reader_cpu, dsp_cpu, elapsed;
+} statistics;
+typedef struct {
+    pthread_mutex_t mutex;
+    pthread_cond_t available;
+    atomic_bool stop, worker_done;
+    bool producer_done, active;
+    frame *queue;
+    size_t capacity, head, count;
+    statistics stats;
+    radio_source *source;
+    audio_demod_t *dsp;
+    pthread_t reader, worker;
+    FILE *pcm;
+    const char *input, *pcm_path;
+    unsigned seconds, diagnostic_delay_ms;
+    const char *state;
+    char error[128];
+    double started;
+} backend;
+static volatile sig_atomic_t interrupted;
+static void on_signal(int sig){(void)sig;interrupted=1;}
+static double now(clockid_t clock) {
+    struct timespec t;if(clock_gettime(clock,&t)){perror("clock_gettime");exit(1);}
+    return t.tv_sec+t.tv_nsec*1e-9;
+}
+static void pause_ms(unsigned ms) {
+    struct timespec t={(time_t)(ms/1000),(long)(ms%1000)*1000000};
+    while(nanosleep(&t,&t)&&errno==EINTR){}
+}
+static void fail(backend *b,const char *error) {
+    pthread_mutex_lock(&b->mutex);
+    snprintf(b->error,sizeof(b->error),"%s",error);b->stats.errors++;
+    pthread_mutex_unlock(&b->mutex);
+}
+static void enqueue(backend *b,const frame *f) {
+    pthread_mutex_lock(&b->mutex);
+    if(b->count==b->capacity){b->stats.drops++;b->stats.dropped_pairs+=f->count;}
+    else {
+        b->queue[(b->head+b->count)%b->capacity]=*f;
+        b->count++;b->stats.enqueued++;
+        if(b->count>b->stats.max_depth)b->stats.max_depth=b->count;
+        pthread_cond_signal(&b->available);
+    }
+    pthread_mutex_unlock(&b->mutex);
+}
+static void *reader_main(void *arg) {
+    backend *b=arg;
+    iq16_t *samples=malloc(READ_CAP*sizeof(*samples));
+    frame *partial=calloc(1,sizeof(*partial));
+    if(!samples||!partial){fail(b,"reader allocation failed");goto finished;}
+    double cpu=now(CLOCK_THREAD_CPUTIME_ID),start=now(CLOCK_MONOTONIC);
+    uint64_t index=0,limit=(uint64_t)b->seconds*RF_RATE;
+    while(!atomic_load(&b->stop)) {
+        double t=now(CLOCK_MONOTONIC);
+        ssize_t n=source_read(b->source,samples,READ_CAP);
+        double elapsed=now(CLOCK_MONOTONIC)-t;
+        pthread_mutex_lock(&b->mutex);
+        b->stats.reads++;if(elapsed>b->stats.read_max)b->stats.read_max=elapsed;
+        pthread_mutex_unlock(&b->mutex);
+        if(n<0){if(!atomic_load(&b->stop))fail(b,"source read failed (continuity unknown)");break;}
+        if(!n)break;
+        if(limit&&index+(uint64_t)n>limit)n=(ssize_t)(limit-index);
+        pthread_mutex_lock(&b->mutex);b->stats.received+=(uint64_t)n;
+        b->stats.reader_cpu=now(CLOCK_THREAD_CPUTIME_ID)-cpu;pthread_mutex_unlock(&b->mutex);
+        size_t used=0;
+        while(used<(size_t)n&&!atomic_load(&b->stop)) {
+            if(!partial->count)partial->index=index;
+            size_t take=BLOCK-partial->count;if(take>(size_t)n-used)take=(size_t)n-used;
+            memcpy(partial->iq+partial->count,samples+used,take*sizeof(*samples));
+            partial->count+=take;index+=take;used+=take;
+            if(partial->count==BLOCK){enqueue(b,partial);partial->count=0;}
+        }
+        /* Pace only the file adapter; local IIO is paced by the ADC. */
+        if(b->input)while(!atomic_load(&b->stop)&&now(CLOCK_MONOTONIC)-start<index/(double)RF_RATE)pause_ms(1);
+        if(limit&&index>=limit)break;
+    }
+    if(partial->count&&!atomic_load(&b->stop))enqueue(b,partial);
+    pthread_mutex_lock(&b->mutex);b->stats.reader_cpu=now(CLOCK_THREAD_CPUTIME_ID)-cpu;pthread_mutex_unlock(&b->mutex);
+finished:
+    free(partial);free(samples);
+    pthread_mutex_lock(&b->mutex);b->producer_done=true;pthread_cond_broadcast(&b->available);pthread_mutex_unlock(&b->mutex);
+    return NULL;
+}
+static int16_t quantize(double x){return x>32767?32767:x< -32768?-32768:(int16_t)lrint(x);}
+static void *worker_main(void *arg) {
+    backend *b=arg;frame *f=malloc(sizeof(*f));int16_t pcm[AUDIO_CAP];
+    if(!f){fail(b,"DSP allocation failed");atomic_store(&b->worker_done,true);return NULL;}
+    uint64_t expected=0,osc_samples=0;size_t warmup=4800;
+    const double angle=2*acos(-1.0)*50000/RF_RATE;
+    const double ci=cos(angle),cq=sin(angle);
+    double oi=1,oq=0,cpu=now(CLOCK_THREAD_CPUTIME_ID);
+    for(;;) {
+        pthread_mutex_lock(&b->mutex);
+        while(!b->count&&!b->producer_done&&!atomic_load(&b->stop))pthread_cond_wait(&b->available,&b->mutex);
+        if(atomic_load(&b->stop)||(!b->count&&b->producer_done)){pthread_mutex_unlock(&b->mutex);break;}
+        *f=b->queue[b->head];b->head=(b->head+1)%b->capacity;b->count--;
+        pthread_mutex_unlock(&b->mutex);
+        double start=now(CLOCK_MONOTONIC);
+        if(f->index!=expected) {
+            audio_demod_reset(b->dsp);oi=1;oq=0;osc_samples=0;warmup=4800;
+            pthread_mutex_lock(&b->mutex);b->stats.gaps++;b->stats.resets++;pthread_mutex_unlock(&b->mutex);
+        }
+        expected=f->index+f->count;
+        for(size_t j=0;j<f->count;j++) {
+            double i=f->iq[j].i,q=f->iq[j].q;
+            f->iq[j].i=quantize(i*oi-q*oq);f->iq[j].q=quantize(i*oq+q*oi);
+            double next=oi*ci-oq*cq;oq=oi*cq+oq*ci;oi=next;
+            if((++osc_samples&4095)==0){double norm=hypot(oi,oq);oi/=norm;oq/=norm;}
+        }
+        audio_demod_result_t r=audio_demod_process(b->dsp,f->iq,f->count,pcm,AUDIO_CAP,0);
+        if(r.error||r.consumed!=f->count){fail(b,"DSP progress error");break;}
+        size_t muted=r.produced<warmup?r.produced:warmup;
+        memset(pcm,0,muted*sizeof(*pcm));warmup-=muted;
+        double elapsed=now(CLOCK_MONOTONIC)-start;
+        if(b->diagnostic_delay_ms)pause_ms(b->diagnostic_delay_ms);
+        if(b->pcm&&fwrite(pcm,sizeof(*pcm),r.produced,b->pcm)!=r.produced){fail(b,"PCM write failed");break;}
+        pthread_mutex_lock(&b->mutex);
+        b->stats.processed++;b->stats.processed_pairs+=f->count;b->stats.pcm+=r.produced;b->stats.muted+=muted;
+        b->stats.dsp_wall+=elapsed;if(elapsed>b->stats.dsp_max)b->stats.dsp_max=elapsed;
+        if(elapsed>f->count/(double)RF_RATE)b->stats.budget_misses++;
+        b->stats.dsp_cpu=now(CLOCK_THREAD_CPUTIME_ID)-cpu;
+        pthread_mutex_unlock(&b->mutex);
+    }
+    free(f);atomic_store(&b->worker_done,true);return NULL;
+}
+static void stop_backend(backend *b,bool abort) {
+    if(!b->active){if(abort&&!b->error[0])b->state="idle";return;}
+    pthread_mutex_lock(&b->mutex);bool done=b->producer_done;pthread_mutex_unlock(&b->mutex);
+    /* A failed consumer must also cancel a producer blocked in a refill. */
+    if(atomic_load(&b->worker_done)&&!done)abort=true;
+    if(abort) {
+        atomic_store(&b->stop,true);source_cancel(b->source);
+        pthread_mutex_lock(&b->mutex);pthread_cond_broadcast(&b->available);pthread_mutex_unlock(&b->mutex);
+    }
+    pthread_join(b->reader,NULL);pthread_join(b->worker,NULL);
+    pthread_mutex_lock(&b->mutex);b->stats.elapsed=now(CLOCK_MONOTONIC)-b->started;
+    b->stats.cancelled+=b->count;b->count=0;pthread_mutex_unlock(&b->mutex);
+    if(source_close(b->source)<0)fail(b,"RX configuration restore failed");b->source=NULL;
+    if(b->pcm&&fclose(b->pcm))fail(b,"PCM close failed");b->pcm=NULL;
+    audio_demod_destroy(b->dsp);b->dsp=NULL;
+    b->active=false;b->state=b->error[0]?"fault":abort?"idle":"completed";
+}
+static FILE *open_pcm(backend *b) {
+    int fd=open(b->pcm_path,O_WRONLY|O_CREAT|O_NOFOLLOW|O_NONBLOCK,0600);
+    if(fd<0)return NULL;
+    struct stat out,in;
+    if(fstat(fd,&out)||!S_ISREG(out.st_mode)||
+        (b->input&&!stat(b->input,&in)&&in.st_dev==out.st_dev&&in.st_ino==out.st_ino)) {
+        close(fd);errno=EINVAL;return NULL;
+    }
+    if(ftruncate(fd,0)){close(fd);return NULL;}
+    FILE *f=fdopen(fd,"wb");if(!f)close(fd);return f;
+}
+static void start_backend(backend *b) {
+    if(b->active)return;
+    b->state="idle";b->error[0]=0;b->stats=(statistics){0};b->head=b->count=0;b->producer_done=false;
+    atomic_store(&b->stop,false);atomic_store(&b->worker_done,false);
+    b->source=source_open(b->input,b->error,sizeof(b->error));
+    if(!b->source){b->state="fault";return;}
+    audio_demod_config_t cfg={.rf_rate=RF_RATE,.audio_rate=48000,.deemph_tau=0,.pcm_gain=12000};
+    b->dsp=audio_demod_create(AUDIO_DEMOD_NBFM,&cfg);
+    if(b->pcm_path)b->pcm=open_pcm(b);
+    if(!b->dsp||(b->pcm_path&&!b->pcm)) {
+        snprintf(b->error,sizeof(b->error),"DSP or output initialization failed");
+        if(b->pcm)fclose(b->pcm);b->pcm=NULL;audio_demod_destroy(b->dsp);b->dsp=NULL;
+        if(source_close(b->source)<0)snprintf(b->error,sizeof(b->error),"RX restore failed");
+        b->source=NULL;b->state="fault";return;
+    }
+    b->started=now(CLOCK_MONOTONIC);
+    int rc=pthread_create(&b->worker,NULL,worker_main,b);
+    if(!rc) {
+        rc=pthread_create(&b->reader,NULL,reader_main,b);
+        if(rc){atomic_store(&b->stop,true);pthread_mutex_lock(&b->mutex);pthread_cond_broadcast(&b->available);pthread_mutex_unlock(&b->mutex);pthread_join(b->worker,NULL);}
+    }
+    if(rc) {
+        snprintf(b->error,sizeof(b->error),"worker creation failed");
+        if(source_close(b->source)<0)snprintf(b->error,sizeof(b->error),"RX restore failed");
+        b->source=NULL;if(b->pcm)fclose(b->pcm);b->pcm=NULL;
+        audio_demod_destroy(b->dsp);b->dsp=NULL;b->state="fault";return;
+    }
+    b->active=true;b->state="running";
+}
+static void status(backend *b,char *out,size_t cap) {
+    pthread_mutex_lock(&b->mutex);statistics s=b->stats;size_t depth=b->count;
+    snprintf(out,cap,"{\"schema_version\":1,\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":1000000,\"lo_hz\":430150000,"
+        "\"signal_hz\":430100000,\"queue_capacity\":%zu,\"queue_depth\":%zu,\"queue_max\":%zu,"
+        "\"received_pairs\":%"PRIu64",\"enqueued_blocks\":%"PRIu64",\"processed_blocks\":%"PRIu64","
+        "\"processed_pairs\":%"PRIu64",\"pcm_samples\":%"PRIu64",\"queue_drops\":%"PRIu64",\"dropped_pairs\":%"PRIu64","
+        "\"observed_gaps\":%"PRIu64",\"dsp_resets\":%"PRIu64",\"muted_samples\":%"PRIu64","
+        "\"read_calls\":%"PRIu64",\"errors\":%"PRIu64",\"cancelled_blocks\":%"PRIu64","
+        "\"processing_budget_misses\":%"PRIu64",\"processing_max_ms\":%.6f,"
+        "\"processing_wall_seconds\":%.6f,\"dsp_cpu_seconds\":%.6f,\"reader_cpu_seconds\":%.6f,"
+        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"hardware_lost_pairs\":null}\n",
+        b->state,b->error,b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
+        s.drops,s.dropped_pairs,s.gaps,s.resets,s.muted,s.reads,s.errors,s.cancelled,
+        s.budget_misses,s.dsp_max*1000,s.dsp_wall,s.dsp_cpu,s.reader_cpu,s.read_max*1000,
+        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed);
+    pthread_mutex_unlock(&b->mutex);
+}
+static int address(const char *path,struct sockaddr_un *a) {
+    if(strlen(path)>=sizeof(a->sun_path))return -1;
+    memset(a,0,sizeof(*a));a->sun_family=AF_UNIX;strcpy(a->sun_path,path);return 0;
+}
+static int client(const char *path,const char *command) {
+    struct sockaddr_un a;if(address(path,&a))return 2;
+    int fd=socket(AF_UNIX,SOCK_STREAM,0);if(fd<0||connect(fd,(struct sockaddr*)&a,sizeof(a))){perror("connect");return 1;}
+    char line[128];int n=snprintf(line,sizeof(line),"%s\n",command);if(n<0||(size_t)n>=sizeof(line))return 2;
+    if(write(fd,line,(size_t)n)!=n)return 1;
+    char buf[4096];ssize_t got;
+    while((got=read(fd,buf,sizeof(buf)))>0)if(fwrite(buf,1,(size_t)got,stdout)!=(size_t)got)return 1;
+    close(fd);return got<0?1:0;
+}
+int main(int argc,char **argv) {
+    backend b={.mutex=PTHREAD_MUTEX_INITIALIZER,.available=PTHREAD_COND_INITIALIZER,.capacity=32,.state="idle"};
+    atomic_init(&b.stop,false);atomic_init(&b.worker_done,false);
+    const char *path=NULL,*command=NULL;
+    for(int i=1;i<argc;i++) {
+        if(i+1==argc)goto usage;const char *key=argv[i],*value=argv[++i];
+        if(!strcmp(key,"--socket"))path=value;
+        else if(!strcmp(key,"--input"))b.input=value;
+        else if(!strcmp(key,"--pcm"))b.pcm_path=value;
+        else if(!strcmp(key,"--command"))command=value;
+        else {
+            char *end;errno=0;unsigned long n=strtoul(value,&end,10);
+            if(errno||!*value||*end||n>3600)goto usage;
+            if(!strcmp(key,"--queue-blocks")&&n>=1&&n<=256)b.capacity=n;
+            else if(!strcmp(key,"--seconds"))b.seconds=n;
+            else if(!strcmp(key,"--diagnostic-delay-ms")&&n<=1000)b.diagnostic_delay_ms=n;
+            else goto usage;
+        }
+    }
+    if(!path)goto usage;if(command)return client(path,command);
+    /* A private directory plus same-UID socket access forms the local boundary.
+     * There is intentionally no TCP listener in this milestone. */
+    char dir[sizeof(((struct sockaddr_un*)0)->sun_path)];
+    if(strlen(path)>=sizeof(dir))goto usage;strcpy(dir,path);
+    char *slash=strrchr(dir,'/');if(!slash||slash==dir)goto usage;*slash=0;
+    struct stat st;if(lstat(dir,&st)||!S_ISDIR(st.st_mode)||st.st_uid!=getuid()||(st.st_mode&077)!=0){fprintf(stderr,"Socket directory must be owned by this user with mode 0700\n");return 1;}
+    struct sockaddr_un addr;if(address(path,&addr))goto usage;
+    if(lstat(path,&st)==0||errno!=ENOENT){fprintf(stderr,"Socket path already exists or cannot be checked\n");return 1;}
+    b.queue=calloc(b.capacity,sizeof(frame));if(!b.queue)return 1;
+    umask(077);int server=socket(AF_UNIX,SOCK_STREAM,0);
+    if(server<0||bind(server,(struct sockaddr*)&addr,sizeof(addr))||listen(server,4)){perror("listen");return 1;}
+    struct stat owned;if(lstat(path,&owned))return 1;
+    signal(SIGINT,on_signal);signal(SIGTERM,on_signal);signal(SIGPIPE,SIG_IGN);
+    bool quit=false;
+    while(!quit&&!interrupted) {
+        if(b.active&&atomic_load(&b.worker_done))stop_backend(&b,false);
+        struct pollfd p={server,POLLIN,0};int ready=poll(&p,1,100);
+        if(ready<0){if(errno==EINTR)continue;fail(&b,"control poll failed");break;}
+        if(!ready)continue;
+        int fd=accept(server,NULL,NULL);if(fd<0)continue;
+#ifdef __linux__
+        struct ucred credentials;socklen_t credentials_size=sizeof(credentials);
+        if(getsockopt(fd,SOL_SOCKET,SO_PEERCRED,&credentials,&credentials_size)||credentials.uid!=getuid()){close(fd);continue;}
+#elif defined(__APPLE__)
+        uid_t peer_uid;gid_t peer_gid;
+        if(getpeereid(fd,&peer_uid,&peer_gid)||peer_uid!=getuid()){close(fd);continue;}
+#endif
+        char line[128];size_t used=0;bool complete=false;
+        double deadline=now(CLOCK_MONOTONIC)+1;
+        while(used<sizeof(line)-1&&now(CLOCK_MONOTONIC)<deadline) {
+            struct pollfd peer={fd,POLLIN,0};if(poll(&peer,1,100)<=0)continue;
+            ssize_t n=read(fd,line+used,1);if(n<=0)break;
+            if(line[used++]=='\n'){complete=true;break;}
+        }
+        line[used]=0;
+        if(complete) {
+            line[used-1]=0;
+            if(!strcmp(line,"start"))start_backend(&b);
+            else if(!strcmp(line,"stop"))stop_backend(&b,true);
+            else if(!strcmp(line,"quit")){stop_backend(&b,true);quit=true;}
+            else if(strcmp(line,"status")){const char e[]="{\"error\":\"unknown command\"}\n";(void)write(fd,e,sizeof(e)-1);close(fd);continue;}
+            char report[4096];status(&b,report,sizeof(report));(void)write(fd,report,strlen(report));
+        }
+        close(fd);
+    }
+    stop_backend(&b,true);close(server);
+    if(!lstat(path,&st)&&st.st_dev==owned.st_dev&&st.st_ino==owned.st_ino)unlink(path);
+    free(b.queue);pthread_cond_destroy(&b.available);pthread_mutex_destroy(&b.mutex);
+    return b.error[0]?1:0;
+usage:
+    fprintf(stderr,"Usage: %s --socket PRIVATE_DIR/control.sock [--input IQ16_FILE]\n"
+      " [--pcm OUTPUT_S16] [--seconds N] [--queue-blocks 32]\n"
+      " [--diagnostic-delay-ms N] | --socket PATH --command start|stop|status|quit\n",argv[0]);return 2;
+}

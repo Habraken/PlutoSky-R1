@@ -1,0 +1,10 @@
+/sys/bus/iio/devices/iio:device0/in_voltage_sampling_frequency=1500000
+/sys/bus/iio/devices/iio:device0/out_altvoltage0_RX_LO_frequency=430150000
+/sys/bus/iio/devices/iio:device0/in_voltage_rf_bandwidth=1500000
+/sys/bus/iio/devices/iio:device0/in_voltage0_gain_control_mode=fast_attack
+/sys/bus/iio/devices/iio:device0/in_voltage0_rf_port_select=A_BALANCED
+/sys/bus/iio/devices/iio:device3/buffer/enable=0
+/sys/bus/iio/devices/iio:device3/scan_elements/in_voltage0_en=0
+/sys/bus/iio/devices/iio:device3/scan_elements/in_voltage1_en=0
+/sys/bus/iio/devices/iio:device3/scan_elements/in_voltage2_en=0
+/sys/bus/iio/devices/iio:device3/scan_elements/in_voltage3_en=0

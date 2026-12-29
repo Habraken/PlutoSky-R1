@@ -89,6 +89,47 @@ No raw IQ crossed Ethernet during acquisition. Queue occupancy, exact hardware
 sample loss, long live endurance and remote audio remain unimplemented/unvalidated.
 Build manifests and results are in `local/pluto-nbfm-bench/`.
 
+## Persistent receive backend (2026-12-29)
+
+The next milestone is implemented in [tools/pluto_rx_backend](tools/pluto_rx_backend/README.md):
+one persistent process with direct local libiio capture, separate acquisition
+and DSP threads, a bounded 32-block queue, unchanged CaribouLite NBFM DSP,
+100 ms settling mute, and `start`/`stop`/`status`/`quit` over a private Unix socket.
+It is RX-only and currently fixed to 1 MS/s, 430.150 MHz LO and a 430.100 MHz
+NBFM signal. There is no network controller/audio service, playback, TX, full
+mode/rate parity or automatic boot installation yet.
+
+The ARM build statically links a private local-only libiio v0.26 with the ADI
+high-speed mmap/DMA API enabled. Disabling that API in the first test made
+capture expensive; enabling it reduced capture CPU to roughly 5.1% of one core.
+No installed libraries, firmware or FPGA image were replaced.
+
+Offline lifecycle/overload/malformed-input tests passed. The final ARM queue/DSP
+path recovered the 600 Hz tone from the verified recorded capture, with startup
+silence and no clipping. The corrected DMA live run processed 60 million pairs
+in 60.134 s, with queue max 7/32 and no application drops, observed gaps or read
+errors. Capture/DSP thread CPU times were 3.074 / 25.633 s. One of 6,000 blocks
+exceeded its 10 ms processing budget (max 13.660 ms), absorbed by the queue.
+Restart, stop, SIGTERM cleanup, socket removal, and saved RX/scan-mask/buffer-
+attribute restoration comparisons passed; the device was left stopped.
+
+**Do not claim live tone acceptance for this new backend yet.** The new live
+recordings contain noise, while recorded-file playback passes. Jan was asked
+to confirm the CaribouLite transmitter is still on at 430.100 MHz with the
+600 Hz NBFM tone. That confirmation and the subsequent live signal test remain
+pending. The prior successful live benchmark is a separate result.
+
+Queue indices count application-delivered pairs. They detect application queue
+discards, not exact hardware losses; `hardware_lost_pairs` is null. A full queue
+rejects the newest frame and counts discarded pairs; the DSP resets and mutes
+after a detected gap. Stop cancellation is counted separately. Thread CPU
+figures do not include every interrupt or future audio/network work.
+
+Runtime builds, reports and raw PCM are under `local/pluto-rx-backend/`; compact
+JSON/snapshot/log evidence is versioned, binaries and audio remain local. The
+temporary device binary is `/tmp/plutosky-rx-backend-20261229`. Intermediate
+performance/cleanup failures are retained and labeled in the backend README.
+
 ## Linux and firmware maintenance
 
 The PlutoSky runs an embedded firmware stack, not a general-purpose Linux

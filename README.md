@@ -42,6 +42,8 @@ The full steps and the bare-metal Vivado/Vitis test designs are in the **[Quick 
 Project development notes: [context and measured findings](CONTEXT.md),
 [CaribouLite reuse plan](docs/cariboulite-reuse-plan.md), and
 [local NBFM DSP benchmark](tools/pluto_nbfm_bench/README.md).
+The next implementation is the [persistent local RX backend](tools/pluto_rx_backend/README.md),
+with direct IIO capture, a bounded queue and local lifecycle/status commands.
 Small diagnostic reports and build manifests are versioned under `local/`;
 recordings, firmware backups, compiled binaries and downloaded toolchains remain
 local and are excluded by `.gitignore`.
