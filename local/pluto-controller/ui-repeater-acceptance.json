@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-30",
+  "source": "user report",
+  "station": "PI2NOS",
+  "frequency_hz": 430125000,
+  "mode": "nbfm",
+  "result": "Reception confirmed in the minimal receiver controller",
+  "scope": "User-reported listening acceptance, not additional instrumented performance data."
+}

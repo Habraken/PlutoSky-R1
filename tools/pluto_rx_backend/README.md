@@ -116,6 +116,24 @@ de-emphasis. The same CaribouLite DSP provides mono WBFM; stereo/RDS are not
 implemented. The IIO adapter verifies the applied LO, PHY/ADC sample rate,
 bandwidth, gain mode and RX port before starting capture.
 
+LO verification allows at most **±2 Hz** of integer PLL/clock rounding;
+92,850,000 Hz, for example, reads back as 92,849,998 Hz on the tested board.
+Sample-rate and RF-bandwidth checks still require exact agreement. Numeric
+readback errors name the setting and show requested and returned values.
+Hardware status exposes `lo_readback_hz` and `lo_error_hz` while active
+(null for idle/file replay); `lo_hz` remains the requested profile value.
+The same bounded LO tolerance applies when verifying restoration.
+
+To validate radio settings without starting capture or producing audio:
+
+```sh
+/tmp/plutosky-rx-backend-ui --check-config 92600000 wbfm
+```
+
+The probe requires an idle receiver, applies and verifies the configuration,
+then restores saved settings without creating an IIO buffer. Its JSON result
+includes requested/readback LO values, the error in Hz and restoration status.
+
 Status adds `receiver_control_version: 1`, `mode`, `deemphasis_us`,
 `phy_rate_hz`, `hardware_decimation`, `software_decimation` and
 `settings_applied`. Frequency fields describe the selected profile;

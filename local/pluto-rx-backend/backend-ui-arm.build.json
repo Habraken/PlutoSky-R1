@@ -27,10 +27,11 @@
   "compiler": "clang version 20.1.2 (https://github.com/ziglang/zig-bootstrap 7ef74e656cf8ddbd6bf891a8475892aa1afa6891)\nTarget: arm-unknown-linux-musleabihf\nThread model: posix\nInstalledDir: /Users/janhabraken/src/PlutoSky-R1/local/toolchains/zig-aarch64-macos-0.15.2\n",
   "cariboulite_commit": "e6d2cd82359c3cf846c247f634e90cd550108a7e",
   "source_sha256": {
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "611759c51bc2070337db806835fd50e06d4b70e0b1fbf94e03a5a34f3b6d24c3",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "fe1d0f872aab08b65e2ae4dcf0f2803f60fb62c5577a23b8614d4382a74448f4",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/decimator.h": "f5c772c7a0ec342dda4caf64f7a25aaff8cf8fe7ab18afe913b51f290e66d61c",
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c": "f3a4d8b9b4c431cba218942df4fb7dd589429378bc0789989fb8c2f03e40e3f7",
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.h": "c9ee7928c3711e9ffd447f32f2c9c595f29bfc3c3f28d7c732e4169f921e0c42",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/readback.h": "e7e362aee3d8e5bc33536a37a44fb5803f1ab29320bbd7de2aaa3190f6008022",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c": "66161502f4860d0add28a40b810aa2a04a5fbce4b1fff6c26d757ef0d35d7f32",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.h": "8b9f6e6c27ce698dcbc170b32141212103dd3a5f14646c0fe182194e0223f663",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.c": "3368ed9c7be8f5afec24ad50ade457861ad5bb3325085d0c455962e13e226147",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.h": "f8680a9e63c7ab30b69298588e21d46d69506456fa89ea2bc0d9990fbb24ee11",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/alsa_sink.h": "93e507cd6edc24015659eac40f2981dac43484a01bd97ae360466bbdab958b1c",
@@ -96,5 +97,5 @@
   "libraries_sha256": {
     "/Users/janhabraken/src/PlutoSky-R1/local/pluto-rx-backend/libiio-build/libiio-arm.a": "f1f1cb9d62d9b7d6edfbcb251a5e9de819760b2705e7d66e94fe92c898300c0e"
   },
-  "binary_sha256": "db0d1e80f48debe650f0e2569c78e7783f1d165637797468e888a1f698de0ab1"
+  "binary_sha256": "8bed5ac1fff6bd4e15fd9d6f1e5cb68fbba3b3841ee95f0a5d9745cdc8feb662"
 }

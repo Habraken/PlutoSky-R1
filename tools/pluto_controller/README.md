@@ -174,6 +174,10 @@ by this path. The LO is 50 kHz above the requested
 NBFM station or 250 kHz above the requested WBFM station; the DSP translates the
 station to baseband before demodulation. No transmit controls are provided.
 
+The radio's LO readback may round by up to 2 Hz; that small bounded difference
+is accepted and visible as `lo_error_hz` in Diagnostics. Larger LO discrepancies
+and any sample-rate/bandwidth mismatch still fail configuration.
+
 Health indicators show audio buffer occupancy, I/Q queue drops, audio transport drops and
 playback underruns. Diagnostics include the underlying receiver counters;
 buffer occupancy is not an end-to-end latency measurement. Generated test

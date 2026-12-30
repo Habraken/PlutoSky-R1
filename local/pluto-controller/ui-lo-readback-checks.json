@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-30",
+  "capture_started": false,
+  "lo_sweep_requested_readback_hz": [
+    [70250000, 70249998],
+    [92850000, 92849998],
+    [100250000, 100250000],
+    [145550000, 145550000],
+    [430175000, 430175000],
+    [1296250000, 1296250000],
+    [2400250000, 2400249998],
+    [5800250000, 5800250000],
+    [5999999999, 6000000000]
+  ],
+  "configuration_probes": [
+    {
+      "signal_hz": 92600000,
+      "mode": "wbfm",
+      "requested_lo_hz": 92850000,
+      "lo_readback_hz": 92849998,
+      "lo_error_hz": -2,
+      "capture_started": false,
+      "restored": true
+    },
+    {
+      "signal_hz": 430125000,
+      "mode": "nbfm",
+      "requested_lo_hz": 430175000,
+      "lo_readback_hz": 430175000,
+      "lo_error_hz": 0,
+      "capture_started": false,
+      "restored": true
+    }
+  ],
+  "buffer_enabled_after_probes": false,
+  "native_policy_test": "Accept +/-2 Hz LO rounding; reject +/-3 Hz and negative readback; rate and bandwidth remain exact"
+}

@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "source.h"
 #include "decimator.h"
+#include "readback.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
@@ -15,6 +16,7 @@
 #endif
 struct radio_source {
     int fd;
+    long long lo_readback;
     bool decimate;
     rx_decimator decimator;
 #ifdef WITH_IIO
@@ -48,6 +50,16 @@ static int restore_buffer_attr(radio_source *s,const char *name,long long saved)
     fprintf(stderr,"Failed to restore buffer attribute %s (IIO status %d)\n",name,rc);
     return -EIO;
 }
+static int verify_channel(struct iio_channel *channel,const char *attribute,
+        const char *label,long long expected,long long tolerance,char *error,size_t capacity) {
+    long long actual;
+    int rc=iio_channel_attr_read_longlong(channel,attribute,&actual);
+    if(rc<0)snprintf(error,capacity,"%s readback failed (%d)",label,rc);
+    else if(!rx_readback_matches(actual,expected,tolerance))
+        snprintf(error,capacity,"%s mismatch: requested %lld Hz, read %lld Hz",label,expected,actual);
+    else return 0;
+    return -EIO;
+}
 #endif
 int source_close(radio_source *s) {
     if(!s)return 0;
@@ -75,7 +87,8 @@ int source_close(radio_source *s) {
         long long value;
         if(iio_channel_attr_read_longlong(s->rx,"sampling_frequency",&value)<0||value!=s->rate)error=-EIO;
         if(iio_channel_attr_read_longlong(s->i,"sampling_frequency",&value)<0||value!=s->adc_rate)error=-EIO;
-        if(iio_channel_attr_read_longlong(s->lo,"frequency",&value)<0||value!=s->frequency)error=-EIO;
+        if(iio_channel_attr_read_longlong(s->lo,"frequency",&value)<0||
+           !rx_readback_matches(value,s->frequency,RX_LO_READBACK_TOLERANCE_HZ))error=-EIO;
         if(iio_channel_attr_read_longlong(s->rx,"rf_bandwidth",&value)<0||value!=s->bandwidth)error=-EIO;
         char mode[64];
         if(iio_channel_attr_read(s->rx,"gain_control_mode",mode,sizeof(mode))<0||strcmp(mode,s->mode))error=-EIO;
@@ -89,9 +102,11 @@ int source_close(radio_source *s) {
     if(s->fd>=0)close(s->fd);
     free(s);return error;
 }
-radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,char *error,size_t capacity) {
+long long source_lo_readback(const radio_source *s){return s?s->lo_readback:0;}
+radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,bool capture,char *error,size_t capacity) {
     radio_source *s=calloc(1,sizeof(*s));if(!s)return NULL;s->fd=-1;
     const char *why="source initialization failed";
+    char detail[128];
     if(file) {
         s->decimate=input_rate==4000000;
         s->fd=open(file,O_RDONLY);
@@ -138,16 +153,21 @@ radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,c
        iio_channel_attr_write_longlong(s->rx,"rf_bandwidth",1000000)<0||
        iio_channel_attr_write(s->rx,"gain_control_mode","fast_attack")<0||
        iio_channel_attr_write(s->rx,"rf_port_select","A_BALANCED")<0){why="RX configuration rejected";goto fail;}
-    long long v;
-    if(iio_channel_attr_read_longlong(s->rx,"sampling_frequency",&v)<0||v!=4000000||
-       iio_channel_attr_read_longlong(s->i,"sampling_frequency",&v)<0||v!=4000000||
-       iio_channel_attr_read_longlong(s->lo,"frequency",&v)<0||v!=lo_hz||
-       iio_channel_attr_read_longlong(s->rx,"rf_bandwidth",&v)<0||v!=1000000){why="RX readback mismatch";goto fail;}
+    if(verify_channel(s->rx,"sampling_frequency","PHY rate",4000000,0,detail,sizeof(detail))<0||
+       verify_channel(s->i,"sampling_frequency","FPGA rate",4000000,0,detail,sizeof(detail))<0||
+       verify_channel(s->lo,"frequency","RX LO",lo_hz,RX_LO_READBACK_TOLERANCE_HZ,detail,sizeof(detail))<0||
+       verify_channel(s->rx,"rf_bandwidth","RX bandwidth",1000000,0,detail,sizeof(detail))<0) {
+        why=detail;goto fail;
+    }
+    if(iio_channel_attr_read_longlong(s->lo,"frequency",&s->lo_readback)<0) {
+        why="RX LO readback failed";goto fail;
+    }
     char applied[64];
     if(iio_channel_attr_read(s->rx,"gain_control_mode",applied,sizeof(applied))<0||strcmp(applied,"fast_attack")||
        iio_channel_attr_read(s->rx,"rf_port_select",applied,sizeof(applied))<0||strcmp(applied,"A_BALANCED")) {
         why="RX gain or port readback mismatch";goto fail;
     }
+    if(!capture)return s;
     s->channels=iio_device_get_channels_count(s->adc);
     s->enabled=calloc(s->channels,sizeof(bool));if(!s->enabled)goto fail;
     for(unsigned j=0;j<s->channels;j++) {
@@ -170,6 +190,8 @@ radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,c
     return s;
 #else
     (void)lo_hz;
+    (void)capture;
+    (void)detail;
     why="this build supports file input only";
 #endif
 fail:

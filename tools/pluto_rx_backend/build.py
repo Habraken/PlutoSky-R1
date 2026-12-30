@@ -47,7 +47,7 @@ a.output=a.output.resolve();a.output.parent.mkdir(parents=True,exist_ok=True)
 cmd+=['-std=c11','-O3','-DNDEBUG','-D_DEFAULT_SOURCE','-Wall','-Wextra','-I'+str(src)]
 cmd += [str(f) for f in sources+libiio]+['-lm','-pthread','-o',str(a.output)]
 subprocess.run(cmd,check=True)
-tracked=sorted(set(sources+[here/'source.h',here/'wire.h',here/'decimator.h']+list(src.glob('*.h'))))
+tracked=sorted(set(sources+[here/'source.h',here/'wire.h',here/'decimator.h',here/'readback.h']+list(src.glob('*.h'))))
 data={'command':cmd,'compiler':subprocess.check_output([cmd[0],'--version'],text=True),
       'cariboulite_commit':subprocess.check_output(['git','-C',str(a.cariboulite),'rev-parse','HEAD'],text=True).strip(),
       'source_sha256':{str(f):hashlib.sha256(f.read_bytes()).hexdigest() for f in tracked},

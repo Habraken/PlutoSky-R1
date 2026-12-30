@@ -435,3 +435,24 @@ MacBook Pro Speakers by name; the UI also accepts an initial device name
 and volume. The currently running session was left receiving 430.1 MHz
 NBFM at 14% playback volume after audible acceptance. WBFM broadcast-station
 listening remains a separate user acceptance step.
+
+## Repeater acceptance and low-band LO rounding (2026-12-30)
+
+Jan confirmed reception of local repeater PI2NOS at 430.125 MHz using the
+minimal controller. A subsequent attempt at 92.6 MHz WBFM failed with the
+generic `RX readback mismatch` before any capture started. With capture
+disabled, the requested WBFM LO of 92,850,000 Hz read back as 92,849,998 Hz;
+PHY/FPGA rates and bandwidth matched exactly. A representative LO-only
+sweep from 70.25 MHz to 6 GHz showed integer errors from -2 to +1 Hz.
+
+The adapter now allows a narrowly bounded ±2 Hz LO readback difference,
+including restoration, while keeping sample-rate/bandwidth verification exact.
+Hardware status includes actual LO readback and error; future numeric mismatch
+messages name the field and show both values. Native boundary checks accept
+±2 Hz, reject ±3 Hz and negative readbacks, and preserve strict rate/bandwidth
+comparisons. The new `--check-config SIGNAL_HZ nbfm|wbfm` path applies and
+verifies settings, then restores them without creating a capture buffer.
+The updated binary was deployed to the same temporary path. Configuration-only
+probes at 92.6 MHz WBFM and 430.125 MHz NBFM passed and restored settings.
+No WBFM broadcast audio was captured during agent verification; user listening
+acceptance remains pending.

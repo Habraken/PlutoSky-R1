@@ -200,7 +200,7 @@ static void start_backend(backend *b) {
     if(b->active)return;
     b->state="idle";b->error[0]=0;b->stats=(statistics){0};b->head=b->count=0;b->producer_done=false;
     atomic_store(&b->stop,false);atomic_store(&b->worker_done,false);
-    b->source=source_open(b->input,b->signal_hz+offset_hz(b),b->input_rate,b->error,sizeof(b->error));
+    b->source=source_open(b->input,b->signal_hz+offset_hz(b),b->input_rate,true,b->error,sizeof(b->error));
     if(!b->source){b->state="fault";return;}
     audio_demod_config_t cfg={.rf_rate=RF_RATE,.audio_rate=48000,
         .deemph_tau=b->mode==AUDIO_DEMOD_WBFM?50e-6f:0,.pcm_gain=12000};
@@ -229,8 +229,14 @@ static void start_backend(backend *b) {
 }
 static void status(backend *b,char *out,size_t cap) {
     pthread_mutex_lock(&b->mutex);statistics s=b->stats;size_t depth=b->count;
+    char lo_actual[32]="null",lo_error[32]="null";
+    if(b->active&&!b->input) {
+        long long actual=source_lo_readback(b->source);
+        snprintf(lo_actual,sizeof(lo_actual),"%lld",actual);
+        snprintf(lo_error,sizeof(lo_error),"%lld",actual-b->signal_hz-offset_hz(b));
+    }
     snprintf(out,cap,"{\"schema_version\":1,\"receiver_control_version\":1,\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":1000000,\"phy_rate_hz\":4000000,\"hardware_decimation\":1,\"software_decimation\":%u,\"lo_hz\":%lld,"
-        "\"signal_hz\":%lld,\"mode\":\"%s\",\"deemphasis_us\":%d,\"settings_applied\":%s,\"queue_capacity\":%zu,\"queue_depth\":%zu,\"queue_max\":%zu,"
+        "\"signal_hz\":%lld,\"lo_readback_hz\":%s,\"lo_error_hz\":%s,\"mode\":\"%s\",\"deemphasis_us\":%d,\"settings_applied\":%s,\"queue_capacity\":%zu,\"queue_depth\":%zu,\"queue_max\":%zu,"
         "\"received_pairs\":%"PRIu64",\"enqueued_blocks\":%"PRIu64",\"processed_blocks\":%"PRIu64","
         "\"processed_pairs\":%"PRIu64",\"pcm_samples\":%"PRIu64",\"queue_drops\":%"PRIu64",\"dropped_pairs\":%"PRIu64","
         "\"observed_gaps\":%"PRIu64",\"dsp_resets\":%"PRIu64",\"muted_samples\":%"PRIu64","
@@ -239,7 +245,7 @@ static void status(backend *b,char *out,size_t cap) {
         "\"processing_wall_seconds\":%.6f,\"dsp_cpu_seconds\":%.6f,\"reader_cpu_seconds\":%.6f,"
         "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null}\n",
         b->state,b->error,b->input?(b->input_rate==4000000?4:1):4,
-        b->signal_hz+offset_hz(b),b->signal_hz,audio_demod_mode_name(b->mode),
+        b->signal_hz+offset_hz(b),b->signal_hz,lo_actual,lo_error,audio_demod_mode_name(b->mode),
         b->mode==AUDIO_DEMOD_WBFM?50:0,b->active&&!b->input?"true":"false",
         b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
         s.drops,s.dropped_pairs,s.gaps,s.resets,s.muted,s.reads,s.errors,s.cancelled,
@@ -312,9 +318,16 @@ int main(int argc,char **argv) {
         .state="idle",.signal_hz=430100000,.mode=AUDIO_DEMOD_NBFM,.input_rate=1000000};
     atomic_init(&b.stop,false);atomic_init(&b.worker_done,false);
     const char *path=NULL,*command=NULL;
-    bool stdio=false;
+    bool stdio=false,check_config=false;
     for(int i=1;i<argc;i++) {
         if(!strcmp(argv[i],"--stdio")){stdio=true;continue;}
+        if(!strcmp(argv[i],"--check-config")) {
+            if(i+2>=argc)goto usage;
+            char text[128];bool quit=false;
+            int n=snprintf(text,sizeof(text),"configure %s %s",argv[i+1],argv[i+2]);
+            if(n<0||(size_t)n>=sizeof(text)||!dispatch(&b,text,&quit))goto usage;
+            i+=2;check_config=true;continue;
+        }
         if(i+1==argc)goto usage;const char *key=argv[i],*value=argv[++i];
         if(!strcmp(key,"--socket"))path=value;
         else if(!strcmp(key,"--input"))b.input=value;
@@ -333,6 +346,16 @@ int main(int argc,char **argv) {
             else if(!strcmp(key,"--diagnostic-delay-ms")&&n<=1000)b.diagnostic_delay_ms=n;
             else goto usage;
         }
+    }
+    if(check_config) {
+        if(stdio||path||command||b.input||b.pcm_path)goto usage;
+        radio_source *s=source_open(NULL,b.signal_hz+offset_hz(&b),b.input_rate,false,b.error,sizeof(b.error));
+        if(!s){fprintf(stderr,"%s\n",b.error);return 1;}
+        long long actual=source_lo_readback(s);int rc=source_close(s);
+        printf("{\"signal_hz\":%lld,\"mode\":\"%s\",\"requested_lo_hz\":%lld,\"lo_readback_hz\":%lld,\"lo_error_hz\":%lld,\"capture_started\":false,\"restored\":%s}\n",
+            b.signal_hz,audio_demod_mode_name(b.mode),b.signal_hz+offset_hz(&b),actual,
+            actual-b.signal_hz-offset_hz(&b),rc<0?"false":"true");
+        return rc<0?1:0;
     }
     if(stdio&&(path||command))goto usage;
     if(!b.input&&b.input_rate!=1000000)goto usage;
@@ -393,5 +416,6 @@ usage:
     fprintf(stderr,"Usage: %s --socket PRIVATE_DIR/control.sock [--input IQ16_FILE]\n"
       " [--pcm OUTPUT_S16] [--seconds N] [--queue-blocks 32]\n"
       " [--diagnostic-delay-ms N] | --socket PATH --command start|stop|status|quit\n"
-      " or --stdio [--input IQ16_FILE] [--input-rate 1000000|4000000] [--seconds N]\n",argv[0]);return 2;
+      " or --stdio [--input IQ16_FILE] [--input-rate 1000000|4000000] [--seconds N]\n"
+      " or --check-config SIGNAL_HZ nbfm|wbfm (no capture)\n",argv[0]);return 2;
 }
