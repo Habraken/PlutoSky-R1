@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-30",
+  "user_report": {
+    "elapsed_seconds": 800,
+    "drops": 0,
+    "underruns": 0
+  },
+  "counter_snapshot": {
+    "elapsed_seconds": 836.715758,
+    "mode": "wbfm",
+    "signal_hz": 92600000,
+    "queue_drops": 0,
+    "observed_gaps": 0,
+    "audio_transport_drops": 0,
+    "playback": {
+      "buffered_ms": 137.14583333333334,
+      "target_ms": 150.0,
+      "base_target_ms": 150.0,
+      "max_target_ms": 300.0,
+      "target_increases": 0,
+      "capacity_ms": 500.0,
+      "primed": true,
+      "clock_correction_ppm": -11.382754245725657,
+      "jitter_underruns": 0,
+      "jitter_overflows": 0,
+      "dropped_samples": 0,
+      "buffer_resets": 1,
+      "startup_silence_samples": 4800,
+      "rendered_samples": 40153920,
+      "callback_lock_misses": 0,
+      "max_packet_gap_ms": 31.48870799850556,
+      "max_callback_gap_ms": 20.72112499990908,
+      "last_underrun": null
+    },
+    "device_underflows": 0
+  },
+  "scope": "Sustained listening observation after the recovery update; does not establish that the adaptive recovery itself was exercised or isolate causes of the previous events."
+}

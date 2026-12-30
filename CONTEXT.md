@@ -512,3 +512,13 @@ Loopback Audio and volume 1.0 prefilled, and the browser UI was verified in
 the stopped state. Initial controls can now be supplied with
 `--frequency-mhz` and `--mode`. Live underrun recovery improvement remains
 pending the user's next listening session.
+
+Jan subsequently reported 800 seconds (13 minutes 20 seconds) with zero drops
+or underruns. A counter snapshot at 836.7 seconds confirmed zero radio queue
+drops, application/transport gaps, jitter underruns, jitter overflows, discarded
+samples and device underruns during 92.6 MHz WBFM playback. The buffer target
+was still 150 ms with zero adaptive increases; occupancy was 137.1 ms.
+Maximum observed packet and callback intervals were 31.5 and 20.7 ms.
+This establishes a clean sustained listening observation on the updated
+controller, but does not exercise adaptive recovery or establish why previous
+events disappeared. Evidence: `local/pluto-controller/ui-adaptive-clean-listening.json`.
