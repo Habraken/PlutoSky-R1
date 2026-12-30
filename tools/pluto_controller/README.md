@@ -19,6 +19,13 @@ remain future work.
 
 ## Architecture
 
+The browser UI supports PlutoSky and the
+[CaribouLite HiF receiver adapter](../cariboulite_rx_backend/README.md).
+Select the Radio and its SSH destination while stopped. `--radio cariboulite`
+prefills the CaribouLite backend path; `--backend` overrides either default.
+Use `--ssh-config PATH` for per-host SSH keys and pinned identities when switching
+between radios. CaribouLite TX and full feature parity are not implemented here.
+
 ```text
 Pluto: local IIO -> bounded IQ queue -> CaribouLite NBFM DSP
                                       |

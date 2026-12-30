@@ -10,6 +10,8 @@ from jitter import JitterBuffer
 class BusyError(RuntimeError):
     pass
 
+RADIOS = {'pluto': '/run/plutosky/backend',
+          'cariboulite': '/home/pi/.local/bin/cariboulite-rx-backend'}
 
 def tuning(data):
     """Validate station settings before opening SSH or touching the radio."""
@@ -35,10 +37,11 @@ def output_devices():
 
 
 class Receiver:
-    def __init__(self, *, host='', backend='/run/plutosky/backend',
-                 local_backend=None, input_file=None, discard=False, ssh_options=(),
+    def __init__(self, *, host='', backend=None, radio='pluto',
+                 local_backend=None, input_file=None, discard=False, ssh_options=(), ssh_config=None,
                  device='', volume=.4, frequency_mhz='430.100', mode='nbfm', audio_profile='auto'):
-        self.defaults = {'host': host, 'backend': backend,
+        if radio not in RADIOS:raise ValueError('Choose PlutoSky or CaribouLite')
+        self.defaults = {'host': host, 'backend': backend or RADIOS[radio], 'radio': radio,
                          'frequency_mhz': frequency_mhz, 'mode': mode,
                          'device': device, 'volume': volume}
         self.local_backend = local_backend
@@ -46,6 +49,7 @@ class Receiver:
         self.discard = discard
         self.audio_profile = audio_profile
         self.ssh_options = tuple(ssh_options)
+        self.ssh_config = ssh_config
         self.session = self.sink = None
         self.jitter = JitterBuffer()
         self._operation = threading.Lock()
@@ -93,6 +97,8 @@ class Receiver:
                               backend=session.latest if session else self.snapshot()['backend'])
 
     def _connect(self, data):
+        radio = data.get('radio', self.defaults['radio'])
+        if radio not in RADIOS:raise ValueError('Choose PlutoSky or CaribouLite')
         self.jitter = JitterBuffer()
         if self.local_backend:
             command = [str(self.local_backend), '--stdio']
@@ -103,9 +109,10 @@ class Receiver:
             if not host or host.startswith('-') or any(c.isspace() for c in host):
                 raise ValueError('Enter an SSH destination such as radio@plutosky.local')
             if not backend.startswith('/') or any(c in backend for c in '\r\n\0'):
-                raise ValueError('Enter an absolute backend path on Pluto')
+                raise ValueError('Enter an absolute backend path on the radio host')
             command = ['ssh', '-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10',
                        '-o', 'ServerAliveInterval=5', '-o', 'ServerAliveCountMax=2']
+            if self.ssh_config:command += ['-F', str(self.ssh_config)]
             for option in self.ssh_options:
                 command += ['-o', option]
             command += [host, '--', shlex.join([backend, '--stdio'])]
@@ -114,7 +121,10 @@ class Receiver:
         # Steady-state commands retain their shorter response deadline.
         reply = self._command('status', timeout=30)
         if reply.get('receiver_control_version') != 1:
-            raise RuntimeError('This Pluto backend cannot tune. Install the new UI backend first.')
+            raise RuntimeError('This backend cannot tune. Install the shared-UI receiver backend first.')
+        # Older deployed Pluto backends predate the optional radio_type field.
+        if reply.get('radio_type', 'pluto') != radio:
+            raise RuntimeError('The selected radio does not match the remote backend. Check the SSH destination and backend path.')
 
     def execute(self, action, data):
         if not self._operation.acquire(blocking=False):
@@ -158,7 +168,7 @@ class Receiver:
                     if reply['state'] != 'running':
                         raise RuntimeError('Receiver did not start')
                     self.defaults = {**self.defaults, **{k: data[k] for k in
-                                     ('host', 'backend', 'device') if k in data},
+                                     ('host', 'backend', 'device', 'radio') if k in data},
                                      'frequency_mhz': str(hz / 1e6), 'mode': mode, 'volume': volume}
                     self._publish(connected=True, state='receiving', backend=reply,
                                   playback=self.jitter.status(),

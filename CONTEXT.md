@@ -632,3 +632,67 @@ Main UI now exposes Device underruns and Buffer overflows beside playback
 underruns. Sixteen portable tests pass, including buffered stereo sample/volume
 mapping and callback device-underflow accounting. Linux audible acceptance
 of this new profile and sustained counters remain pending Jan's next run.
+
+## Cross-platform browser-UI acceptance baseline (2026-12-30)
+
+Jan accepted basic cross-platform functionality and elected to defer VM playback
+optimization until physical Linux/Windows hosts can be tested. Ubuntu buffered
+stereo/default output ran 900 seconds with four device underruns, each briefly
+audible, and all other reported counters zero. Windows VM playback ran 801.7
+seconds with two jitter underruns, one overflow, 23521 dropped samples, zero
+device underruns and zero backend/transport drops or observed gaps. Maximum
+packet gap was 511.87 ms and callback gap 68.91 ms; adaptive target rose to
+250 ms. Some audible Windows interruptions had no counter increment. VM
+mechanics are a hypothesis, not a confirmed root cause. Both VMs are now stopped.
+Windows SSH setup required its encrypted receiver key in Windows ssh-agent;
+public/private fingerprints matched the installed key. Windows line endings
+were normalized on the board, but passphrase prompting was the actual remaining
+BatchMode obstacle. Use tilde paths or SSH config for paths containing spaces.
+
+## Shared PlutoSky / CaribouLite receiver UI (2026-12-30)
+
+Jan authorized proceeding with the shared UI and powered on pi4f-trixie.
+The receiver resolves to 192.168.6.163, with its previously trusted ED25519
+host key. User pi has device access; /dev/smi is root:pi 660. No existing radio
+backend/test_app was active. SDK checkout and installed library match local
+commit e6d2cd8. Jan confirmed a receive antenna is connected to its HiF port.
+
+`tools/cariboulite_rx_backend/` builds a source adapter against the existing
+SDK, reusing backend.c, wire.c and the same DSP from the Pluto receiver.
+First support is CaribouLite 6G, HiF, native 1 MS/s, NBFM/mono WBFM. No TX
+commands, driver change or persistent firmware upgrade was added. SDK normal
+initialization loads the embedded FPGA image if needed (observed first init).
+Timed reads support cancellation; source cleanup restores valid post-init RX
+settings, skips an untuned zero-Hz baseline and releases SDK ownership. Actual
+LO readback is used for digital translation, and HiF spectrum inversion is
+normalized. SDK signal-handler changes are restored so shared cleanup works.
+Framed stdout uses a dedicated FD, with SDK diagnostic stdout sent to stderr.
+
+The shared UI has a Radio selector and generic SSH/backend labels, and checks
+remote radio identity before capture. The old deployed Pluto backend remains
+compatible without a radio_type field. --ssh-config enables per-host usernames,
+keys and pinned host identities in one controller. The default CaribouLite
+backend is /home/pi/.local/bin/cariboulite-rx-backend; override for other users.
+On Pi4f it is built in ~/src/plutosky-shared-ui-20261230 and installed there
+under ~/.local/bin without root. The existing CaribouLite application, driver
+and source checkout are unchanged. No boot service was created.
+
+Hardware checks: configuration/readback/cleanup at 430.125 NBFM and 92.6 WBFM
+(no broadcast capture), live test-band NBFM start/retune/stop/reconnect, second
+owner rejection without disrupting the first, test-band WBFM, and device
+reacquisition after abrupt SSH termination all passed with no reported radio
+queue/transport drops or observed gaps. Test audio was discarded, not recorded.
+One HTTP receiver instance then started/stopped CaribouLite followed by Pluto
+through separate SSH profiles. Reports: local/pluto-controller/cariboulite-shared-*
+and shared-radio-switch-checks.json. Eighteen portable tests, generated-tone
+NBFM/WBFM at 1/4 MS/s, HTTP lifecycle/access checks, socket lifecycle/overload
+checks and the Pluto ARM build pass. Audible broadcast and endurance acceptance
+on CaribouLite remain pending Jan's manual Start/listening confirmation.
+
+The prior idle Mac UI was stopped and replaced with the shared UI, initially
+CaribouLite / cariboulite-receiver / 92.6 MHz WBFM / MacBook Pro Speakers, volume
+40%, reception stopped. Local ignored launcher:
+local/pluto-controller/start-shared-ui.sh; per-host SSH configuration:
+local/pluto-controller/shared-ssh.conf. Aliases cariboulite-receiver and
+plutosky-receiver use separate existing keys and host-key files; no credentials
+are committed. After Stop, select the other Radio and enter its alias to switch.

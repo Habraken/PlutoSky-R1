@@ -150,6 +150,7 @@ def main():
     p.add_argument('--backend',default='/run/plutosky/backend')
     p.add_argument('--ssh',default='ssh')
     p.add_argument('--ssh-option',action='append',default=[],help='Optional OpenSSH setting; repeat for multiple settings')
+    p.add_argument('--ssh-config',type=Path,help='SSH config with per-host identities')
     p.add_argument('--input',type=Path,help='Recorded IQ for local development only')
     p.add_argument('--remote-input',help='POSIX IQ file path on SSH host, for deterministic replay tests')
     p.add_argument('--seconds',type=float,default=60)
@@ -173,6 +174,7 @@ def main():
     if a.host:
         if a.host.startswith('-') or any(c.isspace() for c in a.host):p.error('invalid SSH destination')
         command=[a.ssh,'-T','-o','ServerAliveInterval=5','-o','ServerAliveCountMax=2']
+        if a.ssh_config:command+=['-F',str(a.ssh_config)]
         for option in a.ssh_option:command+=['-o',option]
         remote=[a.backend,'--stdio']
         if a.remote_input:remote+=['--input',a.remote_input]

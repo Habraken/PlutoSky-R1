@@ -11,6 +11,10 @@
 #include <string.h>
 #include <unistd.h>
 #include <sys/stat.h>
+const source_profile *source_get_profile(void) {
+    static const source_profile profile={"pluto",4000000,4};
+    return &profile;
+}
 #ifdef WITH_IIO
 #include <iio.h>
 #endif

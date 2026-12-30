@@ -1,0 +1,140 @@
+#define _POSIX_C_SOURCE 200809L
+#include "source.h"
+#include "cariboulite.h"
+#include "radio_profile.h"
+#include <errno.h>
+#include <math.h>
+#include <pthread.h>
+#include <signal.h>
+#include <stdatomic.h>
+#include <stdio.h>
+#include <stdlib.h>
+
+/* First shared-UI adapter: HiF/6G receive only, native 1 MS/s. */
+struct radio_source {
+    cariboulite_radio_state_st *radio;
+    bool initialized, saved, frequency_saved, activation_attempted, inverted;
+    atomic_bool cancelled;
+    double frequency;
+    long long lo_readback;
+    bool agc;
+    int gain;
+    cariboulite_radio_rx_bw_en bandwidth;
+    cariboulite_radio_sample_rate_en rate;
+    cariboulite_radio_f_cut_en cutoff;
+    cariboulite_sample_complex_int16 *samples;
+    size_t sample_capacity;
+};
+const source_profile *source_get_profile(void) {
+    static const source_profile profile={"cariboulite",1000000,1};
+    return &profile;
+}
+long long source_lo_readback(const radio_source *s){return s?s->lo_readback:0;}
+void source_cancel(radio_source *s){if(s)atomic_store(&s->cancelled,true);}
+
+/* The SDK installs process signal handlers during init. Keep the shared
+ * backend's graceful stop handlers, including across retunes/reinitialization. */
+static int initialize(radio_source *s) {
+    const int signals[]={SIGINT,SIGTERM,SIGHUP};
+    struct sigaction saved[3];sigset_t block,previous;
+    sigemptyset(&block);
+    for(unsigned i=0;i<3;i++) {
+        if(sigaction(signals[i],NULL,&saved[i]))return -1;
+        sigaddset(&block,signals[i]);
+    }
+    if(pthread_sigmask(SIG_BLOCK,&block,&previous))return -1;
+    int rc=cariboulite_init(false,cariboulite_log_level_none);
+    s->initialized=rc==0;
+    for(unsigned i=0;i<3;i++)if(sigaction(signals[i],&saved[i],NULL))rc=-1;
+    if(pthread_sigmask(SIG_SETMASK,&previous,NULL))rc=-1;
+    return rc;
+}
+
+int source_close(radio_source *s) {
+    if(!s)return 0;
+    int rc=0;
+    if(s->radio&&s->activation_attempted&&
+       cariboulite_radio_activate_channel(s->radio,cariboulite_channel_dir_rx,false))rc=-1;
+    if(s->saved) {
+        double restored=s->frequency,actual=0;float rate=0;
+        /* SDK initialization can leave an untuned (0 Hz) baseline. It is not
+         * a valid tuner request; leave RX off and release that session. */
+        if(s->frequency_saved&&cariboulite_radio_set_frequency(s->radio,true,&restored))rc=-1;
+        if(cariboulite_radio_set_rx_samp_cutoff(s->radio,s->rate,s->cutoff))rc=-1;
+        if(cariboulite_radio_set_rx_bandwidth(s->radio,s->bandwidth))rc=-1;
+        if(cariboulite_radio_set_rx_gain_control(s->radio,s->agc,s->gain))rc=-1;
+        if(s->frequency_saved&&(cariboulite_radio_get_frequency(s->radio,&actual,NULL,NULL)||!isfinite(actual)||fabs(actual-s->frequency)>1000))rc=-1;
+        if(cariboulite_radio_get_rx_sample_rate_flt(s->radio,&rate)||
+           !isfinite(rate)||!s->rate||fabs(rate-4000000.0/(unsigned)s->rate)>1)rc=-1;
+    }
+    if(s->initialized)cariboulite_close();
+    free(s->samples);free(s);return rc;
+}
+
+radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,
+                          bool capture,char *error,size_t capacity) {
+    radio_source *s=calloc(1,sizeof(*s));if(!s)return NULL;
+    atomic_init(&s->cancelled,false);
+    const char *why="CaribouLite initialization failed (check radio ownership and device access)";
+    if(file||input_rate!=1000000){why="CaribouLite adapter requires live native 1 MS/s input";goto fail;}
+    if(initialize(s))goto fail;
+    if(cariboulite_get_version()!=cariboulite_full) {
+        why="This first adapter requires a CaribouLite 6G board on its HiF port";goto fail;
+    }
+    s->radio=cariboulite_get_radio(cariboulite_channel_hif);
+    if(!s->radio)goto fail;
+    if(!radio_profile_frequency_valid(cariboulite_channel_hif,cariboulite_full,(double)lo_hz)) {
+        why="Requested tuner frequency is outside the CaribouLite HiF range";goto fail;
+    }
+    if(s->radio->active){why="CaribouLite channel is already active";goto fail;}
+    why="Cannot save CaribouLite RX configuration";
+    if(cariboulite_radio_get_frequency(s->radio,&s->frequency,NULL,NULL)||
+       cariboulite_radio_get_rx_gain_control(s->radio,&s->agc,&s->gain)||
+       cariboulite_radio_get_rx_bandwidth(s->radio,&s->bandwidth)||
+       cariboulite_radio_get_rx_samp_cutoff(s->radio,&s->rate,&s->cutoff))goto fail;
+    s->saved=true;
+    s->frequency_saved=radio_profile_frequency_valid(cariboulite_channel_hif,cariboulite_full,s->frequency);
+    double actual=(double)lo_hz;float rate=0;
+    why="CaribouLite RX configuration or readback failed";
+    if(cariboulite_radio_set_rx_samp_cutoff(s->radio,cariboulite_radio_rx_sample_rate_1000khz,
+                                            cariboulite_radio_rx_f_cut_half_fs)||
+       cariboulite_radio_set_rx_bandwidth(s->radio,cariboulite_radio_rx_bw_1000KHz)||
+       cariboulite_radio_set_rx_gain_control(s->radio,true,0)||
+       cariboulite_radio_set_frequency(s->radio,true,&actual)||
+       cariboulite_radio_get_frequency(s->radio,&actual,NULL,NULL)||
+       cariboulite_radio_get_rx_sample_rate_flt(s->radio,&rate)||
+       !isfinite(actual)||!isfinite(rate)||fabs(actual-lo_hz)>1000||fabs(rate-1000000)>1)goto fail;
+    s->lo_readback=llround(actual);
+    s->inverted=radio_profile_rx_spectrum_inverted(cariboulite_channel_hif,actual);
+    if(capture) {
+        s->sample_capacity=65536;
+        s->samples=malloc(s->sample_capacity*sizeof(*s->samples));
+        if(!s->samples){why="CaribouLite sample allocation failed";goto fail;}
+        s->activation_attempted=true;
+        if(cariboulite_radio_activate_channel(s->radio,cariboulite_channel_dir_rx,true)) {
+            why="Cannot start CaribouLite RX";goto fail;
+        }
+    }
+    return s;
+fail:
+    snprintf(error,capacity,"%s",why);
+    if(source_close(s)<0)snprintf(error,capacity,"CaribouLite RX cleanup failed");
+    return NULL;
+}
+
+ssize_t source_read(radio_source *s,iq16_t *out,size_t capacity) {
+    if(capacity>s->sample_capacity)capacity=s->sample_capacity;
+    if(!capacity){errno=EINVAL;return -1;}
+    while(!atomic_load(&s->cancelled)) {
+        int n=cariboulite_radio_read_samples_timed(s->radio,s->samples,NULL,capacity,100000);
+        if(n<0||(size_t)n>capacity){errno=EIO;return -1;}
+        if(!n)continue; /* A timed read is not end-of-stream. */
+        for(int i=0;i<n;i++) {
+            out[i].i=s->samples[i].i;
+            int q=s->samples[i].q;
+            out[i].q=s->inverted?(q==-32768?32767:-q):q;
+        }
+        return n;
+    }
+    return 0;
+}

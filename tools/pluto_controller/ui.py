@@ -10,7 +10,7 @@ import signal
 import threading
 import webbrowser
 
-from receiver import BusyError, Receiver, tuning
+from receiver import BusyError, Receiver, tuning, RADIOS
 
 
 def make_server(receiver, port=0):
@@ -89,7 +89,8 @@ def make_server(receiver, port=0):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--host', default='')
-    parser.add_argument('--backend', default='/run/plutosky/backend')
+    parser.add_argument('--radio', choices=tuple(RADIOS), default='pluto')
+    parser.add_argument('--backend', help='Override the selected radio backend path')
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--device', default='', help='Initial PortAudio device name or index')
@@ -100,6 +101,7 @@ def main():
     parser.add_argument('--mode', choices=('nbfm', 'wbfm'), default='nbfm')
     parser.add_argument('--ssh-option', action='append', default=[],
                         help='OpenSSH setting, such as IdentityFile=PATH; repeat as needed')
+    parser.add_argument('--ssh-config', type=Path, help='SSH config with per-host keys and identity checks')
     parser.add_argument('--local-backend', type=Path, help='Native backend for development')
     parser.add_argument('--input', type=Path, help='Development IQ recording')
     parser.add_argument('--discard', action='store_true', help='Development only: discard audio')
@@ -112,10 +114,11 @@ def main():
         parser.error(str(exc))
     if args.input and not args.local_backend:
         parser.error('--input requires --local-backend')
-    receiver = Receiver(host=args.host, backend=args.backend,
+    receiver = Receiver(host=args.host, backend=args.backend, radio=args.radio,
                         local_backend=args.local_backend.resolve() if args.local_backend else None,
                         input_file=args.input.resolve() if args.input else None, discard=args.discard,
-                        ssh_options=args.ssh_option, device=args.device, volume=args.volume,
+                        ssh_options=args.ssh_option, ssh_config=args.ssh_config,
+                        device=args.device, volume=args.volume,
                         frequency_mhz=args.frequency_mhz, mode=args.mode,
                         audio_profile=args.audio_profile)
     server, url = make_server(receiver, args.port)
@@ -124,7 +127,7 @@ def main():
     signal.signal(signal.SIGTERM, shutdown)
     if hasattr(signal, 'SIGHUP'):
         signal.signal(signal.SIGHUP, shutdown)
-    print('PlutoSky receiver: ' + url, flush=True)
+    print('Radio receiver: ' + url, flush=True)
     print('Use Stop before closing the page. Ctrl+C here exits and restores RX settings.', flush=True)
     if not args.no_browser:
         webbrowser.open(url)

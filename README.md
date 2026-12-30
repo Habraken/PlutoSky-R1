@@ -50,6 +50,8 @@ NBFM/WBFM reception, targeting macOS, Windows and Linux, including Intel and
 Apple Silicon Macs.
 The [persistent deployment notes](tools/pluto_install/README.md) describe the
 non-root receiver login, durable backend, password persistence and stable LAN identity.
+The same desktop UI also supports the
+[CaribouLite 6G HiF receiver adapter](tools/cariboulite_rx_backend/README.md) over SSH.
 Small diagnostic reports and build manifests are versioned under `local/`;
 recordings, firmware backups, compiled binaries and downloaded toolchains remain
 local and are excluded by `.gitignore`.

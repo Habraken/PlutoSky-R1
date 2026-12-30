@@ -1,0 +1,27 @@
+{
+  "nbfm": {
+    "tone_hz": 600.0069445248209,
+    "tone_power_fraction": 0.9999999419610843,
+    "pcm_samples": 95999,
+    "queue_drops": 0
+  },
+  "wbfm": {
+    "tone_hz": 600.0069445248209,
+    "tone_power_fraction": 0.9999999985725413,
+    "pcm_samples": 95999,
+    "queue_drops": 0
+  },
+  "nbfm_4m": {
+    "tone_hz": 600.0069445248209,
+    "tone_power_fraction": 0.9999999458332205,
+    "pcm_samples": 95999,
+    "queue_drops": 0
+  },
+  "wbfm_4m": {
+    "tone_hz": 600.0069445248209,
+    "tone_power_fraction": 0.9999999984405595,
+    "pcm_samples": 95999,
+    "queue_drops": 0
+  },
+  "ui": "HTTP controls, access checks, live retune, restart, invalid edits and disconnect reporting passed (discard sink)"
+}

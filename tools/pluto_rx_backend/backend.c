@@ -106,7 +106,7 @@ static void *reader_main(void *arg) {
             partial->count+=take;index+=take;used+=take;
             if(partial->count==BLOCK){enqueue(b,partial);partial->count=0;}
         }
-        /* Pace only the file adapter; local IIO is paced by the ADC. */
+        /* Pace only the file adapter; hardware capture supplies its own clock. */
         if(b->input)while(!atomic_load(&b->stop)&&now(CLOCK_MONOTONIC)-start<index/(double)RF_RATE)pause_ms(1);
         if(!b->input&&now(CLOCK_MONOTONIC)-start>2&&
            index>1.15*RF_RATE*(now(CLOCK_MONOTONIC)-start)) {
@@ -126,7 +126,8 @@ static void *worker_main(void *arg) {
     backend *b=arg;frame *f=malloc(sizeof(*f));int16_t pcm[AUDIO_CAP];
     if(!f){fail(b,"DSP allocation failed");atomic_store(&b->worker_done,true);return NULL;}
     uint64_t expected=0,osc_samples=0,audio_sequence=0;size_t warmup=4800;
-    const double angle=2*acos(-1.0)*offset_hz(b)/RF_RATE;
+    const double mix_hz=b->input?offset_hz(b):source_lo_readback(b->source)-b->signal_hz;
+    const double angle=2*acos(-1.0)*mix_hz/RF_RATE;
     const double ci=cos(angle),cq=sin(angle);
     double oi=1,oq=0,cpu=now(CLOCK_THREAD_CPUTIME_ID);
     for(;;) {
@@ -228,6 +229,7 @@ static void start_backend(backend *b) {
     b->active=true;b->state="running";
 }
 static void status(backend *b,char *out,size_t cap) {
+    const source_profile *profile=source_get_profile();
     pthread_mutex_lock(&b->mutex);statistics s=b->stats;size_t depth=b->count;
     char lo_actual[32]="null",lo_error[32]="null";
     if(b->active&&!b->input) {
@@ -235,7 +237,7 @@ static void status(backend *b,char *out,size_t cap) {
         snprintf(lo_actual,sizeof(lo_actual),"%lld",actual);
         snprintf(lo_error,sizeof(lo_error),"%lld",actual-b->signal_hz-offset_hz(b));
     }
-    snprintf(out,cap,"{\"schema_version\":1,\"receiver_control_version\":1,\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":1000000,\"phy_rate_hz\":4000000,\"hardware_decimation\":1,\"software_decimation\":%u,\"lo_hz\":%lld,"
+    snprintf(out,cap,"{\"schema_version\":1,\"receiver_control_version\":1,\"radio_type\":\"%s\",\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":1000000,\"phy_rate_hz\":%u,\"hardware_decimation\":1,\"software_decimation\":%u,\"lo_hz\":%lld,"
         "\"signal_hz\":%lld,\"lo_readback_hz\":%s,\"lo_error_hz\":%s,\"mode\":\"%s\",\"deemphasis_us\":%d,\"settings_applied\":%s,\"queue_capacity\":%zu,\"queue_depth\":%zu,\"queue_max\":%zu,"
         "\"received_pairs\":%"PRIu64",\"enqueued_blocks\":%"PRIu64",\"processed_blocks\":%"PRIu64","
         "\"processed_pairs\":%"PRIu64",\"pcm_samples\":%"PRIu64",\"queue_drops\":%"PRIu64",\"dropped_pairs\":%"PRIu64","
@@ -244,7 +246,8 @@ static void status(backend *b,char *out,size_t cap) {
         "\"processing_budget_misses\":%"PRIu64",\"processing_max_ms\":%.6f,"
         "\"processing_wall_seconds\":%.6f,\"dsp_cpu_seconds\":%.6f,\"reader_cpu_seconds\":%.6f,"
         "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null}\n",
-        b->state,b->error,b->input?(b->input_rate==4000000?4:1):4,
+        profile->name,b->state,b->error,b->input?b->input_rate:profile->phy_rate_hz,
+        b->input?(b->input_rate==4000000?4:1):profile->software_decimation,
         b->signal_hz+offset_hz(b),b->signal_hz,lo_actual,lo_error,audio_demod_mode_name(b->mode),
         b->mode==AUDIO_DEMOD_WBFM?50:0,b->active&&!b->input?"true":"false",
         b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
@@ -287,7 +290,11 @@ static bool dispatch(backend *b,const char *command,bool *quit) {
 }
 static int stdio_session(backend *b) {
     if(isatty(STDOUT_FILENO)){fprintf(stderr,"Framed stdout requires a pipe, not a terminal\n");return 2;}
-    b->remote=wire_open(STDOUT_FILENO);if(!b->remote)return 1;
+    /* SDK diagnostics must never be mixed with the framed audio/control pipe. */
+    int protocol_fd=dup(STDOUT_FILENO);
+    if(protocol_fd<0)return 1;
+    if(dup2(STDERR_FILENO,STDOUT_FILENO)<0){close(protocol_fd);return 1;}
+    b->remote=wire_open(protocol_fd);if(!b->remote){close(protocol_fd);return 1;}
     char line[128];size_t used=0;double deadline=0;bool quit=false;uint64_t reply=0;
     while(!quit&&!interrupted&&!wire_failed(b->remote)) {
         if(b->active&&atomic_load(&b->worker_done)) {
@@ -310,7 +317,7 @@ static int stdio_session(backend *b) {
         else strcpy(report,"{\"error\":\"unknown command\"}\n");
         if(!wire_send(b->remote,2,0,b->epoch,++reply,report,strlen(report)))break;
     }
-    stop_backend(b,true);wire_close(b->remote);b->remote=NULL;
+    stop_backend(b,true);wire_close(b->remote);b->remote=NULL;close(protocol_fd);
     return b->error[0]?1:0;
 }
 int main(int argc,char **argv) {

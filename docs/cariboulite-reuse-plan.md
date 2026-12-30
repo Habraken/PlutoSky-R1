@@ -48,6 +48,15 @@ live reception on all three target platforms. Native packaging remains pending. 
 
 ## Existing implementation reviewed
 
+Update 2026-12-30: the browser receiver UI now selects PlutoSky or CaribouLite.
+The [CaribouLite HiF adapter](../tools/cariboulite_rx_backend/README.md) reuses the
+receiver engine, SSH audio framing and desktop playback with a separate SDK
+source implementation. On Pi4f, NBFM/WBFM test-band receive, retuning, stop,
+reconnect, ownership exclusion and SSH-disconnect cleanup passed. One HTTP UI
+instance switched between both actual radios. These checks discarded audio;
+audible CaribouLite broadcast acceptance remains pending. TX and full mode/control
+parity remain future work. The initial assessments below are historical.
+
 The sibling checkout is `/Users/janhabraken/src/cariboulite`.
 
 | Area | Evidence in that checkout | Reuse assessment |
