@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-30",
+  "source": "user report",
+  "host": "pi0a-trixie",
+  "controller": "shared receiver UI on macOS",
+  "audible_reception_confirmed": true,
+  "reported_duration_seconds": 750,
+  "session_still_running": true,
+  "buffer_overflows": 1,
+  "playback_underruns": 1,
+  "reported_event_timing": "At the beginning of the session",
+  "other_counters": "not supplied in this report",
+  "diagnostic_snapshot_collected": false,
+  "scope": "Sustained Pi0a listening with two early playback-buffer events; not a zero-event run or an established cause."
+}

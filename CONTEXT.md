@@ -824,3 +824,11 @@ in the running UI without restart. Select it from Saved connection, then Check
 connection / Start. The old full RX/TX backend must remain stopped while this
 backend owns the radio. Pi4f and Pi0a are now deployed; Pi0b and Pi4g remain future
 deployment targets. Not all five-board/four-Pi combinations have been tested.
+
+Jan subsequently confirmed Pi0a audible reception was working perfectly, then
+reported 750 seconds and counting with one buffer overflow and one playback
+underrun at the beginning of the session. No fresh diagnostic snapshot or other
+counter values were supplied. Record this as sustained user-reported listening
+with early playback events, not zero-event acceptance or proof of their cause.
+Evidence: local/pluto-controller/pi0a-listening-acceptance.json. The listening
+session was left running.

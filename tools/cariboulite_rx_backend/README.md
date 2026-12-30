@@ -114,3 +114,9 @@ identity discovery and the 92.6-MHz configuration-only check passed too; long
 audible Pi0a playback remains pending. An earlier network disappearance has no
 confirmed cause because prior-boot logs were unavailable. Reports are
 `local/pluto-controller/pi0a-*.json`. Pi0b/Pi4g remain deployment targets.
+
+Jan subsequently confirmed working audible reception on Pi0a, then reported
+750 seconds and counting with one buffer overflow and one playback underrun,
+both at the beginning of the session. This is sustained listening acceptance
+with early playback events, not a zero-event run or a proven startup cause.
+Evidence: `local/pluto-controller/pi0a-listening-acceptance.json`.
