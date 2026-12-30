@@ -78,6 +78,21 @@ class AudioTests(unittest.TestCase):
                 self.assertFalse(receiver.snapshot()['connected'])
             finally:receiver.close()
 
+    def test_explicit_buffered_stereo_plays_in_both_channels(self):
+        sd,events,streams=self.fake_audio()
+        with patch.dict(sys.modules,{'sounddevice':sd}):
+            sink=Playback(SimpleNamespace(render=lambda n:np.array([100,-200],dtype='int16')),
+                          3,.5,profile='buffered-stereo')
+        try:
+            settings=streams[0].settings
+            self.assertEqual((settings['channels'],settings['blocksize'],settings['latency']),(2,0,'high'))
+            out=bytearray(8)
+            settings['callback'](out,2,None,SimpleNamespace(output_underflow=True))
+            np.testing.assert_array_equal(np.frombuffer(out,dtype='int16'),[50,50,-100,-100])
+            self.assertEqual(sink.device_underflows,1)
+            self.assertEqual(events.count('open'),1)
+        finally:sink.close()
+
     def test_open_retries_are_bounded_and_name_the_failed_device(self):
         sd,events,streams=self.fake_audio(fail_open=3)
         with patch.dict(sys.modules,{'sounddevice':sd}),patch('controller.time.sleep'):

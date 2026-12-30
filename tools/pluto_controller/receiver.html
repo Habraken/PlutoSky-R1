@@ -29,7 +29,7 @@ input[type=range]{padding:12px 0;accent-color:#7ee1c2}.notice{color:#ffdc91}a{co
 <label>Volume <span id="volumeValue">40%</span><input id="volume" type="range" min="0" max="100" value="40"></label><button id="mute" aria-pressed="false">Mute</button></div>
 <p class="muted">Audio plays on the computer running the controller. Choose the output before starting.</p></section>
 <section><h2>Receiver health</h2><div class="metrics">
-<div class="metric">Audio buffer<b id="buffer">—</b><span id="bufferTarget" class="muted"></span></div><div class="metric">I/Q queue drops<b id="iqDrops">—</b></div><div class="metric">Transport drops<b id="drops">—</b></div><div class="metric">Playback underruns<b id="underruns">—</b></div><div class="metric">Session duration<b id="elapsed">—</b></div>
+<div class="metric">Audio buffer<b id="buffer">—</b><span id="bufferTarget" class="muted"></span></div><div class="metric">I/Q queue drops<b id="iqDrops">—</b></div><div class="metric">Transport drops<b id="drops">—</b></div><div class="metric">Playback underruns<b id="underruns">—</b></div><div class="metric">Device underruns<b id="deviceUnderruns">—</b></div><div class="metric">Buffer overflows<b id="overflows">—</b></div><div class="metric">Session duration<b id="elapsed">—</b></div>
 <details><summary>Diagnostics</summary><pre id="diagnostics"></pre></details></section>
 <p class="muted">Use Stop before closing this page. Closing a browser tab does not stop reception. To exit the controller, press Ctrl+C in its terminal.</p>
 <script>
@@ -50,6 +50,8 @@ $('bufferTarget').textContent=p.target_ms===undefined?'':'Target '+Math.round(p.
 $('drops').textContent=b.audio_transport_drops===undefined?'—':b.audio_transport_drops;
 $('iqDrops').textContent=b.queue_drops===undefined?'—':b.queue_drops;
 $('underruns').textContent=p.jitter_underruns===undefined?'—':p.jitter_underruns;
+$('deviceUnderruns').textContent=s.device_underflows===undefined?'—':s.device_underflows;
+$('overflows').textContent=p.jitter_overflows===undefined?'—':p.jitter_overflows;
 $('elapsed').textContent=b.elapsed_seconds===undefined?'—':Math.round(b.elapsed_seconds)+' s';
 $('diagnostics').textContent=JSON.stringify({backend:b,playback:p,output_stream:s.output_stream,device_underflows:s.device_underflows},null,2);buttons(requestBusy||s.busy);}
 async function act(action){if(requestBusy)return;actionError='';requestBusy=true;buttons(true);try{const data={action,host:$('host').value,backend:$('backend').value,frequency_mhz:$('frequency').value,mode:$('mode').value,device:$('device').value,volume:muted?0:Number($('volume').value)/100};render(await api('/api/action',data));}catch(e){actionError=e.message;$('error').textContent=e.message;}finally{requestBusy=false;buttons(false);}}

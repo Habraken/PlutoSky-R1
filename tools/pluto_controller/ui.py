@@ -93,6 +93,8 @@ def main():
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--device', default='', help='Initial PortAudio device name or index')
+    parser.add_argument('--audio-profile', choices=('auto', 'buffered-stereo'), default='auto',
+                        help='Use buffered-stereo to test stereo output with higher device latency')
     parser.add_argument('--volume', type=float, default=.4, help='Initial volume, 0 to 1')
     parser.add_argument('--frequency-mhz', default='430.100', help='Initial station frequency in MHz')
     parser.add_argument('--mode', choices=('nbfm', 'wbfm'), default='nbfm')
@@ -114,7 +116,8 @@ def main():
                         local_backend=args.local_backend.resolve() if args.local_backend else None,
                         input_file=args.input.resolve() if args.input else None, discard=args.discard,
                         ssh_options=args.ssh_option, device=args.device, volume=args.volume,
-                        frequency_mhz=args.frequency_mhz, mode=args.mode)
+                        frequency_mhz=args.frequency_mhz, mode=args.mode,
+                        audio_profile=args.audio_profile)
     server, url = make_server(receiver, args.port)
     def shutdown(*_):
         threading.Thread(target=server.shutdown, daemon=True).start()

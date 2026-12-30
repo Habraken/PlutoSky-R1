@@ -85,12 +85,16 @@ class Session:
         return graceful
 
 class Playback:
-    def __init__(self,jitter,device,volume):
+    def __init__(self,jitter,device,volume,profile='auto'):
         import sounddevice as sd
         self.device_underflows=0;self.volume=volume
         info=sd.query_devices(device,kind='output')
         attempts=[(1,480,'low'),(1,0,'high')]
         if info['max_output_channels']>=2:attempts.append((2,0,'high'))
+        if profile=='buffered-stereo':
+            if info['max_output_channels']<2:raise ValueError('Buffered stereo requires a two-channel output')
+            attempts=[(2,0,'high')]
+        elif profile!='auto':raise ValueError('Unknown audio profile')
         self.open_attempts=[];self.stream=None
         for channels,blocksize,latency in attempts:
             if self.open_attempts:time.sleep(.25)
@@ -150,6 +154,8 @@ def main():
     p.add_argument('--remote-input',help='POSIX IQ file path on SSH host, for deterministic replay tests')
     p.add_argument('--seconds',type=float,default=60)
     p.add_argument('--device',help='PortAudio device name or numeric index')
+    p.add_argument('--audio-profile',choices=('auto','buffered-stereo'),default='auto',
+                   help='Buffered stereo uses host-selected blocks and higher device latency')
     p.add_argument('--list-devices',action='store_true')
     p.add_argument('--discard',action='store_true',help='Use a paced sink, without speaker output')
     p.add_argument('--volume',type=float,default=.4)
@@ -183,7 +189,7 @@ def main():
         last=session.command('start',timeout=60)
         if last.get('state')!='running':raise RuntimeError('backend start failed: '+json.dumps(last))
         device=int(a.device) if a.device and a.device.isdecimal() else a.device
-        sink=DiscardPlayback(jitter) if a.discard else Playback(jitter,device,a.volume)
+        sink=DiscardPlayback(jitter) if a.discard else Playback(jitter,device,a.volume,a.audio_profile)
         begin=time.monotonic();next_status=begin
         while time.monotonic()-begin<a.seconds:
             if session.done.wait(.05):raise RuntimeError(session.error or 'backend disconnected')

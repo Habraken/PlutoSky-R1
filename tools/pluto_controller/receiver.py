@@ -37,13 +37,14 @@ def output_devices():
 class Receiver:
     def __init__(self, *, host='', backend='/run/plutosky/backend',
                  local_backend=None, input_file=None, discard=False, ssh_options=(),
-                 device='', volume=.4, frequency_mhz='430.100', mode='nbfm'):
+                 device='', volume=.4, frequency_mhz='430.100', mode='nbfm', audio_profile='auto'):
         self.defaults = {'host': host, 'backend': backend,
                          'frequency_mhz': frequency_mhz, 'mode': mode,
                          'device': device, 'volume': volume}
         self.local_backend = local_backend
         self.input_file = input_file
         self.discard = discard
+        self.audio_profile = audio_profile
         self.ssh_options = tuple(ssh_options)
         self.session = self.sink = None
         self.jitter = JitterBuffer()
@@ -149,7 +150,7 @@ class Receiver:
                         # Negotiate desktop output while the radio is idle.
                         # A Bluetooth/CoreAudio failure must not start RX.
                         self.sink = (DiscardPlayback(self.jitter) if self.discard else
-                                     Playback(self.jitter, device, volume))
+                                     Playback(self.jitter, device, volume, self.audio_profile))
                     hz, mode = settings
                     reply = self._command(f'configure {hz} {mode}')
                     if action == 'start':

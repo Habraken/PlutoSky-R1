@@ -163,6 +163,13 @@ local/pluto-controller/venv/Scripts/python.exe tools/pluto_controller/ui.py --ho
 The command opens your browser and also prints the private URL. Use that link
 if the browser does not open; `--no-browser` suppresses automatic opening.
 The destination and backend path can be edited before starting reception.
+For a stereo output that opens successfully but does not play mono reliably,
+or a VM struggling with low device latency, test `--audio-profile buffered-stereo`.
+This explicitly opens two channels, duplicates the mono receiver audio into
+both, and requests high device latency with host-selected callback sizes.
+It does not decode stereo broadcasts. The default `auto` negotiation remains
+unchanged. Compare Device underruns and Buffer overflows as well as Playback
+underruns; a populated application buffer does not exclude device starvation.
 For a dedicated key or a separately verified host-key file, repeat
 `--ssh-option`, for example `--ssh-option IdentityFile=PATH` and
 `--ssh-option UserKnownHostsFile=PATH`. These settings are passed as separate

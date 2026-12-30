@@ -600,3 +600,35 @@ the UI's five-second first-status deadline. The initial handshake now allows
 30 seconds for resolution/login; steady-state status commands retain five
 seconds. The complete check passed twice-connected through the hostname after
 this correction. All fifteen portable controller tests still pass.
+
+## Linux VM browser-UI playback investigation (2026-12-30)
+
+Jan reports Mac playback remains uninterrupted when the macOS Sound panel is
+left alone; opening that panel correlates with interruptions/underrun increments.
+Treat this as an observed interaction, not a confirmed OS root cause.
+
+Ubuntu VM is jan@192.168.64.11 with checkout ~/src/PlutoSky-R1. SSH server
+on the VM is not listening and UTM automation/control permissions were denied;
+Jan runs commands manually. VM .local discovery failed; use radio@192.168.6.97.
+Jan verified the previously pinned RSA host fingerprint and installed a dedicated
+VM receiver key ~/.ssh/plutosky_receiver. BatchMode radio login succeeds.
+The VM initially had old main e7855a0; Jan subsequently launched the browser UI
+from the feature branch with working receive audio through ALSA front.
+
+At 334 seconds WBFM, front/mono/480-frame/low-latency output advertised 10 ms
+latency. Diagnostics: 342 device underruns, 15 jitter overflows, 356173 discarded
+samples, zero jitter underruns, zero radio queue or transport drops/gaps/errors.
+Max packet/callback gaps were 76.36/80.31 ms; backend queue max 3. This points
+to output pacing/starvation, but does not establish a single underlying cause.
+Default output was silent even after raising unmuted PipeWire sink from 26%
+to 60%. PipeWire showed an active, unmuted mono 48 kHz controller stream at 100%.
+Jan confirmed speaker-test -D default -c 2 -t sine -l 1 was audible (stereo,
+48000 Hz, period 12000, buffer 48000); its buffering differs substantially from
+the controller's current settings. Mono incompatibility is not yet proven.
+
+Added explicit --audio-profile buffered-stereo to CLI/UI: stereo duplication,
+host-selected block size, high requested device latency. Auto remains unchanged.
+Main UI now exposes Device underruns and Buffer overflows beside playback
+underruns. Sixteen portable tests pass, including buffered stereo sample/volume
+mapping and callback device-underflow accounting. Linux audible acceptance
+of this new profile and sustained counters remain pending Jan's next run.
