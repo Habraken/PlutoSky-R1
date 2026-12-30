@@ -1,0 +1,54 @@
+{
+  "cariboulite": {
+    "version": 1,
+    "available": true,
+    "model": "CaribouLite 6G",
+    "device_id": "f23c0015-fd1b-47b7-8314-f5c9e7de0ea7",
+    "host": "pi4f-trixie",
+    "channel": "HiF",
+    "modes": [
+      "nbfm",
+      "wbfm"
+    ],
+    "frequency_ranges_hz": [
+      [
+        70000000,
+        5999750000
+      ]
+    ],
+    "controls": [
+      "rx",
+      "frequency",
+      "mode"
+    ],
+    "audio_rate_hz": 48000,
+    "audio_channels": 1,
+    "tx": false
+  },
+  "pluto": {
+    "version": 1,
+    "available": true,
+    "model": "PlutoSky / AD9361",
+    "device_id": "",
+    "host": "plutosky",
+    "channel": "RX1",
+    "modes": [
+      "nbfm",
+      "wbfm"
+    ],
+    "frequency_ranges_hz": [
+      [
+        70000000,
+        5999750000
+      ]
+    ],
+    "controls": [
+      "rx",
+      "frequency",
+      "mode"
+    ],
+    "audio_rate_hz": 48000,
+    "audio_channels": 1,
+    "tx": false
+  }
+}

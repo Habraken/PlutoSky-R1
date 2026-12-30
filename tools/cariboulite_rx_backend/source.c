@@ -29,6 +29,14 @@ const source_profile *source_get_profile(void) {
     static const source_profile profile={"cariboulite",1000000,1};
     return &profile;
 }
+bool source_identify(char *model,size_t model_size,char *device_id,size_t id_size) {
+    cariboulite_version_en version=cariboulite_unknown;
+    char name[64]={0},uuid[128]={0};
+    bool detected=cariboulite_detect_connected_board(&version,name,uuid);
+    snprintf(model,model_size,"%s",detected?name:"CaribouLite not detected");
+    snprintf(device_id,id_size,"%s",detected?uuid:"");
+    return detected&&version==cariboulite_full;
+}
 long long source_lo_readback(const radio_source *s){return s?s->lo_readback:0;}
 void source_cancel(radio_source *s){if(s)atomic_store(&s->cancelled,true);}
 

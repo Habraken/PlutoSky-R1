@@ -704,3 +704,78 @@ CaribouLite 92.6-MHz WBFM session on the Mac. It is user-reported evidence;
 no fresh diagnostic snapshot was collected and no other mode or desktop
 platform is implied. Reception was left running. Evidence:
 local/pluto-controller/cariboulite-shared-listening-acceptance.json.
+
+## Saved connections and backend capabilities (2026-12-30)
+
+Jan approved the shared-controller progression and clarified the inventory:
+**five CaribouLite boards (four reconstructions, one original)** can be installed
+on **pi0a-trixie, pi0b-trixie, pi4f-trixie and pi4g-trixie**. The controller must
+not bind a board to a Pi or depend on a particular combination. IP-based targets
+are acceptable; a uniform radio account is optional. No Pi accounts were created.
+Pi4f still uses pi; Pluto uses radio. Only Pi4f's shared adapter is deployed/tested;
+the other Pi names are inventory, not claims of provisioned receivers.
+
+Implemented local saved connections in tools/pluto_controller/profiles.py:
+versioned JSON, atomic replacement, editable name/family/SSH login and IP/backend/
+optional identity-file reference, no passwords/private-key contents or board
+binding. Default local/pluto-controller/profiles.local.json is explicitly ignored
+by Git. The new primary Saved connection selector loads all endpoint fields
+together, solving the earlier manual radio/destination switching confusion.
+New/Save/Delete manage targets; switching/editing is locked during reception.
+Per-profile -i arguments correctly preserve Windows paths with username spaces.
+Existing per-host SSH configuration and agent authentication still work.
+
+Both backends now include version-1 capabilities in their existing status frames:
+model, board ID when available, hostname, implemented channel/modes/frequency
+ranges/controls, fixed audio format and RX-only status. CaribouLite identity comes
+from SDK boot-time HAT metadata, read without initialization/capture; it is fresh
+for each new SSH session. The currently attached Pi4f board reports a UUID
+(recorded in radio-capabilities-discovery-checks.json), with no original/rebuilt
+classification or controller-side mapping inferred. Pluto exposes no serial in
+the inspected firmware and reports an unavailable ID rather than inventing one.
+The implemented CaribouLite adapter remains 6G/HiF/NBFM/mono-WBFM; capabilities
+are the exposed adapter subset, not a claim of full SDK/hardware feature support.
+
+Check connection performs SSH/status/disconnect without configuring RF, capturing
+or opening audio. Start discovers again and checks capability versions, presence,
+modes/ranges and PCM format before capture. Invalid capability-constrained retunes
+or target edits preserve an existing working receiver. Old Pluto backends without
+capabilities remain compatible with an explicit legacy notice. Changing the form
+target clears its displayed board identity until checked. Contract and inventory:
+docs/shared-controller-contract.md.
+
+Pi4f's tested receiver was updated under ~/.local/bin with its previous executable
+retained as cariboulite-rx-backend.pre-profiles. A separately built/validated Pluto
+ARM candidate was staged in /tmp/plutosky-controller-update. Inspection found
+/dev/null root:root 0660, preventing shell redirection by radio. The updated boot
+hook restores standard 0666 character-device permissions. Jan entered root through
+his own SSH/su terminal and applied the checksum-verified updater successfully;
+no passwords were sent to chat. tools/pluto_install/upgrade.sh retains the prior
+compressed release and atomically switches archive/checksum generations, updates
+the runtime binary and can roll back on startup failure. Accounts, root keys,
+networking, SDK driver and TX privileges are unchanged. Runtime binary checksum
+matches the build manifest; radio redirection now works, backend/shadow remain
+protected, and the controller's root key remains denied. No reboot was required;
+a new cold-boot acceptance run was not performed for this update.
+
+Validation: 26 portable tests (profile roundtrip/address edits/multiple Pi targets,
+atomic-write failure, malformed entries, board rediscovery at the same host,
+capability version/format/range checks, preserving active RX on rejected edits,
+Windows spaced key paths), generated NBFM/WBFM at 1/4 MS/s, authenticated HTTP
+profile CRUD/persistence/access checks, JavaScript syntax/DOM-model profile
+switching checks and both hardware builds pass. No real-browser rendering test
+was performed. Candidate and final installed backends passed actual-radio
+check/start/stop via IP-based targets at 430.125 NBFM with discarded audio and
+zero reported queue/transport drops, errors or observed gaps. Actual HTTP Check
+connection on both saved targets reported capabilities with received_pairs=0.
+Reports include profiles-installed-radio-checks.json and
+profiles-capabilities-native-checks.json. New long listening acceptance is pending.
+
+The previous Mac listening session was stopped cleanly, with its final state in
+ui-pre-profiles-state.json. The replacement UI retains Loopback Audio, volume49%,
+92.6 MHz WBFM and starts stopped with the PlutoSky LAN profile selected. Local
+launcher remains local/pluto-controller/start-shared-ui.sh; profiles are editable
+IPs radio@192.168.6.97 and pi@192.168.6.163, with host-specific trusted SSH settings.
+The SSH config's IP targets really connect by IP; hostname aliases are separate.
+The root terminal can be closed after verification. The RF comparison remains
+parked until feature parity and a controlled RF setup are available.

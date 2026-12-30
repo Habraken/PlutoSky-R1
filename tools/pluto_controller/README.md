@@ -21,7 +21,12 @@ remain future work.
 
 The browser UI supports PlutoSky and the
 [CaribouLite HiF receiver adapter](../cariboulite_rx_backend/README.md).
-Select the Radio and its SSH destination while stopped. `--radio cariboulite`
+Select a saved connection while stopped to switch its radio family, SSH
+destination and backend path together. Add/edit IP-based targets with New/Save
+connection. Check connection identifies the currently attached board without
+starting reception. Profiles do not bind CaribouLite boards to particular Pis.
+See the [shared contract and inventory](../../docs/shared-controller-contract.md).
+`--radio cariboulite`
 prefills the CaribouLite backend path; `--backend` overrides either default.
 Use `--ssh-config PATH` for per-host SSH keys and pinned identities when switching
 between radios. CaribouLite TX and full feature parity are not implemented here.

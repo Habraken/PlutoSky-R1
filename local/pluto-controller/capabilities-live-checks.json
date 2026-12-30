@@ -1,0 +1,200 @@
+{
+  "cariboulite": {
+    "checked_without_capture": true,
+    "identity": {
+      "version": 1,
+      "available": true,
+      "model": "CaribouLite 6G",
+      "device_id": "f23c0015-fd1b-47b7-8314-f5c9e7de0ea7",
+      "host": "pi4f-trixie",
+      "channel": "HiF",
+      "modes": [
+        "nbfm",
+        "wbfm"
+      ],
+      "frequency_ranges_hz": [
+        [
+          70000000,
+          5999750000
+        ]
+      ],
+      "controls": [
+        "rx",
+        "frequency",
+        "mode"
+      ],
+      "audio_rate_hz": 48000,
+      "audio_channels": 1,
+      "tx": false
+    },
+    "running": {
+      "schema_version": 1,
+      "receiver_control_version": 1,
+      "radio_type": "cariboulite",
+      "state": "running",
+      "error": "",
+      "rate_hz": 1000000,
+      "phy_rate_hz": 1000000,
+      "hardware_decimation": 1,
+      "software_decimation": 1,
+      "lo_hz": 430175000,
+      "signal_hz": 430125000,
+      "lo_readback_hz": 430174999,
+      "lo_error_hz": -1,
+      "mode": "nbfm",
+      "deemphasis_us": 0,
+      "settings_applied": true,
+      "queue_capacity": 32,
+      "queue_depth": 0,
+      "queue_max": 3,
+      "received_pairs": 3014161,
+      "enqueued_blocks": 301,
+      "processed_blocks": 301,
+      "processed_pairs": 3010000,
+      "pcm_samples": 144479,
+      "queue_drops": 0,
+      "dropped_pairs": 0,
+      "observed_gaps": 0,
+      "dsp_resets": 0,
+      "muted_samples": 4800,
+      "read_calls": 92,
+      "errors": 0,
+      "cancelled_blocks": 0,
+      "processing_budget_misses": 0,
+      "processing_max_ms": 0.910669,
+      "processing_wall_seconds": 0.18471,
+      "dsp_cpu_seconds": 0.193273,
+      "reader_cpu_seconds": 0.037723,
+      "read_max_ms": 32.702788,
+      "elapsed_seconds": 3.023057,
+      "audio_transport_drops": 0,
+      "hardware_lost_pairs": null,
+      "capabilities": {
+        "version": 1,
+        "available": true,
+        "model": "CaribouLite 6G",
+        "device_id": "f23c0015-fd1b-47b7-8314-f5c9e7de0ea7",
+        "host": "pi4f-trixie",
+        "channel": "HiF",
+        "modes": [
+          "nbfm",
+          "wbfm"
+        ],
+        "frequency_ranges_hz": [
+          [
+            70000000,
+            5999750000
+          ]
+        ],
+        "controls": [
+          "rx",
+          "frequency",
+          "mode"
+        ],
+        "audio_rate_hz": 48000,
+        "audio_channels": 1,
+        "tx": false
+      }
+    },
+    "graceful_stop": true
+  },
+  "pluto": {
+    "checked_without_capture": true,
+    "identity": {
+      "version": 1,
+      "available": true,
+      "model": "PlutoSky / AD9361",
+      "device_id": "",
+      "host": "plutosky",
+      "channel": "RX1",
+      "modes": [
+        "nbfm",
+        "wbfm"
+      ],
+      "frequency_ranges_hz": [
+        [
+          70000000,
+          5999750000
+        ]
+      ],
+      "controls": [
+        "rx",
+        "frequency",
+        "mode"
+      ],
+      "audio_rate_hz": 48000,
+      "audio_channels": 1,
+      "tx": false
+    },
+    "running": {
+      "schema_version": 1,
+      "receiver_control_version": 1,
+      "radio_type": "pluto",
+      "state": "running",
+      "error": "",
+      "rate_hz": 1000000,
+      "phy_rate_hz": 4000000,
+      "hardware_decimation": 1,
+      "software_decimation": 4,
+      "lo_hz": 430175000,
+      "signal_hz": 430125000,
+      "lo_readback_hz": 430175000,
+      "lo_error_hz": 0,
+      "mode": "nbfm",
+      "deemphasis_us": 0,
+      "settings_applied": true,
+      "queue_capacity": 32,
+      "queue_depth": 0,
+      "queue_max": 2,
+      "received_pairs": 2998272,
+      "enqueued_blocks": 299,
+      "processed_blocks": 298,
+      "processed_pairs": 2980000,
+      "pcm_samples": 143039,
+      "queue_drops": 0,
+      "dropped_pairs": 0,
+      "observed_gaps": 0,
+      "dsp_resets": 0,
+      "muted_samples": 4800,
+      "read_calls": 183,
+      "errors": 0,
+      "cancelled_blocks": 0,
+      "processing_budget_misses": 0,
+      "processing_max_ms": 8.492628,
+      "processing_wall_seconds": 1.255998,
+      "dsp_cpu_seconds": 1.304205,
+      "reader_cpu_seconds": 1.700891,
+      "read_max_ms": 25.206732,
+      "elapsed_seconds": 3.009149,
+      "audio_transport_drops": 0,
+      "hardware_lost_pairs": null,
+      "capabilities": {
+        "version": 1,
+        "available": true,
+        "model": "PlutoSky / AD9361",
+        "device_id": "",
+        "host": "plutosky",
+        "channel": "RX1",
+        "modes": [
+          "nbfm",
+          "wbfm"
+        ],
+        "frequency_ranges_hz": [
+          [
+            70000000,
+            5999750000
+          ]
+        ],
+        "controls": [
+          "rx",
+          "frequency",
+          "mode"
+        ],
+        "audio_rate_hz": 48000,
+        "audio_channels": 1,
+        "tx": false
+      }
+    },
+    "graceful_stop": true
+  }
+}

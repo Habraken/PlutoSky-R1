@@ -33,6 +33,13 @@ through SSH and the radio stays stopped until Start.
 
 ## Desktop connection
 
+Saved connection profiles identify the host endpoint, not a particular board
+or Raspberry Pi model. Select a saved target to load its IP/login/backend
+together, then Check connection to discover the currently attached board UUID
+from the host's boot-time HAT metadata. Moving an original or reconstructed
+board between compatible Pis needs no controller-specific mapping. Current
+adapter limits still apply. See the [shared contract and inventory](../../docs/shared-controller-contract.md).
+
 ```sh
 python3 tools/pluto_controller/ui.py \
   --radio cariboulite --host pi@CARIBOULITE_HOST \

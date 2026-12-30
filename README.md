@@ -52,6 +52,9 @@ The [persistent deployment notes](tools/pluto_install/README.md) describe the
 non-root receiver login, durable backend, password persistence and stable LAN identity.
 The same desktop UI also supports the
 [CaribouLite 6G HiF receiver adapter](tools/cariboulite_rx_backend/README.md) over SSH.
+Saved host connections and backend capability reporting follow the
+[shared controller contract](docs/shared-controller-contract.md), independently
+of which CaribouLite board is installed on a Raspberry Pi.
 Small diagnostic reports and build manifests are versioned under `local/`;
 recordings, firmware backups, compiled binaries and downloaded toolchains remain
 local and are excluded by `.gitignore`.

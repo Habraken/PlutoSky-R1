@@ -1,0 +1,111 @@
+{
+  "connected": true,
+  "busy": false,
+  "state": "receiving",
+  "error": null,
+  "backend": {
+    "schema_version": 1,
+    "receiver_control_version": 1,
+    "state": "running",
+    "error": "",
+    "rate_hz": 1000000,
+    "phy_rate_hz": 4000000,
+    "hardware_decimation": 1,
+    "software_decimation": 4,
+    "lo_hz": 92850000,
+    "signal_hz": 92600000,
+    "lo_readback_hz": 92849998,
+    "lo_error_hz": -2,
+    "mode": "wbfm",
+    "deemphasis_us": 50,
+    "settings_applied": true,
+    "queue_capacity": 32,
+    "queue_depth": 0,
+    "queue_max": 20,
+    "received_pairs": 1753366528,
+    "enqueued_blocks": 175336,
+    "processed_blocks": 175335,
+    "processed_pairs": 1753350000,
+    "pcm_samples": 84160799,
+    "queue_drops": 0,
+    "dropped_pairs": 0,
+    "observed_gaps": 0,
+    "dsp_resets": 0,
+    "muted_samples": 4800,
+    "read_calls": 107017,
+    "errors": 0,
+    "cancelled_blocks": 0,
+    "processing_budget_misses": 550,
+    "processing_max_ms": 31.888968,
+    "processing_wall_seconds": 1641.441183,
+    "dsp_cpu_seconds": 1669.319412,
+    "reader_cpu_seconds": 972.429732,
+    "read_max_ms": 36.869113,
+    "elapsed_seconds": 1753.39061,
+    "audio_transport_drops": 0,
+    "hardware_lost_pairs": null
+  },
+  "playback": {
+    "buffered_ms": 208.0625,
+    "target_ms": 200.0,
+    "base_target_ms": 150.0,
+    "max_target_ms": 300.0,
+    "target_increases": 1,
+    "capacity_ms": 500.0,
+    "primed": true,
+    "clock_correction_ppm": 75.31390691606354,
+    "jitter_underruns": 1,
+    "jitter_overflows": 0,
+    "dropped_samples": 0,
+    "buffer_resets": 1,
+    "startup_silence_samples": 106560,
+    "rendered_samples": 84142605,
+    "callback_lock_misses": 0,
+    "max_packet_gap_ms": 45.552042000053916,
+    "max_callback_gap_ms": 12.193333001050632,
+    "last_underrun": {
+      "available_audio_ms": 0.9375,
+      "missing_audio_ms": 9.0625,
+      "since_last_packet_ms": 23.715874998742947,
+      "callback_gap_ms": 10.013916999014327,
+      "target_before_ms": 150.0
+    }
+  },
+  "defaults": {
+    "host": "plutosky-receiver",
+    "backend": "/run/plutosky/backend",
+    "radio": "pluto",
+    "frequency_mhz": "92.6",
+    "mode": "wbfm",
+    "device": "3",
+    "volume": 0.49
+  },
+  "devices": [
+    {
+      "id": 0,
+      "name": "Apple TV"
+    },
+    {
+      "id": 2,
+      "name": "MacBook Pro Speakers"
+    },
+    {
+      "id": 3,
+      "name": "Loopback Audio"
+    }
+  ],
+  "audio_error": null,
+  "test_sink": false,
+  "file_input": false,
+  "output_stream": {
+    "name": "Loopback Audio",
+    "device_id": 3,
+    "channels": 1,
+    "samplerate": 48000,
+    "blocksize": 480,
+    "requested_latency": "low",
+    "output_latency_seconds": 0.01,
+    "previous_open_errors": []
+  },
+  "device_underflows": 0
+}

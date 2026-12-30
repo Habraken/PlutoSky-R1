@@ -9,6 +9,9 @@ typedef struct {
     unsigned phy_rate_hz, software_decimation;
 } source_profile;
 const source_profile *source_get_profile(void);
+/* Read-only identity discovery, before initialization/capture. False means
+ * this adapter cannot operate the currently detected hardware. */
+bool source_identify(char *model, size_t model_size, char *device_id, size_t id_size);
 /* A null file selects the hardware adapter linked into this RX backend. */
 radio_source *source_open(const char *file, long long lo_hz, unsigned input_rate, bool capture, char *error, size_t capacity);
 /* Zero for file input; hardware value verified before capture is enabled. */

@@ -230,6 +230,19 @@ static void start_backend(backend *b) {
 }
 static void status(backend *b,char *out,size_t cap) {
     const source_profile *profile=source_get_profile();
+    /* Identity is read once per SSH session, without initializing the radio.
+     * A fresh connection always discovers the currently attached board. */
+    static bool described=false,available=false;
+    static char model[96],device_id[128],hostname[128];
+    if(!described) {
+        available=source_identify(model,sizeof(model),device_id,sizeof(device_id));
+        if(gethostname(hostname,sizeof(hostname)-1))hostname[0]=0;
+        /* Identity strings are labels, never unescaped JSON or control text. */
+        char *fields[]={model,device_id,hostname};
+        for(unsigned j=0;j<3;j++)for(char *p=fields[j];*p;p++)
+            if((unsigned char)*p<32||*p=='"'||*p=='\\')*p='_';
+        described=true;
+    }
     pthread_mutex_lock(&b->mutex);statistics s=b->stats;size_t depth=b->count;
     char lo_actual[32]="null",lo_error[32]="null";
     if(b->active&&!b->input) {
@@ -245,7 +258,10 @@ static void status(backend *b,char *out,size_t cap) {
         "\"read_calls\":%"PRIu64",\"errors\":%"PRIu64",\"cancelled_blocks\":%"PRIu64","
         "\"processing_budget_misses\":%"PRIu64",\"processing_max_ms\":%.6f,"
         "\"processing_wall_seconds\":%.6f,\"dsp_cpu_seconds\":%.6f,\"reader_cpu_seconds\":%.6f,"
-        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null}\n",
+        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,"
+        "\"capabilities\":{\"version\":1,\"available\":%s,\"model\":\"%s\",\"device_id\":\"%s\",\"host\":\"%s\","
+        "\"channel\":\"%s\",\"modes\":[\"nbfm\",\"wbfm\"],\"frequency_ranges_hz\":[[70000000,5999750000]],"
+        "\"controls\":[\"rx\",\"frequency\",\"mode\"],\"audio_rate_hz\":48000,\"audio_channels\":1,\"tx\":false}}\n",
         profile->name,b->state,b->error,b->input?b->input_rate:profile->phy_rate_hz,
         b->input?(b->input_rate==4000000?4:1):profile->software_decimation,
         b->signal_hz+offset_hz(b),b->signal_hz,lo_actual,lo_error,audio_demod_mode_name(b->mode),
@@ -253,7 +269,9 @@ static void status(backend *b,char *out,size_t cap) {
         b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
         s.drops,s.dropped_pairs,s.gaps,s.resets,s.muted,s.reads,s.errors,s.cancelled,
         s.budget_misses,s.dsp_max*1000,s.dsp_wall,s.dsp_cpu,s.reader_cpu,s.read_max*1000,
-        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote));
+        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),
+        (b->input||available)?"true":"false",model,device_id,hostname,
+        !strcmp(profile->name,"cariboulite")?"HiF":"RX1");
     pthread_mutex_unlock(&b->mutex);
 }
 static int address(const char *path,struct sockaddr_un *a) {

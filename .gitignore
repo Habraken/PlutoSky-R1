@@ -42,6 +42,8 @@ __pycache__/
 /local/pluto-controller/*
 !/local/pluto-controller/*.json
 !/local/pluto-controller/*.jsonl
+/local/pluto-controller/profiles.local.json
+/local/pluto-controller/profiles.local.json.*
 
 # Vivado / Vitis generated files (prebuilt files are attached to Releases)
 *.cache/

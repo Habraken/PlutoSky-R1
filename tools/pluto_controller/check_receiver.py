@@ -15,6 +15,7 @@ from controller import Session
 from jitter import JitterBuffer
 from receiver import Receiver
 from ui import make_server
+from profiles import ProfileStore
 
 
 def main():
@@ -71,7 +72,8 @@ def main():
                     session.close()
 
         receiver = Receiver(local_backend=binary, input_file=root/'wbfm.iq', discard=True)
-        server, url = make_server(receiver)
+        profile_store = ProfileStore(root/'profiles.json')
+        server, url = make_server(receiver, profiles=profile_store)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         base, token = url.split('#')
@@ -99,6 +101,20 @@ def main():
             code, page = request('/', auth=False)
             assert code == 200 and b'Frequency' in page
             assert request('/api/state', auth=False)[0] == 403
+            profile_data = {'action':'save','name':'Movable CaribouLite','radio':'cariboulite',
+                            'host':'radio@192.0.2.1','backend':'/opt/radio/receiver'}
+            assert request('/api/profiles',profile_data,auth=False)[0] == 403
+            code, body = request('/api/profiles',profile_data)
+            saved = json.loads(body)
+            assert code == 200 and saved['profiles'][0]['host']=='radio@192.0.2.1',saved
+            identifier = saved['selected']
+            code, body = request('/api/profiles',{**profile_data,'id':identifier,'host':'pi@192.0.2.2'})
+            assert code == 200 and len(json.loads(body)['profiles'])==1
+            assert ProfileStore(root/'profiles.json').list()[0]['host']=='pi@192.0.2.2'
+            assert request('/api/profiles',{**profile_data,'host':'-bad'})[0] == 400
+            assert request('/api/profiles',{'action':'delete','id':identifier})[0] == 200
+            assert profile_store.list() == []
+            results['profiles'] = 'Authenticated save/edit/delete, persistence and invalid-target rejection passed'
             assert request('/api/action', {'action': 'stop'}, origin='https://example.com')[0] == 403
             assert action('start', frequency_mhz='nan')[0] == 400
             code, value = action('start')

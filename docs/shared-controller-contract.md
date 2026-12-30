@@ -1,0 +1,112 @@
+# Shared receiver contract and connection profiles
+
+## Inventory and independence
+
+Jan has **five CaribouLite boards: four reconstructions and one original**.
+They can be installed on **pi0a-trixie, pi0b-trixie, pi4f-trixie or
+pi4g-trixie**. There is no permanent board-to-Pi assignment in the controller.
+Only Pi4f has been validated with the shared adapter so far; listing the other
+hosts does not mean they have been provisioned or tested.
+
+A saved connection describes a host endpoint, not a particular board:
+
+```json
+{
+  "id": "controller-generated-identifier",
+  "name": "CaribouLite on a Pi",
+  "radio": "cariboulite",
+  "host": "pi@192.0.2.10",
+  "backend": "/home/pi/.local/bin/cariboulite-rx-backend",
+  "identity_file": ""
+}
+```
+
+Names, logins, IPs or SSH aliases, backend paths and optional local identity-file
+paths are editable. Board UUID, Raspberry Pi model, construction type and
+calibration do not belong in this schema. The backend/SDK handles hardware
+specifics. Moving a board requires no new controller implementation; edit the
+endpoint only if its connection changes.
+
+The local JSON file has `version: 1` and `profiles: []`. Writes use a flushed,
+closed temporary file and atomic replacement. The default is
+`local/pluto-controller/profiles.local.json`, excluded from Git; `--profiles PATH`
+selects another file. No passwords or private-key contents are saved. An identity
+file is a reference for SSH, not a key copied into the profile. Each desktop
+keeps its own profiles and credentials.
+
+## Backend capabilities
+
+PSR1 framing and receiver-control version 1 remain unchanged. `status` now adds
+`capabilities` with its own `version: 1`:
+
+| Field | Meaning |
+| --- | --- |
+| `available` | This adapter supports the detected product |
+| `model`, `device_id` | Reported model and board identity when available |
+| `host` | Backend host's hostname, separate from board identity |
+| `channel` | Channel implemented by this adapter: RX1 or HiF |
+| `modes` | Receive modes implemented by the backend |
+| `frequency_ranges_hz` | Inclusive signal-frequency ranges implemented by this adapter/contract |
+| `controls` | Implemented controls; currently RX, frequency and mode |
+| `audio_rate_hz`, `audio_channels` | Wire PCM format: 48000 Hz, mono |
+| `tx` | False for this receive-only implementation |
+
+These describe the implemented adapter, not every hardware/SDK feature. The
+first CaribouLite adapter still supports 6G/HiF, NBFM and mono WBFM only. Other
+products, channels, modes, controls and TX need their own work and validation.
+
+CaribouLite discovery reads the SDK's boot-time device-tree HAT metadata without
+initializing radio hardware. Every new SSH session discovers the attached board;
+no Pi-name lookup table or saved board assignment is used. A board change is
+reflected after the host boots with it. Pluto firmware may expose no board serial;
+an empty ID is shown as unavailable, not replaced with the host address.
+
+The controller checks control/capability versions, availability, frequency
+ranges, modes and PCM format before capture. The backend also validates requests
+and actual readback. Unsupported retunes are rejected without stopping a working
+session. Older Pluto backends without capabilities retain basic reception with
+an explicit legacy notice. Unknown capability versions and incompatible audio
+formats fail clearly before capture.
+
+## UI and SSH behavior
+
+Select **Saved connection** to populate family, address, login, backend and
+identity-file reference together. Switching/editing is disabled while receiving.
+**New connection** makes an independent target from the current fields;
+**Save connection** persists it and **Delete saved connection** removes only
+that local entry.
+
+**Check connection** queries status over SSH, displays the attached board/host
+and supported modes/ranges, then disconnects without configuring/capturing RF or
+opening audio. Start always discovers again. Editing/switching a target clears
+its displayed identity until the new target is checked. Requested station values
+remain separate from verified running values.
+
+SSH authenticates the host. A board UUID identifies attached hardware and never
+replaces host authentication. Use per-host SSH configuration or an optional
+profile identity-file reference for different keys. An IP-based target connects
+to that IP; a separate SSH alias may resolve a hostname.
+
+## Accounts and deployment
+
+A uniform `radio` account on the Pis is an optional deployment convention, not a
+controller requirement. Pluto currently uses `radio`; Pi4f uses `pi`. No Pi users
+were created for this milestone. A future receiver account needs the SDK's
+device permissions and a readable matching library/backend; neither identical
+UIDs across hosts nor unrestricted root access is required. Update the target's
+login/path when provisioning it.
+
+The Pluto upgrade retains a previous compressed-backend generation, switches
+archive/checksum pointers together and refreshes the runtime binary with RX
+stopped. It also reapplies standard `/dev/null` permissions at boot: the inspected
+firmware's root:root 0660 prevented shell redirection by `radio`. Root installation
+is separate from ordinary controller access; accounts, keys, networking and TX
+permissions are unchanged.
+
+## Feature progression
+
+Define shared semantics/readback, add backend capabilities and adapter support,
+then expose controls when supported. Run common protocol/controller tests plus
+actual-radio tuning, cleanup and listening checks. Track adapter validation and
+desktop-platform validation separately. The receiver-quality comparison remains
+parked until suitable feature parity and a controlled RF setup are available.

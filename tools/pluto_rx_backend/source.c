@@ -15,6 +15,17 @@ const source_profile *source_get_profile(void) {
     static const source_profile profile={"pluto",4000000,4};
     return &profile;
 }
+bool source_identify(char *model,size_t model_size,char *device_id,size_t id_size) {
+    snprintf(model,model_size,"PlutoSky / AD9361");
+    if(id_size)device_id[0]=0;
+    FILE *f=fopen("/sys/firmware/devicetree/base/serial-number","r");
+    if(f){if(id_size&&fgets(device_id,(int)id_size,f))device_id[strcspn(device_id,"\r\n")]=0;fclose(f);}
+#ifdef WITH_IIO
+    return true;
+#else
+    return false;
+#endif
+}
 #ifdef WITH_IIO
 #include <iio.h>
 #endif

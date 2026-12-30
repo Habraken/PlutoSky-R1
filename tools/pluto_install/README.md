@@ -76,6 +76,16 @@ controller's public key from root's runtime/persistent authorizations,
 preserving other keys. It then saves the account generation and marks the
 hardening complete.
 
+## Updating the receiver
+
+For receiver updates, `upgrade.sh BUNDLE_DIR EXPECTED_GZIP_SHA256 EXPECTED_BOOT_SHA256`
+verifies copied inputs in root-owned staging, retains the previous release,
+atomically switches the compressed-backend/checksum generation and refreshes the
+runtime executable. Stop RX first and verify the updater itself against a trusted
+checksum before running it as root. The updated boot hook also restores standard
+`/dev/null` permissions needed by the non-root account. No account or network
+changes are made by this updater.
+
 ## Stable LAN identity and independent power
 
 `network.conf` records hostname `plutosky` and retains the Ethernet MAC seen

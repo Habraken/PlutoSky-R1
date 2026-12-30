@@ -2,6 +2,10 @@
 set -eu
 test "$(id -u)" = 0
 root=/mnt/jffs2/plutosky
+# This firmware creates /dev/null as root:root 0660. Ordinary receiver shell
+# redirection needs the standard character-device permissions after each boot.
+test -c /dev/null
+chmod 666 /dev/null
 accounts_ok=true
 test "$(id -u radio 2>/dev/null || true)" = 1000 || accounts_ok=false
 if test -f "$root/hardening-complete"; then

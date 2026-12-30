@@ -16,9 +16,13 @@ input[type=range]{padding:12px 0;accent-color:#7ee1c2}.notice{color:#ffdc91}a{co
 </style>
 <header><div><h1>Radio controller</h1><div class="muted">PlutoSky &amp; CaribouLite · Remote FM receiver</div></div><span class="tag" id="state" role="status">Connecting to UI…</span></header>
 <div id="error" role="alert"></div>
-<section><h2>Connection</h2><div class="row"><label>Radio<select id="radio"><option value="pluto">PlutoSky</option><option value="cariboulite">CaribouLite · HiF</option></select></label><label>SSH destination<input id="host" placeholder="radio@plutosky.local" autocomplete="off" spellcheck="false"></label></div>
-<details><summary>Advanced connection settings</summary><label style="margin-top:16px">Backend path on radio host<input id="backend" value="/run/plutosky/backend" spellcheck="false"></label></details>
-<p class="muted">Choose the radio and its SSH destination before starting. CaribouLite reception uses its HiF antenna port.</p></section>
+<section><h2>Connection</h2>
+<div class="row"><label>Saved connection<select id="profile"><option value="">New / unsaved connection</option></select></label><button id="newProfile">New connection</button></div>
+<div class="row" style="margin-top:16px"><label>Radio family<select id="radio"><option value="pluto">PlutoSky</option><option value="cariboulite">CaribouLite</option></select></label><label>SSH destination<input id="host" placeholder="radio@192.168.6.97" autocomplete="off" spellcheck="false"></label></div>
+<details><summary>Advanced connection settings</summary><label style="margin-top:16px">Backend path on radio host<input id="backend" value="/run/plutosky/backend" spellcheck="false"></label><label style="margin-top:16px">Identity key file · optional<input id="identity_file" placeholder="Use SSH configuration / agent" spellcheck="false"></label></details>
+<div class="row" style="margin-top:16px"><label>Connection name<input id="profileName" maxlength="80" placeholder="CaribouLite · pi4f"></label><button id="saveProfile">Save connection</button><button id="deleteProfile" disabled>Delete saved connection</button><button id="inspect">Check connection</button></div>
+<p class="muted">Saved connections select the address, login and backend together. They are not tied to a particular board. Stop reception before switching.</p>
+<p class="muted" id="radioIdentity" role="status">Check connection to identify the attached radio without starting reception.</p><p class="muted" id="capabilityInfo"></p></section>
 <section><h2>Station</h2><div class="row">
 <label style="flex:2">Frequency · MHz<input id="frequency" type="text" value="430.100" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="frequencyHelp"><span id="frequencyHelp" class="muted">Type a frequency in MHz, then press Enter or Apply station.</span></label>
 <label>Receive mode<select id="mode"><option value="nbfm">NBFM</option><option value="wbfm">WBFM · mono</option></select></label>
@@ -35,13 +39,20 @@ input[type=range]{padding:12px 0;accent-color:#7ee1c2}.notice{color:#ffdc91}a{co
 <script>
 const $=id=>document.getElementById(id);
 const token=location.hash.slice(1)||sessionStorage.getItem('receiverToken')||'';sessionStorage.setItem('receiverToken',token);history.replaceState(null,'','/');
-let initialized=false,requestBusy=false,connected=false,muted=false,volumeTimer,actionError='';
+let initialized=false,requestBusy=false,connected=false,muted=false,volumeTimer,actionError='',profiles=[],profileSignature='',lastState;
 async function api(path,body){const r=await fetch(path,{headers:{'X-Receiver-Token':token,...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});const value=await r.json();if(!r.ok)throw Error(value.error||'Receiver request failed');return value;}
 function modeNote(){$('modeNote').textContent=$('mode').value==='wbfm'?'Broadcast FM · mono · 50 µs de-emphasis.':'Narrowband FM voice reception.';}
-function buttons(busy){$('start').disabled=busy||connected;$('tune').disabled=busy||!connected;$('stop').disabled=busy||!connected;for(const id of ['radio','host','backend','device'])$(id).disabled=busy||connected;}
-function render(s){connected=s.connected;
-if(!initialized){const d=s.defaults;for(const device of s.devices){const option=document.createElement('option');option.value=device.id;option.textContent=device.name;$('device').append(option);}for(const id of ['radio','host','backend','mode'])$(id).value=d[id];const selected=s.devices.find(device=>String(device.id)===String(d.device)||device.name===d.device);$('device').value=selected?selected.id:'';$('frequency').value=d.frequency_mhz;$('volume').value=Math.round(d.volume*100);$('volumeValue').textContent=$('volume').value+'%';initialized=true;modeNote();}
-$('state').textContent=s.busy?'Applying…':s.state==='receiving'?'Receiving':s.state==='error'?'Receiver error':s.state==='completed'?'Replay complete':'Stopped';
+function connection(){return {radio:$('radio').value,host:$('host').value.trim(),backend:$('backend').value.trim(),identity_file:$('identity_file').value.trim()};}
+function sameConnection(a,b){return a&&b&&['radio','host','backend','identity_file'].every(key=>(a[key]||'')===(b[key]||''));}
+function renderProfiles(items){const signature=JSON.stringify(items);if(signature===profileSignature)return;profileSignature=signature;profiles=items;const selected=$('profile').value;$('profile').replaceChildren(new Option('New / unsaved connection',''));for(const p of items)$('profile').add(new Option(p.name,p.id));$('profile').value=items.some(p=>p.id===selected)?selected:'';}
+function radioInfo(s){const checked=sameConnection(s.checked_target,connection()),b=s.backend||{},c=checked?b.capabilities:null;for(const option of $('mode').options)option.disabled=!!c&&!c.modes.includes(option.value);if(!checked){if(s.state==='checked')$('state').textContent='Stopped';$('radioIdentity').textContent='Check connection to identify the attached radio without starting reception.';$('capabilityInfo').textContent='';return;}
+if(!c){$('radioIdentity').textContent='Connected backend: '+(b.radio_type||'PlutoSky');$('capabilityInfo').textContent='Legacy backend: capability reporting is unavailable. Update the backend to identify the attached device.';return;}
+$('radioIdentity').textContent=[c.model,c.channel,c.host&&'Host '+c.host,c.device_id?'Board ID '+c.device_id:'Board ID unavailable'].filter(Boolean).join(' · ');
+$('capabilityInfo').textContent='Supported here: '+c.modes.map(m=>m.toUpperCase()).join(', ')+' · '+c.frequency_ranges_hz.map(r=>r.map(n=>n/1e6).join('–')+' MHz').join(', ')+'.';}
+function buttons(busy){$('start').disabled=busy||connected;$('tune').disabled=busy||!connected;$('stop').disabled=busy||!connected;for(const id of ['radio','host','backend','device','identity_file','profile','profileName','newProfile','saveProfile','inspect'])$(id).disabled=busy||connected;$('deleteProfile').disabled=busy||connected||!$('profile').value;}
+function render(s){lastState=s;connected=s.connected;renderProfiles(s.connection_profiles||[]);
+if(!initialized){const d=s.defaults;for(const device of s.devices){const option=document.createElement('option');option.value=device.id;option.textContent=device.name;$('device').append(option);}for(const id of ['radio','host','backend','mode','identity_file'])$(id).value=d[id]||'';const selected=s.devices.find(device=>String(device.id)===String(d.device)||device.name===d.device);$('device').value=selected?selected.id:'';$('frequency').value=d.frequency_mhz;$('volume').value=Math.round(d.volume*100);$('volumeValue').textContent=$('volume').value+'%';const saved=profiles.find(p=>sameConnection(p,d));if(saved){$('profile').value=saved.id;$('profileName').value=saved.name;}initialized=true;modeNote();}
+$('state').textContent=s.busy?'Applying…':s.state==='receiving'?'Receiving':s.state==='checked'?'Connection checked':s.state==='error'?'Receiver error':s.state==='completed'?'Replay complete':'Stopped';radioInfo(s);
 $('error').textContent=s.error||actionError||s.audio_error||(s.test_sink?'Development mode: audio is discarded.':s.file_input?'Development mode: replaying IQ, not live RF.':'');
 const b=s.backend||{},p=s.playback||{};
 $('applied').textContent=connected&&b.signal_hz?`${(b.signal_hz/1e6).toFixed(6)} MHz · ${(b.mode||'').toUpperCase()} · ${b.settings_applied?'radio settings verified':'file replay'}`:'No active station';
@@ -54,8 +65,13 @@ $('deviceUnderruns').textContent=s.device_underflows===undefined?'—':s.device_
 $('overflows').textContent=p.jitter_overflows===undefined?'—':p.jitter_overflows;
 $('elapsed').textContent=b.elapsed_seconds===undefined?'—':Math.round(b.elapsed_seconds)+' s';
 $('diagnostics').textContent=JSON.stringify({backend:b,playback:p,output_stream:s.output_stream,device_underflows:s.device_underflows},null,2);buttons(requestBusy||s.busy);}
-async function act(action){if(requestBusy)return;actionError='';requestBusy=true;buttons(true);try{const data={action,radio:$('radio').value,host:$('host').value,backend:$('backend').value,frequency_mhz:$('frequency').value,mode:$('mode').value,device:$('device').value,volume:muted?0:Number($('volume').value)/100};render(await api('/api/action',data));}catch(e){actionError=e.message;$('error').textContent=e.message;}finally{requestBusy=false;buttons(false);}}
-$('radio').onchange=()=>{$('backend').value=$('radio').value==='cariboulite'?'/home/pi/.local/bin/cariboulite-rx-backend':'/run/plutosky/backend';$('host').placeholder=$('radio').value==='cariboulite'?'pi@CARIBOULITE_HOST':'radio@plutosky.local';};
+async function act(action){if(requestBusy)return;actionError='';requestBusy=true;buttons(true);try{const data={action,...connection(),frequency_mhz:$('frequency').value,mode:$('mode').value,device:$('device').value,volume:muted?0:Number($('volume').value)/100};render(await api('/api/action',data));}catch(e){actionError=e.message;$('error').textContent=e.message;}finally{requestBusy=false;buttons(false);}}
+$('profile').onchange=()=>{const p=profiles.find(p=>p.id===$('profile').value);if(p){for(const key of ['radio','host','backend','identity_file'])$(key).value=p[key]||'';$('profileName').value=p.name;}else $('profileName').value='';if(lastState)radioInfo(lastState);buttons(false);};
+$('newProfile').onclick=()=>{$('profile').value='';$('profileName').value='';buttons(false);};
+async function editProfile(action){if(requestBusy)return;requestBusy=true;buttons(true);try{const result=await api('/api/profiles',{action,id:$('profile').value||null,name:$('profileName').value,...connection()});renderProfiles(result.profiles);$('profile').value=result.selected;if(!result.selected)$('profileName').value='';actionError='';$('error').textContent='';}catch(e){actionError=e.message;$('error').textContent=e.message;}finally{requestBusy=false;buttons(false);}}
+$('saveProfile').onclick=()=>editProfile('save');$('deleteProfile').onclick=()=>editProfile('delete');$('inspect').onclick=()=>act('inspect');
+$('radio').onchange=()=>{$('backend').value=$('radio').value==='cariboulite'?'/home/pi/.local/bin/cariboulite-rx-backend':'/run/plutosky/backend';$('profile').value='';$('profileName').value='';if(lastState)radioInfo(lastState);buttons(false);};
+for(const id of ['host','backend','identity_file'])$(id).oninput=()=>{if(lastState)radioInfo(lastState);};
 for(const action of ['start','stop','tune'])$(action).onclick=()=>act(action);
 $('mode').onchange=modeNote;
 $('frequency').onfocus=e=>e.target.select();
