@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-30",
+  "tests_run": 10,
+  "failures": 0,
+  "errors": 0,
+  "passed": true,
+  "covered_regressions": [
+    "partial underrun preserves usable audio and fades recovery",
+    "repeated 180 ms delivery stalls learn a 200 ms target after one initial underrun",
+    "adaptive target capped at 300 ms with 500 ms capacity",
+    "explicit stream reset remains silent until primed",
+    "existing +/-300 ppm drift and burst-delivery checks"
+  ],
+  "live_listening_validation": "pending user test after activation"
+}

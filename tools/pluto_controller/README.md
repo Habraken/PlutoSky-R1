@@ -46,8 +46,15 @@ remaining queued playback audio rather than playing a stale tail after exit.
 
 - Wire audio is 48 kHz mono signed16 little endian: 768 kbit/s before framing
   and SSH overhead. Raw RF I/Q is not transmitted.
-- The desktop buffer targets 150 ms, bounded to 500 ms by default. It re-primes
-  after starvation, overflow, stream-epoch changes or detected sequence gaps.
+- The desktop buffer starts with a 150 ms target and a 500 ms capacity. After
+  an underrun it raises the target by 50 ms, up to 300 ms for the default
+  configuration. This learned cushion lasts for the session, trading some
+  additional latency for tolerance of later delivery/scheduling stalls.
+- An underrun plays the usable portion of the callback instead of discarding
+  it, fades to silence and re-primes without throwing away the remaining
+  interpolation sample. Playback fades in over 5 ms after priming. This cannot
+  eliminate pauses when audio is unavailable. Overflow, stream-epoch changes
+  and sequence gaps still clear stale/noncontiguous audio.
 - A continuous fractional resampler adjusts consumption within +/-1000 ppm
   using smoothed occupancy. It accommodates small independent radio/playback
   clock differences without periodic whole-frame drops in normal operation.
@@ -57,6 +64,10 @@ remaining queued playback audio rather than playing a stale tail after exit.
 - Counters distinguish startup/re-prime silence, buffer resets, wire gaps,
   jitter underruns/overflows, discarded samples, and PortAudio device underruns.
   A reset for the first stream epoch is normal and is not reported as a wire gap.
+- The UI displays the current buffer target. Diagnostics include the last
+  underrun's packet age, callback interval, missing/available audio duration,
+  and target before recovery, plus maximum packet/callback intervals. These
+  are scheduling observations, not proof of which subsystem caused a stall.
 - `buffered_ms` is current audio occupancy, **not measured end-to-end latency**.
   PortAudio's reported device latency is separate. There is no synchronized
   hardware timestamp measurement of capture-to-speaker latency yet.
@@ -188,6 +199,7 @@ checks remain separate, as do Intel Mac and other desktop audio-device checks.
 `--device NAME_OR_INDEX` and `--volume 0.14` set initial UI audio choices.
 Names are useful for a local launcher because numeric device indices can
 change when outputs such as AirPlay/Apple TV appear or disappear.
+`--frequency-mhz 92.6 --mode wbfm` pre-fills station controls without starting RX.
 
 For development without RF/audio hardware:
 

@@ -49,4 +49,56 @@ class JitterTests(unittest.TestCase):
             b.render(480)
         self.assertEqual((b.underruns,b.overflows),(0,0))
 
+    def test_partial_underrun_keeps_audio_and_fades_recovery(self):
+        b=JitterBuffer();b.push(np.full(8000,1000,dtype='<i2').tobytes())
+        for _ in range(25):
+            audio=b.render(480)
+            if b.underruns:break
+        self.assertEqual(b.underruns,1)
+        self.assertGreater(np.count_nonzero(audio),0)
+        self.assertEqual(audio[-1],0)
+        self.assertEqual(b.dropped,0)
+        self.assertEqual(b.status()['target_ms'],200)
+        self.assertGreater(b.status()['last_underrun']['missing_audio_ms'],0)
+        b.push(np.full(b.target+2,1000,dtype='<i2').tobytes())
+        recovered=b.render(480)
+        self.assertGreater(recovered[0],0)
+        self.assertLess(recovered[0],recovered[-1])
+        self.assertEqual(recovered[-1],1000)
+        self.assertTrue(b.primed)
+
+    def test_repeated_delivery_stalls_learn_bounded_cushion(self):
+        tick=[0.]
+        b=JitterBuffer(clock=lambda:tick[0])
+        b.push(np.zeros(b.target+2,dtype='<i2').tobytes())
+        pending=0
+        for t in range(6000):
+            tick[0]+=.01;pending+=480
+            # A repeated 180 ms stall exceeds the initial 150 ms cushion.
+            # The first underrun learns 200 ms; later identical stalls fit.
+            if not 50<=t%200<68:
+                b.push(np.zeros(pending,dtype='<i2').tobytes());pending=0
+            b.render(480)
+        self.assertEqual(b.underruns,1)
+        self.assertEqual(b.overflows,0)
+        self.assertEqual(b.status()['target_ms'],200)
+        self.assertGreater(b.status()['max_packet_gap_ms'],180)
+        self.assertLessEqual(b.count,b.capacity)
+
+    def test_adaptive_target_caps_and_reset_stays_silent(self):
+        b=JitterBuffer()
+        for _ in range(6):
+            b.push(np.full(b.target+2,1000,dtype='<i2').tobytes())
+            previous=b.underruns
+            for _ in range(40):
+                b.render(480)
+                if b.underruns>previous:break
+        self.assertEqual(b.status()['target_ms'],300)
+        self.assertEqual(b.status()['capacity_ms'],500)
+        b.reset();self.assertEqual(b.count,0)
+        self.assertTrue(np.all(b.render(480)==0))
+        # A caller's already-larger target must never be reduced on underrun.
+        high=JitterBuffer(target_ms=490)
+        self.assertGreaterEqual(high.max_target,high.target)
+
 if __name__=='__main__':unittest.main()

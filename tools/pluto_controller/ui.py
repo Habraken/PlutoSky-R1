@@ -10,7 +10,7 @@ import signal
 import threading
 import webbrowser
 
-from receiver import BusyError, Receiver
+from receiver import BusyError, Receiver, tuning
 
 
 def make_server(receiver, port=0):
@@ -94,6 +94,8 @@ def main():
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--device', default='', help='Initial PortAudio device name or index')
     parser.add_argument('--volume', type=float, default=.4, help='Initial volume, 0 to 1')
+    parser.add_argument('--frequency-mhz', default='430.100', help='Initial station frequency in MHz')
+    parser.add_argument('--mode', choices=('nbfm', 'wbfm'), default='nbfm')
     parser.add_argument('--ssh-option', action='append', default=[],
                         help='OpenSSH setting, such as IdentityFile=PATH; repeat as needed')
     parser.add_argument('--local-backend', type=Path, help='Native backend for development')
@@ -102,12 +104,17 @@ def main():
     args = parser.parse_args()
     if not 0 <= args.volume <= 1:
         parser.error('--volume must be between 0 and 1')
+    try:
+        tuning({'frequency_mhz':args.frequency_mhz,'mode':args.mode})
+    except ValueError as exc:
+        parser.error(str(exc))
     if args.input and not args.local_backend:
         parser.error('--input requires --local-backend')
     receiver = Receiver(host=args.host, backend=args.backend,
                         local_backend=args.local_backend.resolve() if args.local_backend else None,
                         input_file=args.input.resolve() if args.input else None, discard=args.discard,
-                        ssh_options=args.ssh_option, device=args.device, volume=args.volume)
+                        ssh_options=args.ssh_option, device=args.device, volume=args.volume,
+                        frequency_mhz=args.frequency_mhz, mode=args.mode)
     server, url = make_server(receiver, args.port)
     def shutdown(*_):
         threading.Thread(target=server.shutdown, daemon=True).start()

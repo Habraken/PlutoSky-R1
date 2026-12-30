@@ -476,3 +476,39 @@ overflows, but neither count nor discarded samples increased across the
 Earlier desktop-buffer events may include routing transitions, but their
 cause/timing was not established. Downstream wireless links are not covered
 by these counters. See `local/pluto-controller/ui-loopback-endurance.json`.
+
+## Adaptive desktop-buffer recovery (2026-12-30)
+
+Jan reported that each playback-underrun increment coincided with an audible
+interruption and buffer occupancy jumping above 200 ms. The previous renderer
+discarded a partially usable callback on starvation, cleared the queue and
+waited for a fresh 150 ms cushion. This explains part of the recovery pause;
+it does not establish whether the initiating stall was packet delivery or
+desktop callback scheduling. Radio/transport counters remained clean.
+
+The renderer now plays the usable callback prefix, retains its final
+interpolation sample, fades out and fades in over 5 ms after re-priming.
+Each underrun raises the session target by 50 ms, from 150 ms up to 300 ms
+by default, while capacity remains 500 ms. A higher user-configured target
+is never reduced. The learned target persists across retunes but a newly
+connected session starts at its configured base target. This trades bounded
+latency for more tolerance of later stalls; it cannot conceal missing audio
+indefinitely. Explicit discontinuities and overflow retain their reset policy.
+
+Diagnostics now report the last underrun's available/missing audio duration,
+time since the last packet, callback interval and target before recovery,
+plus maximum packet/callback gaps. The UI shows the effective target beneath
+buffer occupancy. Ten portable tests pass, including deterministic repeated
+180 ms stalls that produce one initial underrun, learn 200 ms and then recover
+without further underruns in the simulated minute. Native generated-signal
+and HTTP receiver integration checks pass. These do not replace live listening
+acceptance on the user's actual Loopback/wireless route.
+
+Jan explicitly requested activation and said he would click Start again.
+The prior session counters were saved in
+`local/pluto-controller/ui-pre-adaptive-buffer-state.json`; the old session
+was already stopped. The new controller was launched with 92.6 MHz WBFM,
+Loopback Audio and volume 1.0 prefilled, and the browser UI was verified in
+the stopped state. Initial controls can now be supplied with
+`--frequency-mhz` and `--mode`. Live underrun recovery improvement remains
+pending the user's next listening session.

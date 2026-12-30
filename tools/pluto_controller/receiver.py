@@ -37,9 +37,9 @@ def output_devices():
 class Receiver:
     def __init__(self, *, host='', backend='/tmp/plutosky-rx-backend-ui',
                  local_backend=None, input_file=None, discard=False, ssh_options=(),
-                 device='', volume=.4):
+                 device='', volume=.4, frequency_mhz='430.100', mode='nbfm'):
         self.defaults = {'host': host, 'backend': backend,
-                         'frequency_mhz': '430.100', 'mode': 'nbfm',
+                         'frequency_mhz': frequency_mhz, 'mode': mode,
                          'device': device, 'volume': volume}
         self.local_backend = local_backend
         self.input_file = input_file
