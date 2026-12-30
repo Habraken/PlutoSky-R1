@@ -13,6 +13,7 @@
 #include <pthread.h>
 #include <signal.h>
 #include <stdatomic.h>
+#include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -54,6 +55,7 @@ typedef struct {
     long long signal_hz;
     audio_demod_mode_t mode;
     const source_frontend *frontend;
+    source_frontend custom_frontend;
     rx_gain_settings gain_requested;
     rx_squelch_settings squelch_requested, squelch_applied;
     rx_squelch_result squelch_result;
@@ -65,6 +67,29 @@ static const source_frontend *find_frontend(const char *id) {
     size_t count;const source_frontend *profiles=source_frontends(&count);
     for(size_t j=0;j<count;j++)if(!strcmp(profiles[j].id,id))return &profiles[j];
     return NULL;
+}
+static bool decimal_unsigned(const char *text,unsigned *value) {
+    if(!*text)return false;unsigned long n=0;
+    for(const char *p=text;*p;p++){if(*p<'0'||*p>'9'||n>6400000)return false;n=n*10+(unsigned)(*p-'0');}
+    if(n>64000000)return false;*value=(unsigned)n;return true;
+}
+static bool append_json(char *out,size_t cap,size_t *used,const char *format,...) {
+    if(*used>=cap)return false;va_list args;va_start(args,format);
+    int n=vsnprintf(out+*used,cap-*used,format,args);va_end(args);
+    if(n<0||(size_t)n>=cap-*used)return false;*used+=(size_t)n;return true;
+}
+static bool frontend_options_json(char *out,size_t cap) {
+    size_t count,used=0;const source_frontend_options *options=source_frontend_choices(&count);
+    for(size_t j=0;j<count;j++) {
+        const source_frontend_options *o=&options[j];
+        if(!append_json(out,cap,&used,"%s{\"modes\":[%s%s%s],\"phy_rate_hz\":%u,\"rate_hz\":%u,\"bandwidths_hz\":[",
+            j?",":"",o->nbfm?"\"nbfm\"":"",o->nbfm&&o->wbfm?",":"",o->wbfm?"\"wbfm\"":"",o->phy_rate_hz,o->rate_hz))return false;
+        for(size_t k=0;k<o->bandwidth_count;k++)if(!append_json(out,cap,&used,"%s%u",k?",":"",o->bandwidths[k]))return false;
+        if(!append_json(out,cap,&used,"],\"digital_cutoffs_hz\":["))return false;
+        for(size_t k=0;k<o->cutoff_count;k++)if(!append_json(out,cap,&used,"%s%u",k?",":"",o->cutoffs[k]))return false;
+        if(!append_json(out,cap,&used,"]}"))return false;
+    }
+    return true;
 }
 static long long offset_hz(const backend *b){return b->mode==AUDIO_DEMOD_WBFM?250000:50000;}
 static volatile sig_atomic_t interrupted;
@@ -257,11 +282,14 @@ static void status(backend *b,char *out,size_t cap) {
     const source_profile *profile=source_get_profile();
     rx_gain_state gain={0};source_frontend_state frontend_state={0};
     bool frontend_applied=b->active&&!b->input&&!source_frontend_get(b->source,&frontend_state);
-    char frontend_report[512],frontend_values[256]="null",frontend_profiles[1400]="";
+    char frontend_report[640],frontend_values[256]="null",frontend_configured[256],frontend_profiles[1400]="",frontend_options[1024]="";
+    if(!frontend_options_json(frontend_options,sizeof(frontend_options))){snprintf(out,cap,"{\"error\":\"Frontend metadata overflow\"}");return;}
     if(frontend_applied)snprintf(frontend_values,sizeof(frontend_values),
         "{\"id\":\"%s\",\"phy_rate_hz\":%u,\"rate_hz\":%u,\"bandwidth_hz\":%u,\"digital_cutoff_hz\":%u}",
         b->frontend->id,frontend_state.phy_rate_hz,frontend_state.rate_hz,frontend_state.bandwidth_hz,frontend_state.digital_cutoff_hz);
-    snprintf(frontend_report,sizeof(frontend_report),"{\"requested\":\"%s\",\"applied\":%s}",b->frontend->id,frontend_values);
+    snprintf(frontend_configured,sizeof(frontend_configured),"{\"id\":\"%s\",\"phy_rate_hz\":%u,\"rate_hz\":%u,\"bandwidth_hz\":%u,\"digital_cutoff_hz\":%u}",
+        b->frontend->id,b->frontend->phy_rate_hz,b->frontend->rate_hz,b->frontend->bandwidth_hz,b->frontend->digital_cutoff_hz);
+    snprintf(frontend_report,sizeof(frontend_report),"{\"requested\":\"%s\",\"configured\":%s,\"applied\":%s}",b->frontend->id,frontend_configured,frontend_values);
     size_t profile_count,used=0;const source_frontend *options=source_frontends(&profile_count);
     for(size_t j=0;j<profile_count;j++) {
         const source_frontend *p=&options[j];
@@ -327,7 +355,8 @@ static void status(backend *b,char *out,size_t cap) {
         "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,\"squelch\":%s,\"gain\":%s,\"frontend\":%s,"
         "\"capabilities\":{\"version\":1,\"available\":%s,\"model\":\"%s\",\"device_id\":\"%s\",\"host\":\"%s\","
         "\"channel\":\"%s\",\"modes\":[\"nbfm\",\"wbfm\"],\"frequency_ranges_hz\":[[70000000,5999750000]],"
-        "\"controls\":[\"rx\",\"frequency\",\"mode\",\"noise_squelch\",\"rx_gain\",\"frontend_profiles\"],"
+        "\"controls\":[\"rx\",\"frequency\",\"mode\",\"noise_squelch\",\"rx_gain\",\"frontend_profiles\",\"frontend_controls\"],"
+        "\"frontend_controls\":{\"version\":1,\"restart_required\":true,\"options\":[%s]},"
         "\"frontend_profiles\":{\"version\":1,\"default\":\"wide\",\"restart_required\":true,\"profiles\":[%s]},"
         "\"rx_gain\":{\"version\":1,\"modes\":[\"auto\",\"manual\"],\"default_mode\":\"auto\",\"units\":\"milli_db\",\"live\":true,\"limits_scope\":\"running_station\"},"
         "\"noise_squelch\":{\"version\":1,\"modes\":[\"nbfm\"],\"default_enabled\":false,\"default_open_milli\":%u,"
@@ -342,7 +371,7 @@ static void status(backend *b,char *out,size_t cap) {
         s.budget_misses,s.dsp_max*1000,s.dsp_wall,s.dsp_cpu,s.reader_cpu,s.read_max*1000,
         b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),sq_report,gain_report,frontend_report,
         (b->input||available)?"true":"false",model,device_id,hostname,
-        !strcmp(profile->name,"cariboulite")?"HiF":"RX1",frontend_profiles,defaults.open_milli,defaults.close_milli);
+        !strcmp(profile->name,"cariboulite")?"HiF":"RX1",frontend_options,frontend_profiles,defaults.open_milli,defaults.close_milli);
     pthread_mutex_unlock(&b->mutex);
 }
 static int address(const char *path,struct sockaddr_un *a) {
@@ -399,18 +428,32 @@ static bool dispatch(backend *b,const char *command,bool *quit) {
     else if(!strncmp(command,"configure ",10)) {
         char *end;audio_demod_mode_t parsed;errno=0;
         long long hz=strtoll(command+10,&end,10);
-        char mode[8],id[24],tail;int fields=sscanf(end," %7s %23s %c",mode,id,&tail);
+        char mode[8],id[24],numbers[3][24],tail;
+        int fields=sscanf(end," %7s %23s %23s %23s %23s %c",mode,id,numbers[0],numbers[1],numbers[2],&tail);
         if(errno||command[10]<'0'||command[10]>'9'||*end!=' '||hz<70000000||hz>5999750000LL||
-           (fields!=1&&fields!=2)||!audio_demod_mode_parse(mode,&parsed)||
+           (fields!=1&&fields!=2&&fields!=5)||!audio_demod_mode_parse(mode,&parsed)||
            (parsed!=AUDIO_DEMOD_NBFM&&parsed!=AUDIO_DEMOD_WBFM))return false;
-        const source_frontend *selected=fields==2?find_frontend(id):b->frontend;
-        if(!selected||(parsed==AUDIO_DEMOD_NBFM?!selected->nbfm:!selected->wbfm)) {
-            snprintf(b->control_error,sizeof(b->control_error),"Frontend profile unavailable for this mode/input");return false;
+        const source_frontend *selected=fields==1?b->frontend:find_frontend(id);
+        source_frontend custom={.id="custom",.label="Custom",.nbfm=true,.wbfm=true};
+        if(fields==5) {
+            if(strcmp(id,"custom")||!decimal_unsigned(numbers[0],&custom.rate_hz)||
+               !decimal_unsigned(numbers[1],&custom.bandwidth_hz)||!decimal_unsigned(numbers[2],&custom.digital_cutoff_hz))return false;
+            size_t count;const source_frontend_options *options=source_frontend_choices(&count);
+            for(size_t j=0;j<count;j++)if(options[j].rate_hz==custom.rate_hz&&
+                (parsed==AUDIO_DEMOD_WBFM?options[j].wbfm:options[j].nbfm))custom.phy_rate_hz=options[j].phy_rate_hz;
+            selected=&custom;
         }
+        if(!selected||(parsed==AUDIO_DEMOD_NBFM?!selected->nbfm:!selected->wbfm)||
+           !source_frontend_valid(selected,parsed==AUDIO_DEMOD_WBFM)) {
+            snprintf(b->control_error,sizeof(b->control_error),"Frontend combination unavailable for this mode");return false;
+        }
+        source_frontend chosen=*selected;
         bool restart=b->active;
         stop_backend(b,true);
         if(b->error[0])return true;
-        b->signal_hz=hz;b->mode=parsed;b->frontend=selected;
+        b->signal_hz=hz;b->mode=parsed;
+        if(!strcmp(chosen.id,"custom")){b->custom_frontend=chosen;b->frontend=&b->custom_frontend;}
+        else b->frontend=selected;
         if(restart)start_backend(b);
     }
     else if(!strcmp(command,"start"))start_backend(b);

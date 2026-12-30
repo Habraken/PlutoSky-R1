@@ -1,0 +1,1101 @@
+{
+  "radio@192.168.6.97": {
+    "checks": [
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3359,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 250000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 10559,
+        "status_bytes": 3364,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 300000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3362,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 350000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 11519,
+        "status_bytes": 3365,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 400000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 13919,
+        "status_bytes": 3365,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 500000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 8639,
+        "status_bytes": 3363,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 600000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 13919,
+        "status_bytes": 3363,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 700000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3363,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 14399,
+        "status_bytes": 3365,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 900000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3365,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 13919,
+        "status_bytes": 3366,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 9599,
+        "status_bytes": 3361,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 375000
+        },
+        "pcm_samples": 9599,
+        "status_bytes": 3363,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_samples": 12959,
+        "status_bytes": 3362,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 250000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_samples": 13919,
+        "status_bytes": 3361,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 300000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_samples": 12959,
+        "status_bytes": 3362,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 350000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_samples": 8639,
+        "status_bytes": 3357,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 400000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_samples": 12959,
+        "status_bytes": 3360,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 500000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_samples": 13439,
+        "status_bytes": 3360,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 600000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_samples": 8639,
+        "status_bytes": 3358,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 700000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_samples": 10079,
+        "status_bytes": 3360,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_samples": 11039,
+        "status_bytes": 3361,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 900000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_samples": 8639,
+        "status_bytes": 3358,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3359,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 125000
+        },
+        "pcm_samples": 8639,
+        "status_bytes": 3356,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "wbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 8639,
+        "status_bytes": 3318,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "wbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 900000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 11039,
+        "status_bytes": 3320,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "wbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 13919,
+        "status_bytes": 3323,
+        "epoch_restarted": true
+      }
+    ],
+    "all_analog_choices_and_cutoffs_verified": true,
+    "preset_compatibility": true,
+    "manual_gain_preserved": true,
+    "nbfm_squelch_preserved": true,
+    "invalid_preserves_rx": true,
+    "stop_restored": true,
+    "audio": "discarded; 430MHz test-band only"
+  },
+  "pi@192.168.6.163": {
+    "checks": [
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3390,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3390,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 250000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 13919,
+        "status_bytes": 3391,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 320000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3390,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 400000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3390,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 500000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3390,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 630000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3388,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3390,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3391,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 125000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3389,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 187500
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3390,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 10559,
+        "status_bytes": 3391,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 375000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3390,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3382,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3386,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 250000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 11039,
+        "status_bytes": 3386,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 320000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3382,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 400000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3386,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 500000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3384,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 630000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3385,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3381,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 8159,
+        "status_bytes": 3384,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 93750
+        },
+        "pcm_samples": 8639,
+        "status_bytes": 3379,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 125000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3382,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 187500
+        },
+        "pcm_samples": 8159,
+        "status_bytes": 3381,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "wbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3346,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "wbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3347,
+        "epoch_restarted": true
+      }
+    ],
+    "all_analog_choices_and_cutoffs_verified": true,
+    "preset_compatibility": true,
+    "manual_gain_preserved": true,
+    "nbfm_squelch_preserved": true,
+    "invalid_preserves_rx": true,
+    "stop_restored": true,
+    "audio": "discarded; 430MHz test-band only"
+  },
+  "pi@192.168.6.69": {
+    "checks": [
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 10559,
+        "status_bytes": 3392,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3389,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 250000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3390,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 320000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3390,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 400000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3388,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 500000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 8639,
+        "status_bytes": 3389,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 630000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3392,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3389,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 11039,
+        "status_bytes": 3394,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 125000
+        },
+        "pcm_samples": 13919,
+        "status_bytes": 3392,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 187500
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3390,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 9119,
+        "status_bytes": 3389,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 375000
+        },
+        "pcm_samples": 12959,
+        "status_bytes": 3391,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 10079,
+        "status_bytes": 3385,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 10079,
+        "status_bytes": 3386,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 250000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 7679,
+        "status_bytes": 3382,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 320000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 7679,
+        "status_bytes": 3381,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 400000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3386,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 500000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3386,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 630000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3384,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 12479,
+        "status_bytes": 3386,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 250000
+        },
+        "pcm_samples": 7679,
+        "status_bytes": 3383,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 93750
+        },
+        "pcm_samples": 11519,
+        "status_bytes": 3383,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 125000
+        },
+        "pcm_samples": 11999,
+        "status_bytes": 3386,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 160000,
+          "digital_cutoff_hz": 187500
+        },
+        "pcm_samples": 7679,
+        "status_bytes": 3382,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "wbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 10559,
+        "status_bytes": 3347,
+        "epoch_restarted": true
+      },
+      {
+        "mode": "wbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_samples": 8639,
+        "status_bytes": 3347,
+        "epoch_restarted": true
+      }
+    ],
+    "all_analog_choices_and_cutoffs_verified": true,
+    "preset_compatibility": true,
+    "manual_gain_preserved": true,
+    "nbfm_squelch_preserved": true,
+    "invalid_preserves_rx": true,
+    "stop_restored": true,
+    "audio": "discarded; 430MHz test-band only"
+  }
+}

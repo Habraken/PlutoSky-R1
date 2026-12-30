@@ -1,0 +1,119 @@
+{
+  "pi@192.168.6.163": {
+    "checks": [
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 250000,
+          "digital_cutoff_hz": 125000
+        },
+        "invalid_preserves_connection": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 500000,
+          "digital_cutoff_hz": 250000
+        },
+        "invalid_preserves_connection": true
+      },
+      {
+        "mode": "wbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "invalid_preserves_connection": true
+      }
+    ],
+    "stop_cleanup_confirmed": true,
+    "audio": "discarded; test-band only"
+  },
+  "radio@192.168.6.97": {
+    "checks": [
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 250000,
+          "digital_cutoff_hz": 125000
+        },
+        "invalid_preserves_connection": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 500000,
+          "digital_cutoff_hz": 250000
+        },
+        "invalid_preserves_connection": true
+      },
+      {
+        "mode": "wbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "invalid_preserves_connection": true
+      }
+    ],
+    "stop_cleanup_confirmed": true,
+    "audio": "discarded; test-band only"
+  },
+  "pi@192.168.6.69": {
+    "checks": [
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 250000,
+          "digital_cutoff_hz": 125000
+        },
+        "invalid_preserves_connection": true
+      },
+      {
+        "mode": "nbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 500000,
+          "digital_cutoff_hz": 250000
+        },
+        "invalid_preserves_connection": true
+      },
+      {
+        "mode": "wbfm",
+        "applied": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "invalid_preserves_connection": true
+      }
+    ],
+    "stop_cleanup_confirmed": true,
+    "audio": "discarded; test-band only"
+  }
+}

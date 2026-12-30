@@ -32,4 +32,25 @@ assert.equal(elements.frontend.options[1].disabled,true);assert.equal(elements.f
 run('renderGain(sample,false);renderFrontend(sample,false)');assert.equal(elements.gainPanel.hidden,true);assert.equal(elements.frontendPanel.hidden,true);
 run('renderGain(sample,true);renderFrontend(sample,true)');assert.equal(elements.gainPanel.hidden,false);assert.equal(elements.frontendPanel.hidden,false);
 context.sample.file_input=true;run('renderGain(sample,true);renderFrontend(sample,true)');assert.equal(elements.gainPanel.hidden,true);assert.equal(elements.frontendPanel.hidden,true);
-console.log('Gain/frontend visibility, mode compatibility, dirty edits and file-input hiding passed (DOM model).');
+context.sample.file_input=false;elements.mode.value='nbfm';
+context.sample.frontend_controls={version:1,restart_required:true,options:[
+ {modes:['nbfm'],phy_rate_hz:4000000,rate_hz:1000000,bandwidths_hz:[200000,350000,1000000],digital_cutoffs_hz:[250000,375000,500000]},
+ {modes:['nbfm'],phy_rate_hz:4000000,rate_hz:500000,bandwidths_hz:[200000,350000,1000000],digital_cutoffs_hz:[125000,175000]},
+ {modes:['wbfm'],phy_rate_hz:4000000,rate_hz:1000000,bandwidths_hz:[800000,1000000],digital_cutoffs_hz:[500000]}]};
+context.sample.checked_target={radio:'',host:'',backend:'',identity_file:''};
+run('lastState=sample;renderFrontend(sample,true)');assert.equal(elements.frontendAdvanced.hidden,false);
+elements.frontendBandwidth.value='350000';elements.frontendBandwidth.onchange();
+assert.equal(elements.frontend.value,'custom');assert.equal(run('readFrontend().bandwidth_hz'),350000);
+elements.frontendRate.value='500000';elements.frontendRate.onchange();
+assert.equal(run('readFrontend().rate_hz'),500000);assert.equal(run('readFrontend().bandwidth_hz'),350000);
+assert.equal(run('readFrontend().digital_cutoff_hz'),125000);
+elements.frontendCutoff.value='175000';elements.frontendCutoff.onchange();run('renderFrontend(sample,true)');
+assert.equal(run('readFrontend().digital_cutoff_hz'),175000);
+const rateOption=elements.frontendRate.options[0];run('renderFrontend(sample,true)');assert.equal(elements.frontendRate.options[0],rateOption,'Polling must not rebuild unchanged options');
+elements.mode.value='wbfm';run('renderFrontend(sample,true)');
+assert.equal(run('readFrontend().rate_hz'),1000000);assert.equal(run('readFrontend().bandwidth_hz'),800000);assert.equal(run('readFrontend().digital_cutoff_hz'),500000);
+elements.mode.value='nbfm';elements.frontend.value='voice';elements.frontend.onchange();
+assert.equal(elements.frontendRate.value,'500000');assert.equal(elements.frontendCutoff.value,'175000');
+elements.frontend.value='custom';elements.frontend.onchange();assert.equal(run('readFrontend().digital_cutoff_hz'),175000);
+context.sample.frontend_controls=null;run('renderFrontend(sample,true)');assert.equal(elements.frontendAdvanced.hidden,true);assert.equal(elements.frontend.options.length,2);
+console.log('Gain/frontend visibility, advanced constraints, preset/custom transitions, pending edits and legacy/file hiding passed (DOM model).');

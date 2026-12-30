@@ -1,0 +1,50 @@
+{
+  "nbfm-1000000-200000-250000": {
+    "tone_power_fraction": 0.9999998574286764,
+    "pcm_samples": 47999,
+    "malformed_rejected": 7,
+    "audio": "generated 1kHz FM only; discarded"
+  },
+  "nbfm-1000000-350000-375000": {
+    "tone_power_fraction": 0.9999998654037802,
+    "pcm_samples": 47999,
+    "malformed_rejected": 7,
+    "audio": "generated 1kHz FM only; discarded"
+  },
+  "nbfm-1000000-1000000-500000": {
+    "tone_power_fraction": 0.9999998754575707,
+    "pcm_samples": 47999,
+    "malformed_rejected": 7,
+    "audio": "generated 1kHz FM only; discarded"
+  },
+  "nbfm-500000-200000-125000": {
+    "tone_power_fraction": 0.9999997948323123,
+    "pcm_samples": 47999,
+    "malformed_rejected": 7,
+    "audio": "generated 1kHz FM only; discarded"
+  },
+  "nbfm-500000-500000-175000": {
+    "tone_power_fraction": 0.9999998248953429,
+    "pcm_samples": 47999,
+    "malformed_rejected": 7,
+    "audio": "generated 1kHz FM only; discarded"
+  },
+  "wbfm-1000000-800000-500000": {
+    "tone_power_fraction": 0.9999999978729539,
+    "pcm_samples": 47999,
+    "malformed_rejected": 7,
+    "audio": "generated 1kHz FM only; discarded"
+  },
+  "wbfm-1000000-900000-500000": {
+    "tone_power_fraction": 0.9999999978729539,
+    "pcm_samples": 47999,
+    "malformed_rejected": 7,
+    "audio": "generated 1kHz FM only; discarded"
+  },
+  "wbfm-1000000-1000000-500000": {
+    "tone_power_fraction": 0.9999999978729539,
+    "pcm_samples": 47999,
+    "malformed_rejected": 7,
+    "audio": "generated 1kHz FM only; discarded"
+  }
+}

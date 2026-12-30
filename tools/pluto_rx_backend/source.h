@@ -19,6 +19,26 @@ typedef struct {
 typedef struct {
     unsigned phy_rate_hz, rate_hz, bandwidth_hz, digital_cutoff_hz;
 } source_frontend_state;
+/* Each option group is a Cartesian product of explicitly supported settings. */
+typedef struct {
+    bool nbfm,wbfm;
+    unsigned phy_rate_hz,rate_hz;
+    const unsigned *bandwidths,*cutoffs;
+    size_t bandwidth_count,cutoff_count;
+} source_frontend_options;
+const source_frontend_options *source_frontend_choices(size_t *count);
+static inline bool source_frontend_valid(const source_frontend *p,bool wbfm) {
+    size_t count;const source_frontend_options *options=source_frontend_choices(&count);
+    for(size_t j=0;j<count;j++) {
+        const source_frontend_options *o=&options[j];
+        if((wbfm?!o->wbfm:!o->nbfm)||o->rate_hz!=p->rate_hz||o->phy_rate_hz!=p->phy_rate_hz)continue;
+        bool bandwidth=false,cutoff=false;
+        for(size_t k=0;k<o->bandwidth_count;k++)if(o->bandwidths[k]==p->bandwidth_hz)bandwidth=true;
+        for(size_t k=0;k<o->cutoff_count;k++)if(o->cutoffs[k]==p->digital_cutoff_hz)cutoff=true;
+        if(bandwidth&&cutoff)return true;
+    }
+    return false;
+}
 const source_frontend *source_frontends(size_t *count);
 int source_frontend_get(radio_source *,source_frontend_state *);
 const source_profile *source_get_profile(void);

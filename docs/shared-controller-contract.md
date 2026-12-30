@@ -242,3 +242,61 @@ command when no explicit profile is requested. The UI preserves pending edits,
 limits options by mode, shows planned/applied values, and hides hardware frontend
 controls for file replay. Native file replay can exercise digital profiles for
 regression tests; it never claims analog settings were applied.
+
+### Advanced frontend controls, version 1
+
+The optional additive `capabilities.frontend_controls` object contains
+`version:1`, `restart_required:true`, and `options`. `controls` includes
+`frontend_controls`. Each option group advertises `modes`, `phy_rate_hz`,
+`rate_hz`, sorted unique `bandwidths_hz` and `digital_cutoffs_hz` arrays. Every
+bandwidth/cutoff pair in that group is supported for its rate and modes. A
+mode/rate pair appears only once. Values are integer Hz; sample rates count
+complex I/Q pairs. Unknown/malformed versions hide Advanced frontend, while
+version-1 presets remain usable.
+
+RPC: `configure SIGNAL_HZ MODE custom RATE_HZ BANDWIDTH_HZ CUTOFF_HZ`.
+The backend checks exact membership in its advertised groups before stopping RX.
+It neither rounds nor clamps unsupported values. Negative, fractional, overflowing,
+incomplete and trailing arguments are rejected. The complete configuration is
+atomic with station tuning, has the same capture-restart/verification/failure
+semantics as presets, and produces a new audio epoch. `frontend.configured`
+always reports the selected ID/rates/widths, including when idle; this requested
+configuration is separate from fresh `frontend.applied` hardware verification.
+Custom ID is `custom`; preset IDs and the older configure syntax remain valid.
+
+HTTP Start/Apply station accept `frontend` as a preset ID or exactly
+`{rate_hz,bandwidth_hz,digital_cutoff_hz}`. JSON booleans/floats/strings are not
+accepted as integer settings. The controller derives hardware I/Q rate from the
+matched option group, sends one configure command, and verifies all applied
+values. Custom settings remain desktop session defaults; saved connection
+profiles remain connection-only and board-independent.
+
+Current explicit scope:
+
+| Family / mode | DSP rate | Analog full bandwidths | One-sided nominal digital cutoffs |
+|---|---|---|---|
+| Pluto NBFM | 1 MS/s | 200, 250, 300, 350, 400, 500, 600, 700, 800, 900, 1000 kHz | 250, 375, 500 kHz |
+| Pluto NBFM | 500 kS/s | same | 125, 175 kHz |
+| Pluto WBFM | 1 MS/s | 800, 900, 1000 kHz | 500 kHz |
+| CaribouLite NBFM | 1 MS/s | 160, 200, 250, 320, 400, 500, 630, 800, 1000 kHz | 125, 187.5, 250, 375, 500 kHz |
+| CaribouLite NBFM | 500 kS/s | same | 93.75, 125, 187.5, 250 kHz |
+| CaribouLite WBFM | 1 MS/s | 800, 1000 kHz | 500 kHz |
+
+Pluto retains 4 MS/s hardware output. Its factor-four FIR selects compiled
+250/375/500-kHz coefficient sets at 1 MS/s output; 500 kS/s uses the existing first
+stage followed by a factor-two 125/175-kHz filter. Selection adds no filtering
+stage beyond the previous profile implementation. CaribouLite maps the exact
+post-filter ratios to SDK enums, with analog bandwidth applied before rate/cutoff.
+WBFM remains restricted to wider settings; NBFM choices include margin for the
++50-kHz tuning offset and wanted modulation. WBFM offset remains +250 kHz.
+No claim is made that equal cutoffs across radio families have equal responses.
+This extends frontend controls only; demodulation/audio/channel filtering are
+unchanged. Native 4 MS/s replay exercises the full compiled software filter chain;
+1 MS/s replay represents input after the hardware-rate first stage.
+
+The UI retains presets and shows Advanced frontend with dependent selectors.
+Editing any selector chooses Custom. Changing mode/rate preserves compatible
+values and selects an advertised replacement for incompatible ones. All changes
+remain pending until Start or Apply station & frontend; status polling preserves
+pending edits. The applied-state line continues to report actual readback while
+edits are staged. File replay hides hardware controls.

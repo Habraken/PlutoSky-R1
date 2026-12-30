@@ -38,6 +38,18 @@ const source_frontend *source_frontends(size_t *count) {
     };
     *count=sizeof(profiles)/sizeof(profiles[0]);return profiles;
 }
+const source_frontend_options *source_frontend_choices(size_t *count) {
+    static const unsigned bandwidths[]={160000,200000,250000,320000,400000,500000,630000,800000,1000000},broadcast_bw[]={800000,1000000};
+    static const unsigned wide_cutoffs[]={125000,187500,250000,375000,500000},voice_cutoffs[]={93750,125000,187500,250000},broadcast_cutoffs[]={500000};
+#define N(a) (sizeof(a)/sizeof((a)[0]))
+    static const source_frontend_options options[]={
+        {true,false,1000000,1000000,bandwidths,wide_cutoffs,N(bandwidths),N(wide_cutoffs)},
+        {true,false,500000,500000,bandwidths,voice_cutoffs,N(bandwidths),N(voice_cutoffs)},
+        {false,true,1000000,1000000,broadcast_bw,broadcast_cutoffs,N(broadcast_bw),N(broadcast_cutoffs)}
+    };
+#undef N
+    *count=sizeof(options)/sizeof(options[0]);return options;
+}
 bool source_identify(char *model,size_t model_size,char *device_id,size_t id_size) {
     cariboulite_version_en version=cariboulite_unknown;
     char name[64]={0},uuid[128]={0};
@@ -49,6 +61,25 @@ bool source_identify(char *model,size_t model_size,char *device_id,size_t id_siz
 long long source_lo_readback(const radio_source *s){return s?s->lo_readback:0;}
 void source_cancel(radio_source *s){if(s)atomic_store(&s->cancelled,true);}
 
+static cariboulite_radio_f_cut_en frontend_cutoff(const source_frontend *f) {
+    uint64_t cut=f->digital_cutoff_hz,rate=f->rate_hz;
+    if(cut*8==rate)return cariboulite_radio_rx_f_cut_0_25_half_fs;
+    if(cut*16==rate*3)return cariboulite_radio_rx_f_cut_0_375_half_fs;
+    if(cut*4==rate)return cariboulite_radio_rx_f_cut_0_5_half_fs;
+    if(cut*8==rate*3)return cariboulite_radio_rx_f_cut_0_75_half_fs;
+    return cariboulite_radio_rx_f_cut_half_fs;
+}
+static cariboulite_radio_rx_bw_en frontend_bandwidth(unsigned hz) {
+    switch(hz){case 160000:return cariboulite_radio_rx_bw_160KHz;
+        case 200000:return cariboulite_radio_rx_bw_200KHz;
+        case 250000:return cariboulite_radio_rx_bw_250KHz;
+        case 320000:return cariboulite_radio_rx_bw_320KHz;
+        case 400000:return cariboulite_radio_rx_bw_400KHz;
+        case 500000:return cariboulite_radio_rx_bw_500KHz;
+        case 630000:return cariboulite_radio_rx_bw_630KHz;
+        case 800000:return cariboulite_radio_rx_bw_800KHz;
+        default:return cariboulite_radio_rx_bw_1000KHz;}
+}
 int source_frontend_get(radio_source *s,source_frontend_state *out) {
     if(!s||!s->radio)return -1;
     float rate=0,bw=0;cariboulite_radio_sample_rate_en sr;cariboulite_radio_f_cut_en cut;
@@ -56,7 +87,7 @@ int source_frontend_get(radio_source *s,source_frontend_state *out) {
        cariboulite_radio_get_rx_samp_cutoff(s->radio,&sr,&cut)||
        cariboulite_radio_get_rx_sample_rate_flt(s->radio,&rate)||!isfinite(rate)||!isfinite(bw)||
        fabs(rate-s->frontend->rate_hz)>1||fabs(bw-s->frontend->bandwidth_hz)>1||
-       cut!=(s->frontend->rate_hz==500000?cariboulite_radio_rx_f_cut_0_5_half_fs:cariboulite_radio_rx_f_cut_half_fs))return -1;
+       cut!=frontend_cutoff(s->frontend))return -1;
     *out=(source_frontend_state){(unsigned)lround(rate),(unsigned)lround(rate),(unsigned)lround(bw),s->frontend->digital_cutoff_hz};return 0;
 }
 int source_gain_get(radio_source *s,rx_gain_state *out) {
@@ -150,10 +181,9 @@ radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,
     s->frequency_saved=radio_profile_frequency_valid(cariboulite_channel_hif,cariboulite_full,s->frequency);
     double actual=(double)lo_hz;float rate=0;
     why="CaribouLite RX configuration or readback failed";
-    if(cariboulite_radio_set_rx_bandwidth(s->radio,frontend->bandwidth_hz==200000?cariboulite_radio_rx_bw_200KHz:
-                                            frontend->bandwidth_hz==800000?cariboulite_radio_rx_bw_800KHz:cariboulite_radio_rx_bw_1000KHz)||
+    if(cariboulite_radio_set_rx_bandwidth(s->radio,frontend_bandwidth(frontend->bandwidth_hz))||
        cariboulite_radio_set_rx_samp_cutoff(s->radio,frontend->rate_hz==500000?cariboulite_radio_rx_sample_rate_500khz:cariboulite_radio_rx_sample_rate_1000khz,
-                                            frontend->rate_hz==500000?cariboulite_radio_rx_f_cut_0_5_half_fs:cariboulite_radio_rx_f_cut_half_fs)||
+                                            frontend_cutoff(frontend))||
        cariboulite_radio_set_rx_gain_control(s->radio,true,0)||
        cariboulite_radio_set_frequency(s->radio,true,&actual)||
        cariboulite_radio_get_frequency(s->radio,&actual,NULL,NULL)||

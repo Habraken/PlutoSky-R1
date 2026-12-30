@@ -1009,3 +1009,98 @@ stopped preserving those target/station/output/volume settings. All saved profil
 negotiate frontend v1; final checked target is the user's original Pluto. Fresh
 session defaults wide/automatic gain/squelch off. User clicks Start to listen.
 UI session66101: http://127.0.0.1:58372/ (private token in terminal output).
+
+## Pi4f slight distortion observation — parked by Jan (2026-12-30)
+
+User compared the same antenna on92.6MHz WBFM, NPO Radio2 (correcting the earlier
+3FM label), both Wide baseline/AGC. Pi4f gain about66dB vs Pluto73dB; these are
+not equivalent calibrated receiver gains. Lowering manual gain introduced hiss
+around48dB on Pi4f and35dB on Pluto, while the slight distortion stayed similar.
+Artifact described during quiet passages and possibly correlated with bass.
+Powering down PlutoSky, Pi0a and RSP2pro in sequence did not change it. Remaining
+network equipment stayed powered. Moving Pi4f about50cm from network/power gear
+and changing Ethernet and power cables left distortion, with at most a subjective
+slight reduction; antenna connection unchanged. No cause established. Jan says
+it is barely noticeable in normal listening and explicitly parked investigation.
+No clipping diagnostics, audio-filter changes or RF-comparison claims added.
+Pi0a was powered off after this test and later powered on for the advanced frontend deployment.
+
+## Advanced frontend controls (2026-12-30)
+
+Jan approved Advanced frontend selectors while retaining presets. Implemented
+optional additive capabilities.frontend_controls v1 (restart_required, option
+groups by mode/DSP rate, each with PHY rate and exact analog-BW/digital-cutoff
+lists). RPC extended atomically: configure HZ MODE custom RATE BW CUTOFF.
+Strict integer/membership validation happens before stopping RX; no rounding.
+Status frontend.configured is requested settings, separate from verified applied.
+Python HTTP frontend accepts preset IDs or exactly {rate_hz,bandwidth_hz,
+digital_cutoff_hz}; complete readback verified. Existing preset-only pairs work.
+No device/Pi binding or per-board settings added to saved connection profiles.
+
+Pluto retains 4 MS/s hardware. NBFM 1 MS/s digital 250/375/500 kHz uses factor4
+compiled 64-tap Blackman/Q15 variants; 500 kS/s uses the original first stage plus
+factor2 125/175 kHz. No new stage beyond the previous voice profile. Analog choices
+200,250,300,350,400,500,600,700,800,900,1000 kHz. WBFM 1 MS/s / 500-kHz cutoff with
+800/900/1000-kHz analog BW. Caribou NBFM 1 MS/s cuts 125/187.5/250/375/500 kHz;
+500 kS/s cuts 93.75/125/187.5/250 kHz. Analog 160/200/250/320/400/500/630/800/1000 kHz.
+WBFM 1 MS/s / 500-kHz cutoff with 800/1000-kHz analog BW. BW applied before sample
+rate/cutoff, exact enum mapping and readback. Offset remains 50 kHz NBFM / 250 kHz
+WBFM. Demodulator unchanged; the slight distortion investigation stays parked.
+
+UI Advanced details: dependent sample-rate/BW/cutoff selectors; edit selects
+Custom, preserves compatible values and replaces incompatible ones with an
+advertised choice. Pending edits preserved; unchanged select options not rebuilt
+on each poll. Apply station & frontend applies one atomic setting. Presets remain.
+File replay hides hardware fields; unknown advanced versions hide just Advanced.
+51 Python tests pass (HTTP included); JS DOM-model visibility/constraints/pending
+edits/preset↔custom/legacy/file tests pass, no browser rendering claim. Native
+4-MS/s generated 1-kHz FM through every Pluto cutoff and WBFM BW choice passes;
+malformed args rejected without stream reset. Squelch generated-FM regression
+passes. C filter checks all coefficient variants for symmetry/DC/int32 bound,
+60-kHz passband and stopband rejection, complex chunk invariance and bit identity
+of baseline selectors to previous routines. No listening/RF selectivity claim.
+
+Candidate hardware checks passed Pluto/Pi4f/Pi0a for every advertised analog
+choice and cutoff, using representative products rather than every Cartesian
+combination. Actual readback, PCM continuity, manual gain and NBFM squelch
+preservation, new epoch and invalid-combination preservation verified. Audio
+was discarded on 430.275 MHz. All installed devices also passed the actual
+Receiver controller path (500k/1M NBFM + WBFM, invalid-request preservation and
+confirmed Stop cleanup). Largest observed status payload below 3.5 KiB against
+4096-byte protocol limit. Existing SDK/library/driver and original TX app intact.
+
+Pi0a was initially unreachable because of the earlier isolation test; Jan powered
+it on and it was built/tested/deployed successfully. Both Pis installed atomically
+with .pre-advanced rollback retained. Identical binary hashes:
+61026bc141537276436131db73f7d28b749b49c68636b1c2d93ba5999fbf65e4
+Candidates retained at ~/src/plutosky-shared-ui-advanced-20261230/backend.
+Jan applied the prepared persistent Pluto installer via his root password terminal.
+Installed runtime hash verified:
+65d0dee3db7febdc9fcc2736e0132537492c05f04a936952b5e2bceea563edc3
+Non-root backend/shadow protections verified. No reboot/cold-boot claim.
+
+Pluto flash was 232 KiB, below the installer's 256-KiB minimum. Generated installer
+first copied and verified candidate in root-owned RAM, verified current frontend
+release receiver-53af8f31eaf30a38 and prior gain release receiver-a36e6c5111b3ef88,
+then verified/deleted ONLY obsolete receiver-b914bacdcbd0656f (capability-era
+backup). It checked free space and ran normal atomic update/rollback. Current
+advanced release is receiver-afe66d2578287798; previous frontend/gain releases
+retained. Flash now 224 KiB: future updates need another deliberate review/prune
+of obsolete backups; never delete current/last rollback. Accounts/network unchanged.
+Bundle /tmp/plutosky-advanced-update; manifest advanced-update-manifest.json
+records hashes and retained/deleted release IDs. Root terminal may be closed.
+
+Final UI session44369 at http://127.0.0.1:63812/ (private token in terminal output),
+final HTML loaded. All three profiles negotiate advanced v1 with reception stopped;
+final checked target restored to the user's original Pluto. Launcher preserves
+Pluto 92.6 MHz WBFM / system-default audio / 43% volume from
+ui-pre-advanced-frontend-state.json. Fresh session wide/auto gain/squelch off.
+No automatic broadcast reception. User clicks Start to listen.
+
+Reports: advanced-{native,hardware-candidate,installed-controller,ui-negotiation}-
+checks.json; advanced-squelch-regression.json; advanced-{pi0a,pi4f}-build.json;
+advanced-update-manifest.json; native/ARM build manifests in local/pluto-rx-backend.
+Hardware script /private/tmp/check_advanced_hardware.py supports host lists,
+--installed and --smoke; controller script /private/tmp/check_advanced_receiver.py
+supports explicit host lists. Durable tests are under tools/pluto_controller/ and
+check_frontend_filter.c. Implementation/docs/evidence ready for commit.

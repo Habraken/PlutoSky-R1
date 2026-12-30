@@ -23,6 +23,18 @@ const source_frontend *source_frontends(size_t *count) {
     };
     *count=sizeof(profiles)/sizeof(profiles[0]);return profiles;
 }
+const source_frontend_options *source_frontend_choices(size_t *count) {
+    static const unsigned bandwidths[]={200000,250000,300000,350000,400000,500000,600000,700000,800000,900000,1000000},broadcast_bw[]={800000,900000,1000000};
+    static const unsigned wide_cutoffs[]={250000,375000,500000},voice_cutoffs[]={125000,175000},broadcast_cutoffs[]={500000};
+#define N(a) (sizeof(a)/sizeof((a)[0]))
+    static const source_frontend_options options[]={
+        {true,false,4000000,1000000,bandwidths,wide_cutoffs,N(bandwidths),N(wide_cutoffs)},
+        {true,false,4000000,500000,bandwidths,voice_cutoffs,N(bandwidths),N(voice_cutoffs)},
+        {false,true,4000000,1000000,broadcast_bw,broadcast_cutoffs,N(broadcast_bw),N(broadcast_cutoffs)}
+    };
+#undef N
+    *count=sizeof(options)/sizeof(options[0]);return options;
+}
 bool source_identify(char *model,size_t model_size,char *device_id,size_t id_size) {
     snprintf(model,model_size,"PlutoSky / AD9361");
     if(id_size)device_id[0]=0;
@@ -306,8 +318,8 @@ ssize_t source_read(radio_source *s,iq16_t *out,size_t capacity) {
             if(!n)break;used+=(size_t)n;
         }
         if(used%4)return -EINVAL;
-        size_t n=s->decimate?decimator_process(&s->decimator,out,used/4):used/4;
-        if(s->frontend->rate_hz==500000)n=decimator_half_process(&s->half_decimator,out,n);
+        size_t n=s->decimate?decimator_select(&s->decimator,out,used/4,s->frontend->rate_hz==1000000?s->frontend->digital_cutoff_hz:500000):used/4;
+        if(s->frontend->rate_hz==500000)n=decimator_half_select(&s->half_decimator,out,n,s->frontend->digital_cutoff_hz);
         return (ssize_t)n;
     }
 #ifdef WITH_IIO
@@ -322,8 +334,8 @@ ssize_t source_read(radio_source *s,iq16_t *out,size_t capacity) {
         iio_channel_convert(s->i,&vi,i);iio_channel_convert(s->q,&vq,q);
         out[j]=(iq16_t){vi,vq};
     }
-    n=decimator_process(&s->decimator,out,n);
-    if(s->frontend->rate_hz==500000)n=decimator_half_process(&s->half_decimator,out,n);
+    n=decimator_select(&s->decimator,out,n,s->frontend->rate_hz==1000000?s->frontend->digital_cutoff_hz:500000);
+    if(s->frontend->rate_hz==500000)n=decimator_half_select(&s->half_decimator,out,n,s->frontend->digital_cutoff_hz);
     return (ssize_t)n;
 #else
     return -ENOSYS;

@@ -409,3 +409,21 @@ node tools/pluto_controller/check_ui.mjs
 The JavaScript check uses a DOM model, not a rendered browser. The C
 `tools/pluto_rx_backend/check_frontend_filter.c` check needs both the backend and
 CaribouLite SDK source include paths and `-lm`.
+
+Advanced frontend expands the presets into sample-rate, analog-bandwidth and
+nominal digital-cutoff selectors. Editing a selector chooses Custom. Choices
+update with receive mode and sample rate; only backend-advertised combinations
+can be applied. Use **Apply station & frontend** (or Start when stopped) to apply
+the entire selection. The verified line continues to show the running settings
+while edits are pending. Presets remain available, and older preset-only backends
+continue working without the Advanced section.
+
+At present NBFM supports 500 kS/s or 1 MS/s, with finer analog/digital options specific
+to the radio family. WBFM retains 1 MS/s and wider filtering. Pluto's 4 MS/s hardware
+rate stays managed by the backend. Neither arbitrary clock rates nor narrower
+WBFM settings are exposed. These frontend settings leave the FM demodulator and
+audio processing unchanged. The slight Pi4f distortion investigation is parked;
+this feature is not presented as a remedy for it.
+
+`check_advanced_frontend.py NATIVE_BACKEND` exercises every Pluto digital-cutoff
+choice using generated 1-kHz FM input at 4 MS/s and checks malformed combinations.
