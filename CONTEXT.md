@@ -376,3 +376,24 @@ The local UI was opened in DuckDuckGo with the verified SSH destination and
 MacBook Pro Speakers selected, leaving reception stopped for Jan to choose
 a station. Real-station listening and extended live WBFM acceptance remain
 pending; generated replay and control checks are not substitutes for those.
+
+## Upcoming account hardening (requested 2026-12-30)
+
+Jan requested two near-term tasks; these are planned, not implemented:
+
+1. Create a dedicated non-root PlutoSky account with a new user-chosen
+   password. Move the controller's SSH login to that account and establish the
+   minimum permissions needed for RX configuration, IIO capture and cleanup.
+   Verify start, retune, stop and disconnect restoration under that account.
+2. Change the root password from the factory default to a new user-chosen
+   password after the new account's login and receiver access are verified.
+
+Before implementation, determine how this Buildroot firmware persists accounts,
+password hashes, home directories and SSH authorization across reboot. Keep
+serial-console recovery available and test persistence before calling the
+hardening complete. The user will choose and enter the new passwords; do not
+put passwords in this repository, scripts, command arguments or test reports.
+The existing root-authorized controller key must be reviewed as part of the
+migration: changing the root password does not revoke SSH key access. Retire
+that authorization once the replacement account and recovery path are verified.
+No account, password or SSH authorization changes were made for this request.
