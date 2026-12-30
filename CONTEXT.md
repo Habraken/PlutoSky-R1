@@ -339,3 +339,40 @@ Intel Mac end-to-end playback are not yet established. The current Pluto SSH
 destination has been requested because its previous link-local address is
 not a reliable deployment target. macOS hosted CI remains subject to GitHub's
 runner capacity shortage; both Intel and Apple Silicon are required targets.
+
+## Receiver deployment and cold-boot fix (2026-12-30)
+
+Serial-console readback confirmed `pluto` at `169.254.10.187` and the RSA host
+fingerprint `SHA256:OE5Q6yXmNOTCfZn9f5CUK1+LgusQuRqDlAcfU7Kjoh8`, matching
+the network scan. Jan explicitly authorized a dedicated receiver SSH key;
+its public key was added to `/root/.ssh/authorized_keys` and password-free
+authentication was verified. The private key, verified known-host file and
+Mac launcher are local/ignored under `local/pluto-controller/`. No credentials
+are committed. Launch on this Mac with `local/pluto-controller/start-ui.sh`.
+The current temporary remote executable is `/tmp/plutosky-rx-backend-ui`;
+it must be copied again after a Pluto reboot. The IP may also change again.
+
+Both generated three-second NBFM and WBFM replay tests passed on the actual
+ARM CPU, with zero queue drops, gaps or processing-budget misses. WBFM DSP CPU
+time was about 2.84 seconds for three seconds of input and its maximum block
+processing time was 9.95 ms against a 10 ms budget: headroom is limited and
+this is not an endurance result. See `ui-arm-replay-checks.json`.
+
+Cold boot exposed a prior assumption: the AD9361 PHY starts at 30.72 MS/s with
+its FIR disabled, and rejects 1 MS/s directly. The final adapter configures
+8 MS/s at the PHY and selects the existing FPGA /8 decimator for 1 MS/s I/Q
+delivery. It saves/restores both sample rates. Live NBFM start at 430.1 MHz,
+retune to 430.2 MHz and stop passed with a discard sink; saved RX, FPGA and
+FIR status readbacks matched afterward (`ui-live-control-checks.json`).
+
+During diagnosis, an empty RX FIR bank was loaded with a 128-tap filter that
+the RX-only clock chain could not enable. That bank remains loaded but
+disabled and unused until reboot. Automatic approval review rejected a
+proposed replacement with 96 taps; no replacement was applied. The final
+FPGA-decimation solution does not load or enable either RX or TX FIR filters.
+No firmware or TX-filter change was made.
+
+The local UI was opened in DuckDuckGo with the verified SSH destination and
+MacBook Pro Speakers selected, leaving reception stopped for Jan to choose
+a station. Real-station listening and extended live WBFM acceptance remain
+pending; generated replay and control checks are not substitutes for those.

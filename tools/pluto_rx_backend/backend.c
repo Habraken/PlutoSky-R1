@@ -225,7 +225,7 @@ static void start_backend(backend *b) {
 }
 static void status(backend *b,char *out,size_t cap) {
     pthread_mutex_lock(&b->mutex);statistics s=b->stats;size_t depth=b->count;
-    snprintf(out,cap,"{\"schema_version\":1,\"receiver_control_version\":1,\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":1000000,\"lo_hz\":%lld,"
+    snprintf(out,cap,"{\"schema_version\":1,\"receiver_control_version\":1,\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":1000000,\"phy_rate_hz\":8000000,\"hardware_decimation\":8,\"lo_hz\":%lld,"
         "\"signal_hz\":%lld,\"mode\":\"%s\",\"deemphasis_us\":%d,\"settings_applied\":%s,\"queue_capacity\":%zu,\"queue_depth\":%zu,\"queue_max\":%zu,"
         "\"received_pairs\":%"PRIu64",\"enqueued_blocks\":%"PRIu64",\"processed_blocks\":%"PRIu64","
         "\"processed_pairs\":%"PRIu64",\"pcm_samples\":%"PRIu64",\"queue_drops\":%"PRIu64",\"dropped_pairs\":%"PRIu64","

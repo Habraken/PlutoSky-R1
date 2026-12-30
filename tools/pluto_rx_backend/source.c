@@ -19,7 +19,7 @@ struct radio_source {
     struct iio_device *adc;
     struct iio_channel *rx, *lo, *i, *q;
     struct iio_buffer *buffer;
-    long long rate, frequency, bandwidth;
+    long long rate, adc_rate, frequency, bandwidth;
     long long buffer_length, watermark;
     char mode[64], port[64];
     double gain;
@@ -63,6 +63,7 @@ int source_close(radio_source *s) {
     if(s->watermark_saved&&restore_buffer_attr(s,"watermark",s->watermark)<0)error=-EIO;
     if(s->saved) {
         if(iio_channel_attr_write_longlong(s->rx,"sampling_frequency",s->rate)<0)error=-EIO;
+        if(iio_channel_attr_write_longlong(s->i,"sampling_frequency",s->adc_rate)<0)error=-EIO;
         if(iio_channel_attr_write_longlong(s->lo,"frequency",s->frequency)<0)error=-EIO;
         if(iio_channel_attr_write_longlong(s->rx,"rf_bandwidth",s->bandwidth)<0)error=-EIO;
         if(iio_channel_attr_write(s->rx,"gain_control_mode",s->mode)<0)error=-EIO;
@@ -70,6 +71,7 @@ int source_close(radio_source *s) {
         if(iio_channel_attr_write(s->rx,"rf_port_select",s->port)<0)error=-EIO;
         long long value;
         if(iio_channel_attr_read_longlong(s->rx,"sampling_frequency",&value)<0||value!=s->rate)error=-EIO;
+        if(iio_channel_attr_read_longlong(s->i,"sampling_frequency",&value)<0||value!=s->adc_rate)error=-EIO;
         if(iio_channel_attr_read_longlong(s->lo,"frequency",&value)<0||value!=s->frequency)error=-EIO;
         if(iio_channel_attr_read_longlong(s->rx,"rf_bandwidth",&value)<0||value!=s->bandwidth)error=-EIO;
         char mode[64];
@@ -116,19 +118,23 @@ radio_source *source_open(const char *file,long long lo_hz,char *error,size_t ca
     s->q=iio_device_find_channel(s->adc,"voltage1",false);
     if(!s->rx||!s->lo||!s->i||!s->q){why="RX channels missing";goto fail;}
     if(iio_channel_attr_read_longlong(s->rx,"sampling_frequency",&s->rate)<0||
+       iio_channel_attr_read_longlong(s->i,"sampling_frequency",&s->adc_rate)<0||
        iio_channel_attr_read_longlong(s->lo,"frequency",&s->frequency)<0||
        iio_channel_attr_read_longlong(s->rx,"rf_bandwidth",&s->bandwidth)<0||
        iio_channel_attr_read(s->rx,"gain_control_mode",s->mode,sizeof(s->mode))<0||
        iio_channel_attr_read(s->rx,"rf_port_select",s->port,sizeof(s->port))<0||
        iio_channel_attr_read_double(s->rx,"hardwaregain",&s->gain)<0){why="cannot save RX configuration";goto fail;}
     s->saved=true;
-    if(iio_channel_attr_write_longlong(s->rx,"sampling_frequency",1000000)<0||
+    /* A cold-boot PHY cannot run at 1 MS/s with its FIR bypassed. Use the
+     * existing FPGA /8 decimator instead, without changing either FIR bank. */
+    if(iio_channel_attr_write_longlong(s->rx,"sampling_frequency",8000000)<0||
+       iio_channel_attr_write_longlong(s->i,"sampling_frequency",1000000)<0||
        iio_channel_attr_write_longlong(s->lo,"frequency",lo_hz)<0||
        iio_channel_attr_write_longlong(s->rx,"rf_bandwidth",1000000)<0||
        iio_channel_attr_write(s->rx,"gain_control_mode","fast_attack")<0||
        iio_channel_attr_write(s->rx,"rf_port_select","A_BALANCED")<0){why="RX configuration rejected";goto fail;}
     long long v;
-    if(iio_channel_attr_read_longlong(s->rx,"sampling_frequency",&v)<0||v!=1000000||
+    if(iio_channel_attr_read_longlong(s->rx,"sampling_frequency",&v)<0||v!=8000000||
        iio_channel_attr_read_longlong(s->i,"sampling_frequency",&v)<0||v!=1000000||
        iio_channel_attr_read_longlong(s->lo,"frequency",&v)<0||v!=lo_hz||
        iio_channel_attr_read_longlong(s->rx,"rf_bandwidth",&v)<0||v!=1000000){why="RX readback mismatch";goto fail;}

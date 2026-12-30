@@ -23,8 +23,8 @@
   "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin27.3.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin\n",
   "cariboulite_commit": "e6d2cd82359c3cf846c247f634e90cd550108a7e",
   "source_sha256": {
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "ff777a540663e55f6ba2b7b1514134cb461ac3143e65e4370ea49eb83f470d88",
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c": "82bd60b83931dc7f81c505d96bad7492f6f9cae795e942247756f3f8c0435652",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "38224cf3036c324a1fab53b75e7544002bfd7ead88a973395af36d6d8a0af3f0",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c": "74634d872b34b44aa16ba50b761868217a5eb903637cbf1a674d4bb336b1706d",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.h": "88786e3e483c985fc1da7e73b3f3f0f2e2ad0d4b5a8006fa62ae48a12b9e65d3",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.c": "3368ed9c7be8f5afec24ad50ade457861ad5bb3325085d0c455962e13e226147",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.h": "f8680a9e63c7ab30b69298588e21d46d69506456fa89ea2bc0d9990fbb24ee11",
@@ -89,5 +89,5 @@
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/wbfm_demod.c": "8c9a307f0c67fd5c5b6ead184fce836320f0bc2ba6d0c61948b9f0c5785f2603"
   },
   "libraries_sha256": {},
-  "binary_sha256": "595b1f951f5b7b5175f3c6a484b7fd6b072b119d75382edca97fb4c08abc002f"
+  "binary_sha256": "57b2dd28fe74e88a4f5156ada43dc74adcd6e130911e425e8dfd0b02edb36528"
 }

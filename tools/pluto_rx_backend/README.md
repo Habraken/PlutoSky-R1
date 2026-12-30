@@ -97,13 +97,18 @@ starting again; no source or DSP configuration changes while workers run.
 Restoration or initialization failures leave a fault, not a running indicator.
 Reconnect after a fault. Each start increments the framed audio epoch.
 
-Both modes retain 1 MS/s, 1 MHz RF bandwidth and fast-attack AGC. NBFM uses
+Both modes deliver 1 MS/s through the FPGA /8 decimator from an 8 MS/s PHY,
+with 1 MHz RF bandwidth and fast-attack AGC. The PHY's cold-boot minimum
+without an enabled AD9361 FIR exceeds 1 MS/s; using the existing FPGA decimator
+avoids that dependency. The adapter saves/restores both PHY and FPGA sample
+rates and does not load or enable RX/TX FIR filters. NBFM uses
 the original +50 kHz translation, while WBFM uses +250 kHz and 50 µs
 de-emphasis. The same CaribouLite DSP provides mono WBFM; stereo/RDS are not
 implemented. The IIO adapter verifies the applied LO, PHY/ADC sample rate,
 bandwidth, gain mode and RX port before starting capture.
 
-Status adds `receiver_control_version: 1`, `mode`, `deemphasis_us` and
+Status adds `receiver_control_version: 1`, `mode`, `deemphasis_us`,
+`phy_rate_hz`, `hardware_decimation` and
 `settings_applied`. Frequency fields describe the selected profile;
 `settings_applied` is true only while a hardware source is active, after
 successful IIO readback. It is false for idle/file replay, where no live radio

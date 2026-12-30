@@ -143,6 +143,10 @@ local/pluto-controller/venv/Scripts/python.exe tools/pluto_controller/ui.py --ho
 The command opens your browser and also prints the private URL. Use that link
 if the browser does not open; `--no-browser` suppresses automatic opening.
 The destination and backend path can be edited before starting reception.
+For a dedicated key or a separately verified host-key file, repeat
+`--ssh-option`, for example `--ssh-option IdentityFile=PATH` and
+`--ssh-option UserKnownHostsFile=PATH`. These settings are passed as separate
+OpenSSH arguments and are not shell commands.
 
 1. Select the local audio output, enter a frequency in MHz and choose NBFM or
    WBFM mono. Frequencies from 70 to 5999.75 MHz are accepted by the controller;
@@ -160,8 +164,10 @@ The destination and backend path can be edited before starting reception.
    The UI reports an error if graceful cleanup cannot be confirmed.
 
 WBFM is **mono with 50 µs de-emphasis**; stereo, RDS, squelch, station scanning,
-presets and manual RF gain controls are not included. RX uses 1 MS/s and
-1 MHz analog bandwidth with fast-attack AGC. The LO is 50 kHz above the requested
+presets and manual RF gain controls are not included. RX delivers 1 MS/s to
+the DSP using an 8 MS/s PHY and the existing FPGA /8 decimator, with
+1 MHz analog bandwidth and fast-attack AGC. This works from the tested cold-boot
+configuration without loading or enabling AD9361 FIR filters. The LO is 50 kHz above the requested
 NBFM station or 250 kHz above the requested WBFM station; the DSP translates the
 station to baseband before demodulation. No transmit controls are provided.
 

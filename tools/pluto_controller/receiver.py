@@ -36,13 +36,14 @@ def output_devices():
 
 class Receiver:
     def __init__(self, *, host='', backend='/tmp/plutosky-rx-backend-ui',
-                 local_backend=None, input_file=None, discard=False):
+                 local_backend=None, input_file=None, discard=False, ssh_options=()):
         self.defaults = {'host': host, 'backend': backend,
                          'frequency_mhz': '430.100', 'mode': 'nbfm',
                          'device': '', 'volume': 0.4}
         self.local_backend = local_backend
         self.input_file = input_file
         self.discard = discard
+        self.ssh_options = tuple(ssh_options)
         self.session = self.sink = None
         self.jitter = JitterBuffer()
         self._operation = threading.Lock()
@@ -99,8 +100,10 @@ class Receiver:
             if not backend.startswith('/') or any(c in backend for c in '\r\n\0'):
                 raise ValueError('Enter an absolute backend path on Pluto')
             command = ['ssh', '-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10',
-                       '-o', 'ServerAliveInterval=5', '-o', 'ServerAliveCountMax=2',
-                       host, '--', shlex.join([backend, '--stdio'])]
+                       '-o', 'ServerAliveInterval=5', '-o', 'ServerAliveCountMax=2']
+            for option in self.ssh_options:
+                command += ['-o', option]
+            command += [host, '--', shlex.join([backend, '--stdio'])]
         self.session = Session(command, self.jitter)
         reply = self._command('status')
         if reply.get('receiver_control_version') != 1:
