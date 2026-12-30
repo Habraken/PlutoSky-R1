@@ -456,3 +456,11 @@ The updated binary was deployed to the same temporary path. Configuration-only
 probes at 92.6 MHz WBFM and 430.125 MHz NBFM passed and restored settings.
 No WBFM broadcast audio was captured during agent verification; user listening
 acceptance remains pending.
+
+Jan subsequently confirmed successful WBFM broadcast reception and audible
+playback of 3FM at 92.6 MHz after the LO rounding fix. This closes the minimal
+UI's first real-station WBFM listening acceptance, alongside the confirmed
+PI2NOS NBFM repeater reception at 430.125 MHz. The result is recorded in
+`local/pluto-controller/ui-wbfm-acceptance.json`. It is user-reported acceptance,
+not an additional instrumented performance or endurance measurement; the
+receiver remains WBFM mono with 50 microsecond de-emphasis.

@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-30",
+  "source": "user report",
+  "station": "3FM",
+  "frequency_hz": 92600000,
+  "mode": "wbfm",
+  "decoder": "mono, 50 microsecond de-emphasis",
+  "result": "Broadcast reception and audible playback confirmed in the minimal receiver controller after the LO readback rounding fix",
+  "scope": "User-reported listening acceptance; no additional measured performance counters or endurance results."
+}
