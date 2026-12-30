@@ -148,7 +148,8 @@ For a dedicated key or a separately verified host-key file, repeat
 `--ssh-option UserKnownHostsFile=PATH`. These settings are passed as separate
 OpenSSH arguments and are not shell commands.
 
-1. Select the local audio output, enter a frequency in MHz and choose NBFM or
+1. Select the local audio output, click the frequency field and type a value
+   in MHz (for example `145.500000`), then choose NBFM or
    WBFM mono. Frequencies from 70 to 5999.75 MHz are accepted by the controller;
    the radio must also accept the requested frequency.
 2. Click **Start reception**. The station readout shows the active settings

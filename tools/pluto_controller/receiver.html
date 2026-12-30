@@ -20,7 +20,7 @@ input[type=range]{padding:12px 0;accent-color:#7ee1c2}.notice{color:#ffdc91}a{co
 <details><summary>Advanced connection settings</summary><label style="margin-top:16px">Backend path on Pluto<input id="backend" value="/tmp/plutosky-rx-backend-ui" spellcheck="false"></label></details>
 <p class="muted">Use the SSH destination already configured in your terminal. Reception requires the updated backend on Pluto.</p></section>
 <section><h2>Station</h2><div class="row">
-<label style="flex:2">Frequency · MHz<input id="frequency" type="number" min="70" max="5999.75" step="0.000001" value="430.100" inputmode="decimal"></label>
+<label style="flex:2">Frequency · MHz<input id="frequency" type="text" value="430.100" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="frequencyHelp"><span id="frequencyHelp" class="muted">Type a frequency in MHz, then press Enter or Apply station.</span></label>
 <label>Receive mode<select id="mode"><option value="nbfm">NBFM</option><option value="wbfm">WBFM · mono</option></select></label>
 </div><p class="muted" id="modeNote">Narrowband FM voice reception.</p>
 <div class="actions"><button class="primary" id="start">Start reception</button><button id="tune" disabled>Apply station</button><button id="stop" disabled>Stop</button></div>
@@ -54,7 +54,8 @@ $('diagnostics').textContent=JSON.stringify({backend:b,playback:p,device_underfl
 async function act(action){if(requestBusy)return;actionError='';requestBusy=true;buttons(true);try{const data={action,host:$('host').value,backend:$('backend').value,frequency_mhz:$('frequency').value,mode:$('mode').value,device:$('device').value,volume:muted?0:Number($('volume').value)/100};render(await api('/api/action',data));}catch(e){actionError=e.message;$('error').textContent=e.message;}finally{requestBusy=false;buttons(false);}}
 for(const action of ['start','stop','tune'])$(action).onclick=()=>act(action);
 $('mode').onchange=modeNote;
-$('frequency').onkeydown=e=>{if(e.key==='Enter')act(connected?'tune':'start');};
+$('frequency').onfocus=e=>e.target.select();
+$('frequency').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();act(connected?'tune':'start');}};
 $('volume').oninput=()=>{$('volumeValue').textContent=$('volume').value+'%';muted=false;$('mute').textContent='Mute';$('mute').setAttribute('aria-pressed','false');clearTimeout(volumeTimer);volumeTimer=setTimeout(()=>act('volume'),180);};
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Unmute':'Mute';$('mute').setAttribute('aria-pressed',String(muted));act('volume');};
 async function poll(){try{render(await api('/api/state'));}catch(e){$('state').textContent='UI disconnected';$('error').textContent=e.message;buttons(true);}setTimeout(poll,1000);}poll();
