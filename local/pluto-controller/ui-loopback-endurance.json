@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-30",
+  "station": "3FM",
+  "frequency_hz": 92600000,
+  "mode": "wbfm",
+  "user_report": {
+    "approximately_minutes": 10,
+    "routing": "Loopback to Apple TV and AirPods Max",
+    "sound_quality": "good",
+    "playback_underruns": 10,
+    "buffered_ms": 138
+  },
+  "later_counter_observation": {
+    "session_elapsed_seconds": 1010.268327,
+    "observation_seconds": 78.769006,
+    "queue_drops": 0,
+    "observed_gaps": 0,
+    "audio_transport_drops": 0,
+    "jitter_underruns_total": 10,
+    "jitter_overflows_total": 23,
+    "new_jitter_underruns": 0,
+    "new_jitter_overflows": 0,
+    "new_dropped_samples": 0,
+    "buffered_ms": 153.541667,
+    "target_ms": 150,
+    "device_underflows": 0
+  },
+  "scope": "Counters cover the controller and its output to Loopback, not downstream wireless links. Timing or cause of earlier desktop-buffer events was not established. No audio was captured."
+}

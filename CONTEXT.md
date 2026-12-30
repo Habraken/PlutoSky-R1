@@ -464,3 +464,15 @@ PI2NOS NBFM repeater reception at 430.125 MHz. The result is recorded in
 `local/pluto-controller/ui-wbfm-acceptance.json`. It is user-reported acceptance,
 not an additional instrumented performance or endurance measurement; the
 receiver remains WBFM mono with 50 microsecond de-emphasis.
+
+Jan reported good WBFM sound quality around ten minutes into a session while
+routing through Loopback to Apple TV and AirPods Max, with ten playback
+underruns and a 138 ms audio buffer. Later status snapshots at approximately
+15.5 and 16.8 minutes showed no radio queue drops, application gaps or audio
+transport drops. Desktop counters totaled ten jitter underruns and 23 jitter
+overflows, but neither count nor discarded samples increased across the
+78.8-second observation interval. Buffer occupancy moved from 145.8 to
+153.5 ms around a 150 ms target; PortAudio device underruns remained zero.
+Earlier desktop-buffer events may include routing transitions, but their
+cause/timing was not established. Downstream wireless links are not covered
+by these counters. See `local/pluto-controller/ui-loopback-endurance.json`.
