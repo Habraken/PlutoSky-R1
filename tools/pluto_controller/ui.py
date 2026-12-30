@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Local browser UI. Audio stays on the desktop Python/PortAudio process."""
+import argparse
+import hmac
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+import secrets
+import signal
+import threading
+import webbrowser
+
+from receiver import BusyError, Receiver
+
+
+def make_server(receiver, port=0):
+    token = secrets.token_urlsafe(32)
+    page = Path(__file__).with_name('receiver.html').read_bytes()
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_):
+            pass
+
+        def respond(self, code, body, content_type='application/json'):
+            if content_type == 'application/json':
+                body = json.dumps(body, allow_nan=False).encode()
+            self.send_response(code)
+            self.send_header('Content-Type', content_type)
+            self.send_header('Content-Length', str(len(body)))
+            self.send_header('Cache-Control', 'no-store')
+            self.send_header('X-Content-Type-Options', 'nosniff')
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def allowed(self, api=False):
+            expected = f'127.0.0.1:{self.server.server_port}'
+            if self.headers.get('Host') != expected:
+                self.respond(403, {'error': 'Local access only'})
+                return False
+            origin = self.headers.get('Origin')
+            if origin is not None and origin != 'http://' + expected:
+                self.respond(403, {'error': 'Invalid origin'})
+                return False
+            if api and not hmac.compare_digest(self.headers.get('X-Receiver-Token', ''), token):
+                self.respond(403, {'error': 'Open the private UI link printed in the terminal'})
+                return False
+            return True
+
+        def do_GET(self):
+            if not self.allowed(api=self.path.startswith('/api/')):
+                return
+            if self.path == '/':
+                self.respond(200, page, 'text/html; charset=utf-8')
+            elif self.path == '/api/state':
+                self.respond(200, receiver.snapshot())
+            else:
+                self.respond(404, {'error': 'Not found'})
+
+        def do_POST(self):
+            if not self.allowed(api=True):
+                return
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+                if not 0 < size <= 4096:
+                    raise ValueError('Invalid request size')
+                self.connection.settimeout(5)
+                data = json.loads(self.rfile.read(size))
+                if not isinstance(data, dict):
+                    raise ValueError('Expected a JSON object')
+                if self.path != '/api/action':
+                    self.respond(404, {'error': 'Not found'})
+                    return
+                result = receiver.execute(data['action'], data)
+                self.respond(200, result)
+            except BusyError as exc:
+                self.respond(409, {'error': str(exc)})
+            except (ValueError, KeyError, TypeError) as exc:
+                self.respond(400, {'error': str(exc)})
+            except Exception as exc:
+                self.respond(500, {'error': str(exc)})
+
+    server = ThreadingHTTPServer(('127.0.0.1', port), Handler)
+    server.daemon_threads = True
+    return server, f'http://127.0.0.1:{server.server_port}/#{token}'
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--host', default='')
+    parser.add_argument('--backend', default='/tmp/plutosky-rx-backend-ui')
+    parser.add_argument('--port', type=int, default=0)
+    parser.add_argument('--no-browser', action='store_true')
+    parser.add_argument('--local-backend', type=Path, help='Native backend for development')
+    parser.add_argument('--input', type=Path, help='Development IQ recording')
+    parser.add_argument('--discard', action='store_true', help='Development only: discard audio')
+    args = parser.parse_args()
+    if args.input and not args.local_backend:
+        parser.error('--input requires --local-backend')
+    receiver = Receiver(host=args.host, backend=args.backend,
+                        local_backend=args.local_backend.resolve() if args.local_backend else None,
+                        input_file=args.input.resolve() if args.input else None, discard=args.discard)
+    server, url = make_server(receiver, args.port)
+    def shutdown(*_):
+        threading.Thread(target=server.shutdown, daemon=True).start()
+    signal.signal(signal.SIGTERM, shutdown)
+    if hasattr(signal, 'SIGHUP'):
+        signal.signal(signal.SIGHUP, shutdown)
+    print('PlutoSky receiver: ' + url, flush=True)
+    print('Use Stop before closing the page. Ctrl+C here exits and restores RX settings.', flush=True)
+    if not args.no_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        receiver.close()
+
+
+if __name__ == '__main__':
+    main()

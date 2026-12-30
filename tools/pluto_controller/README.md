@@ -13,9 +13,9 @@ Apple-Silicon-only feature or require Rosetta to run on Apple Silicon.
 This first CLI implementation uses Python 3, NumPy, OpenSSH and the
 [`sounddevice`/PortAudio audio adapter](https://python-sounddevice.readthedocs.io/en/latest/).
 Sounddevice supports all three platforms. The transport/framing, jitter buffer,
-audio adapter and command-line UI are separate components. A graphical UI and
-standalone installers can be added around these interfaces later; they are not
-provided in this milestone.
+audio adapter and user interfaces are separate components. The minimal local
+browser UI adds station tuning and NBFM/WBFM selection. Standalone installers
+remain future work.
 
 ## Architecture
 
@@ -105,6 +105,82 @@ Build and copy the matching backend to the Pluto as described in
 The controller's remote executable/file paths are POSIX paths even when the
 desktop is Windows. No changes to the Pluto's startup configuration are made.
 Other IIO clients must remain stopped.
+
+## Minimal receiver UI
+
+Run the controller on the computer whose speakers you want to use. The browser
+is the control panel; audio plays through the Python/PortAudio process on that
+same computer. No Tk, browser audio permission or additional UI package is
+required. The local web server binds only to `127.0.0.1`, on a randomly selected
+port, and uses a private per-launch access link. Do not expose it on the LAN.
+
+First build the updated Pluto binary on the development Mac and copy it to a
+new path alongside the previous backend:
+
+```sh
+python3 tools/pluto_rx_backend/build.py --arm --output local/pluto-rx-backend/backend-ui-arm
+scp -O local/pluto-rx-backend/backend-ui-arm root@PLUTO_IP:/tmp/plutosky-rx-backend-ui
+ssh root@PLUTO_IP chmod 755 /tmp/plutosky-rx-backend-ui
+```
+
+The build requires the existing local CaribouLite checkout and verified ARM
+toolchain; see the backend notes. `/tmp` deployment is temporary and is lost on
+Pluto reboot. Establish and accept the SSH host key in your terminal first;
+the UI uses `BatchMode=yes`, so SSH key authentication must already work.
+
+Launch on macOS/Linux using the environment installed above:
+
+```sh
+local/pluto-controller/venv/bin/python tools/pluto_controller/ui.py --host root@PLUTO_IP
+```
+
+On Windows PowerShell:
+
+```powershell
+local/pluto-controller/venv/Scripts/python.exe tools/pluto_controller/ui.py --host root@PLUTO_IP
+```
+
+The command opens your browser and also prints the private URL. Use that link
+if the browser does not open; `--no-browser` suppresses automatic opening.
+The destination and backend path can be edited before starting reception.
+
+1. Select the local audio output, enter a frequency in MHz and choose NBFM or
+   WBFM mono. Frequencies from 70 to 5999.75 MHz are accepted by the controller;
+   the radio must also accept the requested frequency.
+2. Click **Start reception**. The station readout shows the active settings
+   only after radio configuration/readback and DSP startup succeed.
+3. Edit the frequency or mode and click **Apply station** (or press Enter in
+   the frequency field). Retuning briefly stops reception, restores the previous
+   hardware baseline, configures the new station and restarts with a new audio
+   epoch. Playback discards buffered audio from the old epoch.
+4. Volume and mute change desktop playback without retuning. Output device
+   selection is available while stopped.
+5. Click **Stop** before closing the page. Closing a tab leaves reception
+   running; Ctrl+C in the controller terminal exits and attempts RX restoration.
+   The UI reports an error if graceful cleanup cannot be confirmed.
+
+WBFM is **mono with 50 µs de-emphasis**; stereo, RDS, squelch, station scanning,
+presets and manual RF gain controls are not included. RX uses 1 MS/s and
+1 MHz analog bandwidth with fast-attack AGC. The LO is 50 kHz above the requested
+NBFM station or 250 kHz above the requested WBFM station; the DSP translates the
+station to baseband before demodulation. No transmit controls are provided.
+
+Health indicators show audio buffer occupancy, audio transport drops and
+playback underruns. Diagnostics include the underlying receiver counters;
+buffer occupancy is not an end-to-end latency measurement. Generated test
+signals validate both decoders and the UI controls, not reception of real
+stations, RF selectivity or live WBFM performance on Pluto. Those acceptance
+checks remain separate, as do Intel Mac and other desktop audio-device checks.
+
+For development without RF/audio hardware:
+
+```sh
+python3 tools/pluto_controller/check_receiver.py local/pluto-rx-backend/backend-ui-macos
+```
+
+Build the native file-input backend first using `build.py --output` without
+`--arm`. This integration check generates NBFM and WBFM test tones, exercises
+the actual backend and local HTTP API, and uses a discard sink.
 
 Useful options:
 

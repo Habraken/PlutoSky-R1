@@ -48,6 +48,11 @@ with tempfile.TemporaryDirectory(prefix='pluto-rx-',dir='/tmp') as tmp:
         duplicate=subprocess.run([binary,'--socket',str(sock)],capture_output=True,timeout=5)
         assert duplicate.returncode and sock.exists()
         assert command(sock,'start')['state']=='running'
+        for invalid in ('configure 1 wbfm', 'configure 999999999999999999999999 nbfm',
+                        'configure 98100000 am', 'configure 98100000 wbfm trailing'):
+            assert command(sock,invalid)['error']=='unknown command'
+            current=command(sock,'status')
+            assert current['state']=='running' and current['signal_hz']==430100000,current
         time.sleep(.15);before=command(sock,'status')['received_pairs']
         assert command(sock,'start')['received_pairs']>=before
         s=completed(sock)

@@ -6,9 +6,10 @@ and the unchanged CaribouLite NBFM DSP. It remains alive while RX is stopped,
 accepting local `start`, `stop`, `status`, and `quit` commands. It is an initial
 backend implementation, not full CaribouLite feature parity.
 
-Current profile is deliberately fixed: **RX1, 1 MS/s, 430.150 MHz LO, 430.100 MHz
-NBFM signal, 48 kHz mono S16 audio**. There is no transmitter code, local playback,
-TCP listener, automatic boot service, or live retuning interface.
+The default profile remains **RX1, 1 MS/s, 430.150 MHz LO, 430.100 MHz
+NBFM signal, 48 kHz mono S16 audio**. The `configure` command adds tunable
+NBFM and mono WBFM reception. There is no transmitter code, local playback,
+TCP listener or automatic boot service.
 The subsequent [portable controller](../pluto_controller/README.md) adds SSH-framed
 control/audio through optional `--stdio` mode, with playback on the desktop.
 
@@ -87,6 +88,27 @@ as a client; client mode does not initialize IIO or touch the radio.
 | `stop` | Cancel RX, join workers and restore settings; safe to repeat |
 | `status` | Snapshot counters and lifecycle state |
 | `quit` | Stop RX, clean up the socket, and exit |
+| `configure HZ nbfm\|wbfm` | Validate a station; stop/configure/restart if already running |
+
+`configure` accepts integer station frequencies from 70,000,000 to
+5,999,750,000 Hz. Invalid commands do not change a running receiver. Successful
+retuning joins the old workers and restores the original RX settings before
+starting again; no source or DSP configuration changes while workers run.
+Restoration or initialization failures leave a fault, not a running indicator.
+Reconnect after a fault. Each start increments the framed audio epoch.
+
+Both modes retain 1 MS/s, 1 MHz RF bandwidth and fast-attack AGC. NBFM uses
+the original +50 kHz translation, while WBFM uses +250 kHz and 50 µs
+de-emphasis. The same CaribouLite DSP provides mono WBFM; stereo/RDS are not
+implemented. The IIO adapter verifies the applied LO, PHY/ADC sample rate,
+bandwidth, gain mode and RX port before starting capture.
+
+Status adds `receiver_control_version: 1`, `mode`, `deemphasis_us` and
+`settings_applied`. Frequency fields describe the selected profile;
+`settings_applied` is true only while a hardware source is active, after
+successful IIO readback. It is false for idle/file replay, where no live radio
+readback is claimed. The [minimal desktop UI](../pluto_controller/README.md#minimal-receiver-ui)
+requires this capability and refuses older fixed-profile binaries.
 
 States are `idle`, `running`, `completed` (finite input drained), and `fault`.
 After completion/fault the process remains available for status or a new start.
@@ -96,7 +118,7 @@ output. Output must be a regular non-symlink file and must not alias IQ input.
 Status includes queue current/maximum depth, received/processed pairs, PCM
 samples, application drops, observed gaps/resets, muted samples, errors, cancelled
 blocks, read duration, processing wall time and maximum, budget misses, reader
-and DSP thread CPU times, and elapsed time. The fixed frequency/rate fields
+and DSP thread CPU times, and elapsed time. The selected frequency/rate fields
 describe the RX/DSP profile; while idle, saved hardware settings have been restored
 and may differ. The client prints JSON even on a reported backend fault, so
 automation must inspect `state` and `error`, not just the client exit code.

@@ -84,7 +84,7 @@ int source_close(radio_source *s) {
     if(s->fd>=0)close(s->fd);
     free(s);return error;
 }
-radio_source *source_open(const char *file,char *error,size_t capacity) {
+radio_source *source_open(const char *file,long long lo_hz,char *error,size_t capacity) {
     radio_source *s=calloc(1,sizeof(*s));if(!s)return NULL;s->fd=-1;
     const char *why="source initialization failed";
     if(file) {
@@ -123,14 +123,20 @@ radio_source *source_open(const char *file,char *error,size_t capacity) {
        iio_channel_attr_read_double(s->rx,"hardwaregain",&s->gain)<0){why="cannot save RX configuration";goto fail;}
     s->saved=true;
     if(iio_channel_attr_write_longlong(s->rx,"sampling_frequency",1000000)<0||
-       iio_channel_attr_write_longlong(s->lo,"frequency",430150000)<0||
+       iio_channel_attr_write_longlong(s->lo,"frequency",lo_hz)<0||
        iio_channel_attr_write_longlong(s->rx,"rf_bandwidth",1000000)<0||
        iio_channel_attr_write(s->rx,"gain_control_mode","fast_attack")<0||
        iio_channel_attr_write(s->rx,"rf_port_select","A_BALANCED")<0){why="RX configuration rejected";goto fail;}
     long long v;
     if(iio_channel_attr_read_longlong(s->rx,"sampling_frequency",&v)<0||v!=1000000||
        iio_channel_attr_read_longlong(s->i,"sampling_frequency",&v)<0||v!=1000000||
-       iio_channel_attr_read_longlong(s->lo,"frequency",&v)<0||v!=430150000){why="RX readback mismatch";goto fail;}
+       iio_channel_attr_read_longlong(s->lo,"frequency",&v)<0||v!=lo_hz||
+       iio_channel_attr_read_longlong(s->rx,"rf_bandwidth",&v)<0||v!=1000000){why="RX readback mismatch";goto fail;}
+    char applied[64];
+    if(iio_channel_attr_read(s->rx,"gain_control_mode",applied,sizeof(applied))<0||strcmp(applied,"fast_attack")||
+       iio_channel_attr_read(s->rx,"rf_port_select",applied,sizeof(applied))<0||strcmp(applied,"A_BALANCED")) {
+        why="RX gain or port readback mismatch";goto fail;
+    }
     s->channels=iio_device_get_channels_count(s->adc);
     s->enabled=calloc(s->channels,sizeof(bool));if(!s->enabled)goto fail;
     for(unsigned j=0;j<s->channels;j++) {
@@ -152,6 +158,7 @@ radio_source *source_open(const char *file,char *error,size_t capacity) {
     if(a->length!=16||b->length!=16){why="only 16-bit IIO storage is supported";goto fail;}
     return s;
 #else
+    (void)lo_hz;
     why="this build supports file input only";
 #endif
 fail:

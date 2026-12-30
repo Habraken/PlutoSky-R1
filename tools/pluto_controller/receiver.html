@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlutoSky receiver</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui,sans-serif;background:#10171d;color:#edf3f6}
+*{box-sizing:border-box}body{max-width:920px;margin:auto;padding:36px 22px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:32px}
+h1{font-size:26px;margin:0}h2{font-size:15px;color:#aabdc8;font-weight:500;margin:0 0 20px}.tag{color:#69d5bb;border:1px solid #33564f;border-radius:20px;padding:7px 14px}
+section{background:#19242c;border:1px solid #30414c;border-radius:14px;padding:24px;margin:18px 0}.row{display:flex;gap:18px;align-items:end;flex-wrap:wrap}
+label{display:flex;flex-direction:column;gap:8px;flex:1;min-width:160px;color:#b9c9d2;font-size:14px}input,select,button{font:inherit;border:1px solid #46606f;border-radius:7px;padding:12px;background:#111c24;color:#edf3f6;width:100%}
+#frequency{font-size:36px;letter-spacing:1px;font-variant-numeric:tabular-nums}button{width:auto;cursor:pointer;background:#243b49}button.primary{background:#7ee1c2;color:#10271e;border:0;font-weight:650}button:disabled,input:disabled,select:disabled{opacity:.45;cursor:default}
+.actions{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}.muted{color:#9aafb9;font-size:13px;line-height:1.6}#error{background:#512d31;color:#ffdce0;padding:14px;border-radius:8px;white-space:pre-wrap}#error:empty{display:none}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px}.metric b{display:block;font-size:22px;margin-top:8px;font-variant-numeric:tabular-nums}.metric{font-size:13px;color:#b9c9d2}details{margin-top:20px}summary{cursor:pointer}pre{overflow:auto;font-size:12px}
+input[type=range]{padding:12px 0;accent-color:#7ee1c2}.notice{color:#ffdc91}a{color:#7ee1c2}
+</style>
+<header><div><h1>PlutoSky</h1><div class="muted">Remote FM receiver</div></div><span class="tag" id="state" role="status">Connecting to UI…</span></header>
+<div id="error" role="alert"></div>
+<section><h2>Connection</h2><label>Pluto SSH destination<input id="host" placeholder="root@192.168.2.1" autocomplete="off" spellcheck="false"></label>
+<details><summary>Advanced connection settings</summary><label style="margin-top:16px">Backend path on Pluto<input id="backend" value="/tmp/plutosky-rx-backend-ui" spellcheck="false"></label></details>
+<p class="muted">Use the SSH destination already configured in your terminal. Reception requires the updated backend on Pluto.</p></section>
+<section><h2>Station</h2><div class="row">
+<label style="flex:2">Frequency · MHz<input id="frequency" type="number" min="70" max="5999.75" step="0.000001" value="430.100" inputmode="decimal"></label>
+<label>Receive mode<select id="mode"><option value="nbfm">NBFM</option><option value="wbfm">WBFM · mono</option></select></label>
+</div><p class="muted" id="modeNote">Narrowband FM voice reception.</p>
+<div class="actions"><button class="primary" id="start">Start reception</button><button id="tune" disabled>Apply station</button><button id="stop" disabled>Stop</button></div>
+<p class="muted" id="applied">No active station</p></section>
+<section><h2>Audio</h2><div class="row"><label>Output device<select id="device"><option value="">System default</option></select></label>
+<label>Volume <span id="volumeValue">40%</span><input id="volume" type="range" min="0" max="100" value="40"></label><button id="mute" aria-pressed="false">Mute</button></div>
+<p class="muted">Audio plays on the computer running the controller. Choose the output before starting.</p></section>
+<section><h2>Receiver health</h2><div class="metrics">
+<div class="metric">Audio buffer<b id="buffer">—</b></div><div class="metric">Transport drops<b id="drops">—</b></div><div class="metric">Playback underruns<b id="underruns">—</b></div><div class="metric">Session duration<b id="elapsed">—</b></div>
+<details><summary>Diagnostics</summary><pre id="diagnostics"></pre></details></section>
+<p class="muted">Use Stop before closing this page. Closing a browser tab does not stop reception. To exit the controller, press Ctrl+C in its terminal.</p>
+<script>
+const $=id=>document.getElementById(id);
+const token=location.hash.slice(1)||sessionStorage.getItem('receiverToken')||'';sessionStorage.setItem('receiverToken',token);history.replaceState(null,'','/');
+let initialized=false,requestBusy=false,connected=false,muted=false,volumeTimer,actionError='';
+async function api(path,body){const r=await fetch(path,{headers:{'X-Receiver-Token':token,...(body?{'Content-Type':'application/json'}:{})},...(body?{method:'POST',body:JSON.stringify(body)}:{})});const value=await r.json();if(!r.ok)throw Error(value.error||'Receiver request failed');return value;}
+function modeNote(){$('modeNote').textContent=$('mode').value==='wbfm'?'Broadcast FM · mono · 50 µs de-emphasis.':'Narrowband FM voice reception.';}
+function buttons(busy){$('start').disabled=busy||connected;$('tune').disabled=busy||!connected;$('stop').disabled=busy||!connected;for(const id of ['host','backend','device'])$(id).disabled=busy||connected;}
+function render(s){connected=s.connected;
+if(!initialized){const d=s.defaults;for(const device of s.devices){const option=document.createElement('option');option.value=device.id;option.textContent=device.name;$('device').append(option);}for(const id of ['host','backend','mode','device'])$(id).value=d[id];$('frequency').value=d.frequency_mhz;$('volume').value=Math.round(d.volume*100);$('volumeValue').textContent=$('volume').value+'%';initialized=true;modeNote();}
+$('state').textContent=s.busy?'Applying…':s.state==='receiving'?'Receiving':s.state==='error'?'Receiver error':s.state==='completed'?'Replay complete':'Stopped';
+$('error').textContent=s.error||actionError||s.audio_error||(s.test_sink?'Development mode: audio is discarded.':s.file_input?'Development mode: replaying IQ, not live RF.':'');
+const b=s.backend||{},p=s.playback||{};
+$('applied').textContent=connected&&b.signal_hz?`${(b.signal_hz/1e6).toFixed(6)} MHz · ${(b.mode||'').toUpperCase()} · ${b.settings_applied?'radio settings verified':'file replay'}`:'No active station';
+$('buffer').textContent=p.buffered_ms===undefined?'—':Math.round(p.buffered_ms)+' ms';
+$('drops').textContent=b.audio_transport_drops===undefined?'—':b.audio_transport_drops;
+$('underruns').textContent=p.jitter_underruns===undefined?'—':p.jitter_underruns;
+$('elapsed').textContent=b.elapsed_seconds===undefined?'—':Math.round(b.elapsed_seconds)+' s';
+$('diagnostics').textContent=JSON.stringify({backend:b,playback:p,device_underflows:s.device_underflows},null,2);buttons(requestBusy||s.busy);}
+async function act(action){if(requestBusy)return;actionError='';requestBusy=true;buttons(true);try{const data={action,host:$('host').value,backend:$('backend').value,frequency_mhz:$('frequency').value,mode:$('mode').value,device:$('device').value,volume:muted?0:Number($('volume').value)/100};render(await api('/api/action',data));}catch(e){actionError=e.message;$('error').textContent=e.message;}finally{requestBusy=false;buttons(false);}}
+for(const action of ['start','stop','tune'])$(action).onclick=()=>act(action);
+$('mode').onchange=modeNote;
+$('frequency').onkeydown=e=>{if(e.key==='Enter')act(connected?'tune':'start');};
+$('volume').oninput=()=>{$('volumeValue').textContent=$('volume').value+'%';muted=false;$('mute').textContent='Mute';$('mute').setAttribute('aria-pressed','false');clearTimeout(volumeTimer);volumeTimer=setTimeout(()=>act('volume'),180);};
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Unmute':'Mute';$('mute').setAttribute('aria-pressed',String(muted));act('volume');};
+async function poll(){try{render(await api('/api/state'));}catch(e){$('state').textContent='UI disconnected';$('error').textContent=e.message;buttons(true);}setTimeout(poll,1000);}poll();
+</script>
+</html>

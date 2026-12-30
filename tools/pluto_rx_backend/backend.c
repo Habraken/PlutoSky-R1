@@ -49,7 +49,10 @@ typedef struct {
     double started;
     wire *remote;
     uint32_t epoch;
+    long long signal_hz;
+    audio_demod_mode_t mode;
 } backend;
+static long long offset_hz(const backend *b){return b->mode==AUDIO_DEMOD_WBFM?250000:50000;}
 static volatile sig_atomic_t interrupted;
 static void on_signal(int sig){(void)sig;interrupted=1;}
 static double now(clockid_t clock) {
@@ -119,7 +122,7 @@ static void *worker_main(void *arg) {
     backend *b=arg;frame *f=malloc(sizeof(*f));int16_t pcm[AUDIO_CAP];
     if(!f){fail(b,"DSP allocation failed");atomic_store(&b->worker_done,true);return NULL;}
     uint64_t expected=0,osc_samples=0,audio_sequence=0;size_t warmup=4800;
-    const double angle=2*acos(-1.0)*50000/RF_RATE;
+    const double angle=2*acos(-1.0)*offset_hz(b)/RF_RATE;
     const double ci=cos(angle),cq=sin(angle);
     double oi=1,oq=0,cpu=now(CLOCK_THREAD_CPUTIME_ID);
     for(;;) {
@@ -193,10 +196,11 @@ static void start_backend(backend *b) {
     if(b->active)return;
     b->state="idle";b->error[0]=0;b->stats=(statistics){0};b->head=b->count=0;b->producer_done=false;
     atomic_store(&b->stop,false);atomic_store(&b->worker_done,false);
-    b->source=source_open(b->input,b->error,sizeof(b->error));
+    b->source=source_open(b->input,b->signal_hz+offset_hz(b),b->error,sizeof(b->error));
     if(!b->source){b->state="fault";return;}
-    audio_demod_config_t cfg={.rf_rate=RF_RATE,.audio_rate=48000,.deemph_tau=0,.pcm_gain=12000};
-    b->dsp=audio_demod_create(AUDIO_DEMOD_NBFM,&cfg);
+    audio_demod_config_t cfg={.rf_rate=RF_RATE,.audio_rate=48000,
+        .deemph_tau=b->mode==AUDIO_DEMOD_WBFM?50e-6f:0,.pcm_gain=12000};
+    b->dsp=audio_demod_create(b->mode,&cfg);
     if(b->pcm_path)b->pcm=open_pcm(b);
     if(!b->dsp||(b->pcm_path&&!b->pcm)) {
         snprintf(b->error,sizeof(b->error),"DSP or output initialization failed");
@@ -221,8 +225,8 @@ static void start_backend(backend *b) {
 }
 static void status(backend *b,char *out,size_t cap) {
     pthread_mutex_lock(&b->mutex);statistics s=b->stats;size_t depth=b->count;
-    snprintf(out,cap,"{\"schema_version\":1,\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":1000000,\"lo_hz\":430150000,"
-        "\"signal_hz\":430100000,\"queue_capacity\":%zu,\"queue_depth\":%zu,\"queue_max\":%zu,"
+    snprintf(out,cap,"{\"schema_version\":1,\"receiver_control_version\":1,\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":1000000,\"lo_hz\":%lld,"
+        "\"signal_hz\":%lld,\"mode\":\"%s\",\"deemphasis_us\":%d,\"settings_applied\":%s,\"queue_capacity\":%zu,\"queue_depth\":%zu,\"queue_max\":%zu,"
         "\"received_pairs\":%"PRIu64",\"enqueued_blocks\":%"PRIu64",\"processed_blocks\":%"PRIu64","
         "\"processed_pairs\":%"PRIu64",\"pcm_samples\":%"PRIu64",\"queue_drops\":%"PRIu64",\"dropped_pairs\":%"PRIu64","
         "\"observed_gaps\":%"PRIu64",\"dsp_resets\":%"PRIu64",\"muted_samples\":%"PRIu64","
@@ -230,7 +234,9 @@ static void status(backend *b,char *out,size_t cap) {
         "\"processing_budget_misses\":%"PRIu64",\"processing_max_ms\":%.6f,"
         "\"processing_wall_seconds\":%.6f,\"dsp_cpu_seconds\":%.6f,\"reader_cpu_seconds\":%.6f,"
         "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null}\n",
-        b->state,b->error,b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
+        b->state,b->error,b->signal_hz+offset_hz(b),b->signal_hz,audio_demod_mode_name(b->mode),
+        b->mode==AUDIO_DEMOD_WBFM?50:0,b->active&&!b->input?"true":"false",
+        b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
         s.drops,s.dropped_pairs,s.gaps,s.resets,s.muted,s.reads,s.errors,s.cancelled,
         s.budget_misses,s.dsp_max*1000,s.dsp_wall,s.dsp_cpu,s.reader_cpu,s.read_max*1000,
         b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote));
@@ -250,7 +256,19 @@ static int client(const char *path,const char *command) {
     close(fd);return got<0?1:0;
 }
 static bool dispatch(backend *b,const char *command,bool *quit) {
-    if(!strcmp(command,"start"))start_backend(b);
+    if(!strncmp(command,"configure ",10)) {
+        char *end;audio_demod_mode_t parsed;errno=0;
+        long long hz=strtoll(command+10,&end,10);
+        if(errno||command[10]<'0'||command[10]>'9'||*end!=' '||
+           hz<70000000||hz>5999750000LL||!audio_demod_mode_parse(end+1,&parsed)||
+           (parsed!=AUDIO_DEMOD_NBFM&&parsed!=AUDIO_DEMOD_WBFM))return false;
+        bool restart=b->active;
+        stop_backend(b,true);
+        if(b->error[0])return true;
+        b->signal_hz=hz;b->mode=parsed;
+        if(restart)start_backend(b);
+    }
+    else if(!strcmp(command,"start"))start_backend(b);
     else if(!strcmp(command,"stop"))stop_backend(b,true);
     else if(!strcmp(command,"quit")){stop_backend(b,true);*quit=true;}
     else if(strcmp(command,"status"))return false;
@@ -285,7 +303,8 @@ static int stdio_session(backend *b) {
     return b->error[0]?1:0;
 }
 int main(int argc,char **argv) {
-    backend b={.mutex=PTHREAD_MUTEX_INITIALIZER,.available=PTHREAD_COND_INITIALIZER,.capacity=32,.state="idle"};
+    backend b={.mutex=PTHREAD_MUTEX_INITIALIZER,.available=PTHREAD_COND_INITIALIZER,.capacity=32,
+        .state="idle",.signal_hz=430100000,.mode=AUDIO_DEMOD_NBFM};
     atomic_init(&b.stop,false);atomic_init(&b.worker_done,false);
     const char *path=NULL,*command=NULL;
     bool stdio=false;

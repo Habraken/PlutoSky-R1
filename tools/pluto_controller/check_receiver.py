@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Native receiver/UI integration using generated non-musical FM test tones."""
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import threading
+import time
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+import numpy as np
+from controller import Session
+from jitter import JitterBuffer
+from receiver import Receiver
+from ui import make_server
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('binary', type=Path)
+    parser.add_argument('--report', type=Path)
+    args = parser.parse_args()
+    binary = args.binary.resolve()
+    results = {}
+    with tempfile.TemporaryDirectory(prefix='pluto-ui-') as tmp:
+        root = Path(tmp)
+        for mode, offset, deviation in [('nbfm', 50_000, 2500), ('wbfm', 250_000, 75_000)]:
+            path, pcm = root / (mode + '.iq'), root / (mode + '.pcm')
+            n = np.arange(1_000_000, dtype=float)
+            phase = -2*np.pi*offset*n/1e6 + deviation/600*np.sin(2*np.pi*600*n/1e6)
+            block = np.column_stack((400*np.cos(phase), 400*np.sin(phase))).round().astype('<i2').tobytes()
+            path.write_bytes(block * 3)
+            session = Session([str(binary), '--stdio', '--input', str(path), '--pcm', str(pcm), '--seconds', '2'], JitterBuffer())
+            try:
+                reply = session.command(f'configure 98100000 {mode}')
+                assert reply['receiver_control_version'] == 1 and reply['mode'] == mode, reply
+                assert reply['lo_hz'] == 98_100_000 + offset, reply
+                assert not reply['settings_applied'], reply
+                assert session.command('start')['state'] == 'running'
+                deadline = time.monotonic() + 10
+                while True:
+                    reply = session.command('status')
+                    if reply['state'] != 'running':
+                        break
+                    assert time.monotonic() < deadline, 'DSP completion timeout'
+                    time.sleep(.05)
+                assert reply['state'] == 'completed' and not reply['error'], reply
+                assert reply['queue_drops'] == reply['observed_gaps'] == 0, reply
+                x = np.fromfile(pcm, dtype='<i2').astype(float)[9600:]
+                assert len(x) > 48_000 and np.max(np.abs(x)) < 32767
+                freqs = np.fft.rfftfreq(len(x), 1/48_000)
+                power = np.abs(np.fft.rfft((x-x.mean())*np.hanning(len(x))))**2
+                peak = float(freqs[power.argmax()])
+                purity = float(power[np.abs(freqs-600) < 10].sum()/power.sum())
+                assert abs(peak-600) < 2 and purity > .98, (peak, purity)
+                results[mode] = {'tone_hz': peak, 'tone_power_fraction': purity,
+                                 'pcm_samples': reply['pcm_samples'], 'queue_drops': reply['queue_drops']}
+                assert session.close()
+            finally:
+                if session.process.poll() is None:
+                    session.close()
+
+        receiver = Receiver(local_backend=binary, input_file=root/'wbfm.iq', discard=True)
+        server, url = make_server(receiver)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base, token = url.split('#')
+
+        def request(path, data=None, *, auth=True, origin=None):
+            headers = {'X-Receiver-Token': token} if auth else {}
+            if origin:
+                headers['Origin'] = origin
+            body = None if data is None else json.dumps(data).encode()
+            if body is not None:
+                headers['Content-Type'] = 'application/json'
+            req = Request(base.rstrip('/')+path, data=body, headers=headers)
+            try:
+                with urlopen(req, timeout=40) as response:
+                    return response.status, response.read()
+            except HTTPError as exc:
+                return exc.code, exc.read()
+
+        def action(name, **changes):
+            data = {'action': name, 'frequency_mhz': '98.1', 'mode': 'wbfm', 'volume': .4, **changes}
+            code, body = request('/api/action', data)
+            return code, json.loads(body)
+
+        try:
+            code, page = request('/', auth=False)
+            assert code == 200 and b'Frequency' in page
+            assert request('/api/state', auth=False)[0] == 403
+            assert request('/api/action', {'action': 'stop'}, origin='https://example.com')[0] == 403
+            assert action('start', frequency_mhz='nan')[0] == 400
+            code, value = action('start')
+            assert code == 200 and value['connected'] and value['backend']['mode'] == 'wbfm', value
+            # Invalid edits must not interrupt a working receiver.
+            assert action('tune', frequency_mhz='1')[0] == 400
+            assert receiver.snapshot()['connected']
+            code, value = action('tune', frequency_mhz='145.5', mode='nbfm')
+            assert code == 200 and value['backend']['signal_hz'] == 145_500_000, value
+            assert value['backend']['mode'] == 'nbfm' and value['backend']['state'] == 'running'
+            assert action('volume', volume=0)[0] == 200
+            assert action('stop')[0] == 200 and not receiver.snapshot()['connected']
+            assert action('start')[0] == 200
+            assert action('stop')[0] == 200
+            # A backend process dying is surfaced without freezing HTTP polling.
+            assert action('start')[0] == 200
+            receiver.session.process.kill()
+            deadline = time.monotonic() + 8
+            while receiver.snapshot()['connected'] and time.monotonic() < deadline:
+                time.sleep(.1)
+            code, body = request('/api/state')
+            value = json.loads(body)
+            assert code == 200 and value['state'] == 'error' and not value['connected'], value
+            results['ui'] = 'HTTP controls, access checks, live retune, restart, invalid edits and disconnect reporting passed (discard sink)'
+        finally:
+            server.shutdown()
+            server.server_close()
+            receiver.close()
+            thread.join(timeout=3)
+
+    report = json.dumps(results, indent=2)+'\n'
+    if args.report:
+        args.report.write_text(report)
+    print(report, end='')
+
+
+if __name__ == '__main__':
+    main()

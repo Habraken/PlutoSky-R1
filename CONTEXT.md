@@ -306,3 +306,36 @@ ip addr show eth0
 Standalone macOS libiio tools previously failed to connect while SDR++ and some
 other network tools could connect. The exact cause was not established; do not
 record macOS Local Network permissions as a confirmed diagnosis.
+
+## Minimal tunable receiver UI (2026-12-30)
+
+The controller now has a local browser UI (`tools/pluto_controller/ui.py`)
+with MHz tuning, NBFM/WBFM mono selection, start/stop, output-device selection,
+volume/mute and health counters. Python/PortAudio still owns desktop audio;
+the UI server binds only to loopback and uses a per-launch access token.
+It uses the existing SSH stdio transport, with key authentication required.
+Closing the browser tab does not stop RX; Stop or terminal Ctrl+C does.
+
+The backend adds `configure HZ nbfm|wbfm`. Retuning stops/joins workers,
+restores the saved radio baseline and starts the requested profile with a new
+audio epoch. It verifies LO, sample rate, bandwidth, gain mode and port. Both
+modes use 1 MS/s and fast-attack AGC; WBFM uses 250 kHz LO offset, mono decoding
+and 50 microsecond de-emphasis. NBFM preserves the original 50 kHz offset.
+Stereo/RDS, squelch, presets and manual RF gain remain future work.
+
+Native and ARM builds succeeded. Seven portable Python tests pass. Generated
+600 Hz FM signals decode in NBFM and WBFM with over 99.99% tone-band power,
+without queue drops in the native two-second checks. The HTTP integration
+check exercises both modes, retuning, invalid edits, restart, disconnect
+reporting and local access controls using a discard sink. Existing native
+backend and stdio lifecycle/backpressure regressions pass. Browser interaction
+verified start, frequency/mode edits, Apply, Stop and reload on the development
+Mac. Reports and build manifests are under `local/pluto-controller/` and
+`local/pluto-rx-backend/`.
+
+These are software/replay checks, not new live-station acceptance. Deployment
+of the new binary, real-station listening, ARM WBFM runtime headroom and
+Intel Mac end-to-end playback are not yet established. The current Pluto SSH
+destination has been requested because its previous link-local address is
+not a reliable deployment target. macOS hosted CI remains subject to GitHub's
+runner capacity shortage; both Intel and Apple Silicon are required targets.

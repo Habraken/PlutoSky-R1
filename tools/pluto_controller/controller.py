@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import queue
+import re
 import shlex
 import subprocess
 import sys
@@ -48,15 +49,21 @@ class Session:
             self.done.set()
 
     def command(self,text,timeout=10):
-        if text not in ('start','stop','status','quit'):raise ValueError('unsupported command')
+        if text not in ('start','stop','status','quit') and not re.fullmatch(r'configure [0-9]{8,10} (nbfm|wbfm)',text):
+            raise ValueError('unsupported command')
         with self.command_lock:
+            if self.error:raise RuntimeError(self.error)
             self.process.stdin.write((text+'\n').encode());self.process.stdin.flush()
             deadline=time.monotonic()+timeout
             while time.monotonic()<deadline:
                 try:return self.responses.get(timeout=.1)
                 except queue.Empty:
                     if self.done.is_set():raise RuntimeError(self.error or 'backend disconnected')
-            raise TimeoutError('backend reply timeout')
+            # Replies are ordered, not tagged with a client request ID. Never
+            # reuse the session after a timeout and mistake a late reply for
+            # the next command's response.
+            self.error='backend reply timeout; reconnect required'
+            raise TimeoutError(self.error)
 
     def close(self):
         graceful=False
@@ -80,17 +87,23 @@ class Session:
 class Playback:
     def __init__(self,jitter,device,volume):
         import sounddevice as sd
-        self.device_underflows=0
+        self.device_underflows=0;self.volume=volume
         def callback(outdata,frames,timing,status):
             if status.output_underflow:self.device_underflows+=1
             data=jitter.render(frames)
+            volume=self.volume
             if volume!=1:data=(data.astype('float32')*volume).astype('int16')
             outdata[:]=data.tobytes()
         self.stream=sd.RawOutputStream(samplerate=48000,channels=1,dtype='int16',
             blocksize=480,device=device,callback=callback)
-        self.stream.start()
+        try:self.stream.start()
+        except Exception:
+            self.stream.close()
+            raise
         self.latency=self.stream.latency
-    def close(self):self.stream.stop();self.stream.close()
+    def close(self):
+        try:self.stream.stop()
+        finally:self.stream.close()
 
 class DiscardPlayback:
     """Paced sink for headless transport/buffer tests; no device validation."""

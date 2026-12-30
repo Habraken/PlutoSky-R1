@@ -45,7 +45,9 @@ Project development notes: [context and measured findings](CONTEXT.md),
 The next implementation is the [persistent local RX backend](tools/pluto_rx_backend/README.md),
 with direct IIO capture, a bounded queue and local lifecycle/status commands.
 The [portable desktop controller](tools/pluto_controller/README.md) adds SSH
-control/audio and PortAudio playback, targeting macOS, Windows and Linux.
+control/audio, PortAudio playback and a minimal local browser UI for tunable
+NBFM/WBFM reception, targeting macOS, Windows and Linux, including Intel and
+Apple Silicon Macs.
 Small diagnostic reports and build manifests are versioned under `local/`;
 recordings, firmware backups, compiled binaries and downloaded toolchains remain
 local and are excluded by `.gitignore`.

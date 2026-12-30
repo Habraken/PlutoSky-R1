@@ -1,0 +1,5 @@
+{
+  "stream_start_stop_restart": "passed",
+  "stdin_disconnect_cleanup": "passed",
+  "blocked_output_shutdown_seconds": 2.7774014169999646
+}
