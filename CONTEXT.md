@@ -522,3 +522,36 @@ Maximum observed packet and callback intervals were 31.5 and 20.7 ms.
 This establishes a clean sustained listening observation on the updated
 controller, but does not exercise adaptive recovery or establish why previous
 events disappeared. Evidence: `local/pluto-controller/ui-adaptive-clean-listening.json`.
+
+## AirPods output-opening failure and mitigation (2026-12-30)
+
+Jan reported `RawOutputStream` internal PortAudio error -9986 after selecting
+AirPods Max. The radio had stopped cleanly. The old controller log contained
+CoreAudio AUHAL `!obj` warnings and error -10851 (Invalid Property Value).
+A fresh output-only probe found the AirPods advertised 48 kHz/two channels;
+mono and stereo streams opened successfully with both the original fixed
+480-frame format and host-selected high-latency settings. The precise prior
+failure was not reproduced in a fresh process; stale/transient host-device
+state remains a hypothesis, not a proven permanent format incompatibility.
+
+The playback adapter retains its original successful format first, then
+retries mono with host-selected callback sizes/high latency, and finally
+stereo/high latency when supported. Stereo fallback duplicates mono audio.
+Retries are bounded with a short delay, and failed/partially started streams
+are closed before the next attempt. The UI now negotiates desktop output
+before starting RX, so audio opening failure leaves the radio idle. Output
+format, actual output latency and prior opening failures appear in Diagnostics.
+Persistent errors advise selecting/reconnecting the device or restarting a
+controller launched before the device connected; live hot-plug refresh is
+not claimed. Fifteen portable tests pass, including bounded fallback, stream
+cleanup, stereo duplication and preventing RX startup on audio failure.
+Generated-signal/HTTP integration checks also pass.
+
+The actual revised Playback adapter opened Jan's AirPods in a fresh process
+using silence at 48 kHz mono/480 frames, with about 170 ms device latency and
+no device underruns during the short probe (`ui-airpods-output-check.json`).
+No microphone or radio audio was opened for the test. The failed controller
+was restarted with AirPods Max, 92.6 MHz WBFM and volume 1.0 prefilled, leaving
+RX stopped for Jan to start. Browser automation permissions were unavailable;
+the new local URL was provided for manual opening. Audible AirPods reception
+still requires user confirmation.

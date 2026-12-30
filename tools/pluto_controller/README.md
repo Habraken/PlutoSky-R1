@@ -201,6 +201,20 @@ Names are useful for a local launcher because numeric device indices can
 change when outputs such as AirPlay/Apple TV appear or disappear.
 `--frequency-mhz 92.6 --mode wbfm` pre-fills station controls without starting RX.
 
+The UI opens the selected desktop audio output before starting RX. If
+PortAudio rejects the normal mono/480-frame output stream, it makes bounded
+retries with a host-selected block size and higher requested latency, then
+two output channels when supported. Two-channel output duplicates mono audio
+in both channels; it does not add stereo FM decoding. Failed streams are
+closed before retrying. Diagnostics show the selected format, output latency
+and previous opening errors. This follows the library's support for
+[host-selected callback sizes](https://python-sounddevice.readthedocs.io/en/latest/api/streams.html).
+
+If a Bluetooth output was connected/reconnected after the controller launched,
+restart the stopped controller to refresh its PortAudio device snapshot if
+retrying still fails. A successful silent output-opening check establishes
+format negotiation only, not audible reception through the headphones.
+
 For development without RF/audio hardware:
 
 ```sh

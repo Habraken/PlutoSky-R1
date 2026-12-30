@@ -51,7 +51,7 @@ $('drops').textContent=b.audio_transport_drops===undefined?'—':b.audio_transpo
 $('iqDrops').textContent=b.queue_drops===undefined?'—':b.queue_drops;
 $('underruns').textContent=p.jitter_underruns===undefined?'—':p.jitter_underruns;
 $('elapsed').textContent=b.elapsed_seconds===undefined?'—':Math.round(b.elapsed_seconds)+' s';
-$('diagnostics').textContent=JSON.stringify({backend:b,playback:p,device_underflows:s.device_underflows},null,2);buttons(requestBusy||s.busy);}
+$('diagnostics').textContent=JSON.stringify({backend:b,playback:p,output_stream:s.output_stream,device_underflows:s.device_underflows},null,2);buttons(requestBusy||s.busy);}
 async function act(action){if(requestBusy)return;actionError='';requestBusy=true;buttons(true);try{const data={action,host:$('host').value,backend:$('backend').value,frequency_mhz:$('frequency').value,mode:$('mode').value,device:$('device').value,volume:muted?0:Number($('volume').value)/100};render(await api('/api/action',data));}catch(e){actionError=e.message;$('error').textContent=e.message;}finally{requestBusy=false;buttons(false);}}
 for(const action of ['start','stop','tune'])$(action).onclick=()=>act(action);
 $('mode').onchange=modeNote;

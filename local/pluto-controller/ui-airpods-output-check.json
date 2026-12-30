@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-30",
+  "test": "Output-only silent stream using actual Playback adapter",
+  "output_stream": {
+    "name": "Jan\u2019s AirPods Max",
+    "device_id": 1,
+    "channels": 1,
+    "samplerate": 48000,
+    "blocksize": 480,
+    "requested_latency": "low",
+    "output_latency_seconds": 0.17,
+    "previous_open_errors": []
+  },
+  "device_underflows": 0,
+  "radio_started": false,
+  "microphone_opened": false
+}

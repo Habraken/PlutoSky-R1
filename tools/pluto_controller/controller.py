@@ -88,19 +88,40 @@ class Playback:
     def __init__(self,jitter,device,volume):
         import sounddevice as sd
         self.device_underflows=0;self.volume=volume
-        def callback(outdata,frames,timing,status):
-            if status.output_underflow:self.device_underflows+=1
-            data=jitter.render(frames)
-            volume=self.volume
-            if volume!=1:data=(data.astype('float32')*volume).astype('int16')
-            outdata[:]=data.tobytes()
-        self.stream=sd.RawOutputStream(samplerate=48000,channels=1,dtype='int16',
-            blocksize=480,device=device,callback=callback)
-        try:self.stream.start()
-        except Exception:
-            self.stream.close()
-            raise
-        self.latency=self.stream.latency
+        info=sd.query_devices(device,kind='output')
+        attempts=[(1,480,'low'),(1,0,'high')]
+        if info['max_output_channels']>=2:attempts.append((2,0,'high'))
+        self.open_attempts=[];self.stream=None
+        for channels,blocksize,latency in attempts:
+            if self.open_attempts:time.sleep(.25)
+            stream=None
+            def callback(outdata,frames,timing,status,channels=channels):
+                if status.output_underflow:self.device_underflows+=1
+                data=jitter.render(frames)
+                volume=self.volume
+                if volume!=1:data=(data.astype('float32')*volume).astype('int16')
+                # Stereo fallback duplicates the mono receiver in both ears;
+                # it does not claim stereo broadcast decoding.
+                outdata[:]=(data if channels==1 else data.repeat(channels)).tobytes()
+            try:
+                sd.check_output_settings(device=device,channels=channels,dtype='int16',samplerate=48000)
+                stream=sd.RawOutputStream(samplerate=48000,channels=channels,dtype='int16',
+                    blocksize=blocksize,latency=latency,device=device,callback=callback)
+                stream.start()
+                self.stream=stream;self.latency=stream.latency
+                self.output_info={'name':info['name'],'device_id':info.get('index',device),
+                    'channels':channels,'samplerate':48000,'blocksize':blocksize,
+                    'requested_latency':latency,'output_latency_seconds':self.latency,
+                    'previous_open_errors':list(self.open_attempts)}
+                return
+            except Exception as exc:
+                if stream is not None:stream.close()
+                if not isinstance(exc,sd.PortAudioError):raise
+                self.open_attempts.append({'channels':channels,'blocksize':blocksize,
+                    'latency':latency,'error':str(exc)})
+        raise RuntimeError(f"Cannot open output {info['name']} at 48 kHz after {len(attempts)} attempts. "
+            "Reconnect/select the output and retry; if it was connected after launch, restart the controller. "
+            f"Last error: {self.open_attempts[-1]['error']}")
     def close(self):
         try:self.stream.stop()
         finally:self.stream.close()

@@ -139,22 +139,25 @@ class Receiver:
                         raise ValueError('Reception is already connected')
                     if not self.session:
                         self._connect(data)
+                    if not self.sink:
+                        device = data.get('device', '')
+                        device = int(device) if str(device).isdecimal() else device or None
+                        # Negotiate desktop output while the radio is idle.
+                        # A Bluetooth/CoreAudio failure must not start RX.
+                        self.sink = (DiscardPlayback(self.jitter) if self.discard else
+                                     Playback(self.jitter, device, volume))
                     hz, mode = settings
                     reply = self._command(f'configure {hz} {mode}')
                     if action == 'start':
                         reply = self._command('start')
                     if reply['state'] != 'running':
                         raise RuntimeError('Receiver did not start')
-                    if not self.sink:
-                        device = data.get('device', '')
-                        device = int(device) if str(device).isdecimal() else device or None
-                        self.sink = (DiscardPlayback(self.jitter) if self.discard else
-                                     Playback(self.jitter, device, volume))
                     self.defaults = {**self.defaults, **{k: data[k] for k in
                                      ('host', 'backend', 'device') if k in data},
                                      'frequency_mhz': str(hz / 1e6), 'mode': mode, 'volume': volume}
                     self._publish(connected=True, state='receiving', backend=reply,
-                                  playback=self.jitter.status())
+                                  playback=self.jitter.status(),
+                                  output_stream=getattr(self.sink,'output_info',None))
                 self._publish(defaults=self.defaults)
             except Exception as exc:
                 message = str(exc)
