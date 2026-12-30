@@ -15,8 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Use the Intel macOS pool while hosted ARM runners have capacity shortages.
-        os: [ubuntu-latest, macos-15-intel, windows-latest]
+        # Test both Mac CPU architectures; neither substitutes for the other.
+        os: [ubuntu-latest, macos-15-intel, macos-15, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

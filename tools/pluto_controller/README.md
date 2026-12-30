@@ -5,6 +5,11 @@ Linux**. The radio backend remains hardware-specific Linux software. Do not
 make the controller depend on local IIO, ALSA, Unix sockets, or a particular
 desktop's device names.
 
+**Apple hardware requirement:** macOS deployment must support both Intel
+(x86_64) and Apple Silicon (arm64) Macs. Controller code, dependencies and any
+future installers must support both architectures. Do not depend on an
+Apple-Silicon-only feature or require Rosetta to run on Apple Silicon.
+
 This first CLI implementation uses Python 3, NumPy, OpenSSH and the
 [`sounddevice`/PortAudio audio adapter](https://python-sounddevice.readthedocs.io/en/latest/).
 Sounddevice supports all three platforms. The transport/framing, jitter buffer,
@@ -154,8 +159,13 @@ python3 tools/pluto_controller/check_stdio.py local/pluto-rx-backend/backend-mac
 
 Portable-core tests need NumPy only. They exercise fragmented/bounded framing,
 buffer limits, starvation, bursts, and simulated +/-300 ppm clock differences.
-The GitHub workflow `controller-portability.yml` runs them on macOS, Windows
-and Linux. A CI pass is **not** audio-device or SSH-deployment validation.
+The GitHub workflow `controller-portability.yml` runs them on Intel macOS
+(`macos-15-intel`), Apple Silicon macOS (`macos-15`), Windows and Linux.
+Both Mac checks must pass to establish portable-core coverage across Apple
+hardware. A hosted job that never receives a runner leaves that architecture
+unverified; it is not a test pass. A CI pass is **not** audio-device or
+SSH-deployment validation. End-to-end playback acceptance must also be
+recorded separately for Intel and Apple Silicon Macs.
 
 The backend integration test needs a native Mac/Linux backend. It verifies
 stream start/stop/restart, stdin disconnect and bounded blocked-output shutdown.
