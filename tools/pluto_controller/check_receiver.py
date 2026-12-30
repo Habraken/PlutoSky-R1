@@ -26,13 +26,21 @@ def main():
     results = {}
     with tempfile.TemporaryDirectory(prefix='pluto-ui-') as tmp:
         root = Path(tmp)
-        for mode, offset, deviation in [('nbfm', 50_000, 2500), ('wbfm', 250_000, 75_000)]:
-            path, pcm = root / (mode + '.iq'), root / (mode + '.pcm')
-            n = np.arange(1_000_000, dtype=float)
-            phase = -2*np.pi*offset*n/1e6 + deviation/600*np.sin(2*np.pi*600*n/1e6)
-            block = np.column_stack((400*np.cos(phase), 400*np.sin(phase))).round().astype('<i2').tobytes()
+        for mode, offset, deviation, rate in [('nbfm', 50_000, 2500, 1_000_000), ('wbfm', 250_000, 75_000, 1_000_000), ('nbfm', 50_000, 2500, 4_000_000), ('wbfm', 250_000, 75_000, 4_000_000)]:
+            label = mode if rate == 1_000_000 else mode + '_4m'
+            path, pcm = root / (label + '.iq'), root / (label + '.pcm')
+            n = np.arange(rate, dtype=float)
+            phase = -2*np.pi*offset*n/rate + deviation/600*np.sin(2*np.pi*600*n/rate)
+            signal = 400*np.exp(1j*phase)
+            if mode == 'wbfm' and rate == 4_000_000:
+                # This stronger signal aliases onto -250 kHz after /4 if the
+                # anti-alias filter is absent. Its audio must not replace the
+                # desired 600 Hz tone.
+                blocker = 2*np.pi*750_000*n/rate + 75_000/2400*np.sin(2*np.pi*2400*n/rate)
+                signal += 1600*np.exp(1j*blocker)
+            block = np.column_stack((signal.real, signal.imag)).round().astype('<i2').tobytes()
             path.write_bytes(block * 3)
-            session = Session([str(binary), '--stdio', '--input', str(path), '--pcm', str(pcm), '--seconds', '2'], JitterBuffer())
+            session = Session([str(binary), '--stdio', '--input', str(path), '--pcm', str(pcm), '--seconds', '2', '--input-rate', str(rate)], JitterBuffer())
             try:
                 reply = session.command(f'configure 98100000 {mode}')
                 assert reply['receiver_control_version'] == 1 and reply['mode'] == mode, reply
@@ -55,7 +63,7 @@ def main():
                 peak = float(freqs[power.argmax()])
                 purity = float(power[np.abs(freqs-600) < 10].sum()/power.sum())
                 assert abs(peak-600) < 2 and purity > .98, (peak, purity)
-                results[mode] = {'tone_hz': peak, 'tone_power_fraction': purity,
+                results[label] = {'tone_hz': peak, 'tone_power_fraction': purity,
                                  'pcm_samples': reply['pcm_samples'], 'queue_drops': reply['queue_drops']}
                 assert session.close()
             finally:

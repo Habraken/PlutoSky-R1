@@ -165,18 +165,24 @@ OpenSSH arguments and are not shell commands.
 
 WBFM is **mono with 50 µs de-emphasis**; stereo, RDS, squelch, station scanning,
 presets and manual RF gain controls are not included. RX delivers 1 MS/s to
-the DSP using an 8 MS/s PHY and the existing FPGA /8 decimator, with
-1 MHz analog bandwidth and fast-attack AGC. This works from the tested cold-boot
-configuration without loading or enabling AD9361 FIR filters. The LO is 50 kHz above the requested
+the DSP using a 4 MS/s PHY, FPGA decimation bypassed and a software /4
+anti-alias filter in the acquisition thread, with 1 MHz analog bandwidth and
+fast-attack AGC. The board's advertised FPGA /8 readback did not match observed
+stream timing, so it is not used. Neither AD9361 FIR bank is loaded or enabled
+by this path. The LO is 50 kHz above the requested
 NBFM station or 250 kHz above the requested WBFM station; the DSP translates the
 station to baseband before demodulation. No transmit controls are provided.
 
-Health indicators show audio buffer occupancy, audio transport drops and
+Health indicators show audio buffer occupancy, I/Q queue drops, audio transport drops and
 playback underruns. Diagnostics include the underlying receiver counters;
 buffer occupancy is not an end-to-end latency measurement. Generated test
 signals validate both decoders and the UI controls, not reception of real
 stations, RF selectivity or live WBFM performance on Pluto. Those acceptance
 checks remain separate, as do Intel Mac and other desktop audio-device checks.
+
+`--device NAME_OR_INDEX` and `--volume 0.14` set initial UI audio choices.
+Names are useful for a local launcher because numeric device indices can
+change when outputs such as AirPlay/Apple TV appear or disappear.
 
 For development without RF/audio hardware:
 

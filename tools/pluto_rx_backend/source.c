@@ -1,5 +1,6 @@
 #define _POSIX_C_SOURCE 200809L
 #include "source.h"
+#include "decimator.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <math.h>
@@ -14,6 +15,8 @@
 #endif
 struct radio_source {
     int fd;
+    bool decimate;
+    rx_decimator decimator;
 #ifdef WITH_IIO
     struct iio_context *ctx;
     struct iio_device *adc;
@@ -86,10 +89,11 @@ int source_close(radio_source *s) {
     if(s->fd>=0)close(s->fd);
     free(s);return error;
 }
-radio_source *source_open(const char *file,long long lo_hz,char *error,size_t capacity) {
+radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,char *error,size_t capacity) {
     radio_source *s=calloc(1,sizeof(*s));if(!s)return NULL;s->fd=-1;
     const char *why="source initialization failed";
     if(file) {
+        s->decimate=input_rate==4000000;
         s->fd=open(file,O_RDONLY);
         struct stat st;
         if(s->fd<0||fstat(s->fd,&st)||!S_ISREG(st.st_mode)||st.st_size%4) {
@@ -125,17 +129,18 @@ radio_source *source_open(const char *file,long long lo_hz,char *error,size_t ca
        iio_channel_attr_read(s->rx,"rf_port_select",s->port,sizeof(s->port))<0||
        iio_channel_attr_read_double(s->rx,"hardwaregain",&s->gain)<0){why="cannot save RX configuration";goto fail;}
     s->saved=true;
-    /* A cold-boot PHY cannot run at 1 MS/s with its FIR bypassed. Use the
-     * existing FPGA /8 decimator instead, without changing either FIR bank. */
-    if(iio_channel_attr_write_longlong(s->rx,"sampling_frequency",8000000)<0||
-       iio_channel_attr_write_longlong(s->i,"sampling_frequency",1000000)<0||
+    /* Bypass the board's mismatched advertised FPGA decimation. Filter and
+     * decimate 4 MS/s to 1 MS/s in this acquisition thread instead. */
+    s->decimate=true;
+    if(iio_channel_attr_write_longlong(s->rx,"sampling_frequency",4000000)<0||
+       iio_channel_attr_write_longlong(s->i,"sampling_frequency",4000000)<0||
        iio_channel_attr_write_longlong(s->lo,"frequency",lo_hz)<0||
        iio_channel_attr_write_longlong(s->rx,"rf_bandwidth",1000000)<0||
        iio_channel_attr_write(s->rx,"gain_control_mode","fast_attack")<0||
        iio_channel_attr_write(s->rx,"rf_port_select","A_BALANCED")<0){why="RX configuration rejected";goto fail;}
     long long v;
-    if(iio_channel_attr_read_longlong(s->rx,"sampling_frequency",&v)<0||v!=8000000||
-       iio_channel_attr_read_longlong(s->i,"sampling_frequency",&v)<0||v!=1000000||
+    if(iio_channel_attr_read_longlong(s->rx,"sampling_frequency",&v)<0||v!=4000000||
+       iio_channel_attr_read_longlong(s->i,"sampling_frequency",&v)<0||v!=4000000||
        iio_channel_attr_read_longlong(s->lo,"frequency",&v)<0||v!=lo_hz||
        iio_channel_attr_read_longlong(s->rx,"rf_bandwidth",&v)<0||v!=1000000){why="RX readback mismatch";goto fail;}
     char applied[64];
@@ -180,7 +185,8 @@ ssize_t source_read(radio_source *s,iq16_t *out,size_t capacity) {
             if(n<0){if(errno==EINTR)continue;return -errno;}
             if(!n)break;used+=(size_t)n;
         }
-        return used%4?-EINVAL:(ssize_t)(used/4);
+        if(used%4)return -EINVAL;
+        return (ssize_t)(s->decimate?decimator_process(&s->decimator,out,used/4):used/4);
     }
 #ifdef WITH_IIO
     ssize_t bytes=iio_buffer_refill(s->buffer);if(bytes<=0)return bytes;
@@ -194,7 +200,7 @@ ssize_t source_read(radio_source *s,iq16_t *out,size_t capacity) {
         iio_channel_convert(s->i,&vi,i);iio_channel_convert(s->q,&vq,q);
         out[j]=(iq16_t){vi,vq};
     }
-    return (ssize_t)n;
+    return (ssize_t)decimator_process(&s->decimator,out,n);
 #else
     return -ENOSYS;
 #endif

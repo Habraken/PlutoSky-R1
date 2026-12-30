@@ -27,9 +27,10 @@
   "compiler": "clang version 20.1.2 (https://github.com/ziglang/zig-bootstrap 7ef74e656cf8ddbd6bf891a8475892aa1afa6891)\nTarget: arm-unknown-linux-musleabihf\nThread model: posix\nInstalledDir: /Users/janhabraken/src/PlutoSky-R1/local/toolchains/zig-aarch64-macos-0.15.2\n",
   "cariboulite_commit": "e6d2cd82359c3cf846c247f634e90cd550108a7e",
   "source_sha256": {
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "38224cf3036c324a1fab53b75e7544002bfd7ead88a973395af36d6d8a0af3f0",
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c": "74634d872b34b44aa16ba50b761868217a5eb903637cbf1a674d4bb336b1706d",
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.h": "88786e3e483c985fc1da7e73b3f3f0f2e2ad0d4b5a8006fa62ae48a12b9e65d3",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "611759c51bc2070337db806835fd50e06d4b70e0b1fbf94e03a5a34f3b6d24c3",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/decimator.h": "f5c772c7a0ec342dda4caf64f7a25aaff8cf8fe7ab18afe913b51f290e66d61c",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c": "f3a4d8b9b4c431cba218942df4fb7dd589429378bc0789989fb8c2f03e40e3f7",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.h": "c9ee7928c3711e9ffd447f32f2c9c595f29bfc3c3f28d7c732e4169f921e0c42",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.c": "3368ed9c7be8f5afec24ad50ade457861ad5bb3325085d0c455962e13e226147",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.h": "f8680a9e63c7ab30b69298588e21d46d69506456fa89ea2bc0d9990fbb24ee11",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/alsa_sink.h": "93e507cd6edc24015659eac40f2981dac43484a01bd97ae360466bbdab958b1c",
@@ -95,5 +96,5 @@
   "libraries_sha256": {
     "/Users/janhabraken/src/PlutoSky-R1/local/pluto-rx-backend/libiio-build/libiio-arm.a": "f1f1cb9d62d9b7d6edfbcb251a5e9de819760b2705e7d66e94fe92c898300c0e"
   },
-  "binary_sha256": "752d599f230db8f06c22591be1627ad9fc2597845df4fdbb6626da438bb5c4c8"
+  "binary_sha256": "db0d1e80f48debe650f0e2569c78e7783f1d165637797468e888a1f698de0ab1"
 }

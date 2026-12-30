@@ -92,18 +92,22 @@ def main():
     parser.add_argument('--backend', default='/tmp/plutosky-rx-backend-ui')
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--no-browser', action='store_true')
+    parser.add_argument('--device', default='', help='Initial PortAudio device name or index')
+    parser.add_argument('--volume', type=float, default=.4, help='Initial volume, 0 to 1')
     parser.add_argument('--ssh-option', action='append', default=[],
                         help='OpenSSH setting, such as IdentityFile=PATH; repeat as needed')
     parser.add_argument('--local-backend', type=Path, help='Native backend for development')
     parser.add_argument('--input', type=Path, help='Development IQ recording')
     parser.add_argument('--discard', action='store_true', help='Development only: discard audio')
     args = parser.parse_args()
+    if not 0 <= args.volume <= 1:
+        parser.error('--volume must be between 0 and 1')
     if args.input and not args.local_backend:
         parser.error('--input requires --local-backend')
     receiver = Receiver(host=args.host, backend=args.backend,
                         local_backend=args.local_backend.resolve() if args.local_backend else None,
                         input_file=args.input.resolve() if args.input else None, discard=args.discard,
-                        ssh_options=args.ssh_option)
+                        ssh_options=args.ssh_option, device=args.device, volume=args.volume)
     server, url = make_server(receiver, args.port)
     def shutdown(*_):
         threading.Thread(target=server.shutdown, daemon=True).start()

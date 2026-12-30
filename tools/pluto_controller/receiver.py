@@ -36,10 +36,11 @@ def output_devices():
 
 class Receiver:
     def __init__(self, *, host='', backend='/tmp/plutosky-rx-backend-ui',
-                 local_backend=None, input_file=None, discard=False, ssh_options=()):
+                 local_backend=None, input_file=None, discard=False, ssh_options=(),
+                 device='', volume=.4):
         self.defaults = {'host': host, 'backend': backend,
                          'frequency_mhz': '430.100', 'mode': 'nbfm',
-                         'device': '', 'volume': 0.4}
+                         'device': device, 'volume': volume}
         self.local_backend = local_backend
         self.input_file = input_file
         self.discard = discard
@@ -85,7 +86,8 @@ class Receiver:
                     raise RuntimeError('Receiver stopped, but radio cleanup was not confirmed')
             finally:
                 self.jitter.reset()
-                self._publish(connected=False, state='idle', playback=self.jitter.status())
+                self._publish(connected=False, state='idle', playback=self.jitter.status(),
+                              backend=session.latest if session else self.snapshot()['backend'])
 
     def _connect(self, data):
         self.jitter = JitterBuffer()

@@ -397,3 +397,41 @@ The existing root-authorized controller key must be reviewed as part of the
 migration: changing the root password does not revoke SSH key access. Retire
 that authorization once the replacement account and recovery path are verified.
 No account, password or SSH authorization changes were made for this request.
+
+## Audio silence fixed: verify stream timing, not just readback (2026-12-30)
+
+Jan reported no audio from the UI. Active counters showed roughly 4 million
+pairs/s despite an advertised 1 MS/s FPGA-decimation setting. The input queue
+overflowed continuously; gaps repeatedly reset DSP and its settling mute,
+and the playback buffer never primed. The earlier brief start/retune/stop
+check verified settings and restoration but missed actual stream speed.
+It did not establish a working FPGA /8 data path. The earlier clock-divider
+and FIR-tap kernel errors came from prior rejected filter experiments, not
+the final software-decimation path.
+
+The final adapter now configures PHY and FPGA output at 4 MS/s (FPGA
+decimation bypassed) and runs an original 64-tap Q15 Blackman-windowed-sinc
+/4 filter in the acquisition thread. The existing DSP still consumes
+1 MS/s on its separate worker. No RX/TX FIR bank is loaded or enabled.
+A measured-rate guard faults after two seconds if delivered I/Q exceeds
+the expected 1 MS/s by over 15%, rather than silently overflowing indefinitely.
+Generated replay covers both 1 and 4 MS/s inputs in both receive modes;
+the 4 MS/s WBFM case also includes a stronger signal that would alias into
+the channel without anti-alias filtering.
+
+Ten-second live discard-sink checks in NBFM and WBFM measured about
+0.999 million pairs/s, with zero queue drops, application gaps, wire gaps,
+playback underruns or overflows. WBFM had five individual DSP budget misses
+but no lost application blocks; it still needs longer endurance validation.
+The audible NBFM session subsequently ran for over 100 seconds with zero
+queue/transport drops or playback/device underruns, and Jan explicitly
+confirmed that audio/the test tone was audible. Reports are
+`ui-live-rate-checks.json`, `ui-audible-status.json` and
+`ui-audio-acceptance.json` under `local/pluto-controller/`.
+
+The UI now exposes I/Q queue drops as well as transport drops. Audio output
+indices changed when Apple TV disappeared, so the local launcher selects
+MacBook Pro Speakers by name; the UI also accepts an initial device name
+and volume. The currently running session was left receiving 430.1 MHz
+NBFM at 14% playback volume after audible acceptance. WBFM broadcast-station
+listening remains a separate user acceptance step.

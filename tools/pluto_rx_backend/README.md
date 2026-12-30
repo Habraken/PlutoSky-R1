@@ -97,23 +97,36 @@ starting again; no source or DSP configuration changes while workers run.
 Restoration or initialization failures leave a fault, not a running indicator.
 Reconnect after a fault. Each start increments the framed audio epoch.
 
-Both modes deliver 1 MS/s through the FPGA /8 decimator from an 8 MS/s PHY,
-with 1 MHz RF bandwidth and fast-attack AGC. The PHY's cold-boot minimum
-without an enabled AD9361 FIR exceeds 1 MS/s; using the existing FPGA decimator
-avoids that dependency. The adapter saves/restores both PHY and FPGA sample
-rates and does not load or enable RX/TX FIR filters. NBFM uses
+Both modes deliver 1 MS/s using a 4 MS/s PHY, FPGA decimation bypassed and
+a software /4 decimator in the acquisition thread, with 1 MHz RF bandwidth
+and fast-attack AGC. The 64-tap Q15 Blackman-windowed sinc in `decimator.h`
+filters before downsampling (500 kHz cutoff; relative response approximately
+-0.02 dB at 350 kHz and -53 dB at 650 kHz). Its int32 accumulator bound covers
+any signed-16 input. DSP remains on its separate worker thread.
+
+The PHY's cold-boot minimum with its FIR bypassed exceeds 1 MS/s. The board's
+advertised FPGA /8 path reported 1 MS/s from an 8 MS/s PHY, but refill timing
+delivered about 4 MS/s, overflowing the queue and repeatedly muting output.
+Readback alone was insufficient validation. The final adapter measures the
+post-decimation rate and faults if it exceeds 1 MS/s by over 15% after two
+seconds. It saves/restores both PHY and FPGA sample rates and does not load
+or enable RX/TX FIR filters. NBFM uses
 the original +50 kHz translation, while WBFM uses +250 kHz and 50 µs
 de-emphasis. The same CaribouLite DSP provides mono WBFM; stereo/RDS are not
 implemented. The IIO adapter verifies the applied LO, PHY/ADC sample rate,
 bandwidth, gain mode and RX port before starting capture.
 
 Status adds `receiver_control_version: 1`, `mode`, `deemphasis_us`,
-`phy_rate_hz`, `hardware_decimation` and
+`phy_rate_hz`, `hardware_decimation`, `software_decimation` and
 `settings_applied`. Frequency fields describe the selected profile;
 `settings_applied` is true only while a hardware source is active, after
 successful IIO readback. It is false for idle/file replay, where no live radio
 readback is claimed. The [minimal desktop UI](../pluto_controller/README.md#minimal-receiver-ui)
 requires this capability and refuses older fixed-profile binaries.
+
+File replay defaults to 1 MS/s. `--input-rate 4000000` exercises the same
+software decimator on generated 4 MS/s IQ, then paces its 1 MS/s output. The
+native receiver integration check covers both input rates in both modes.
 
 States are `idle`, `running`, `completed` (finite input drained), and `fault`.
 After completion/fault the process remains available for status or a new start.

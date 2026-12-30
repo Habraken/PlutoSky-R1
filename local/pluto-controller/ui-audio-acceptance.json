@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-30",
+  "source": "user confirmation after sample-rate correction",
+  "mode": "nbfm",
+  "frequency_hz": 430100000,
+  "output_device": "MacBook Pro Speakers",
+  "volume": 0.14,
+  "user_response": "Audio or the test tone is audible",
+  "scope": "Audible playback restored in the minimal receiver UI; not new WBFM real-station acceptance."
+}

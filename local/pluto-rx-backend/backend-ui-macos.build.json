@@ -23,9 +23,10 @@
   "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin27.3.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin\n",
   "cariboulite_commit": "e6d2cd82359c3cf846c247f634e90cd550108a7e",
   "source_sha256": {
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "38224cf3036c324a1fab53b75e7544002bfd7ead88a973395af36d6d8a0af3f0",
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c": "74634d872b34b44aa16ba50b761868217a5eb903637cbf1a674d4bb336b1706d",
-    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.h": "88786e3e483c985fc1da7e73b3f3f0f2e2ad0d4b5a8006fa62ae48a12b9e65d3",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/backend.c": "611759c51bc2070337db806835fd50e06d4b70e0b1fbf94e03a5a34f3b6d24c3",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/decimator.h": "f5c772c7a0ec342dda4caf64f7a25aaff8cf8fe7ab18afe913b51f290e66d61c",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.c": "f3a4d8b9b4c431cba218942df4fb7dd589429378bc0789989fb8c2f03e40e3f7",
+    "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/source.h": "c9ee7928c3711e9ffd447f32f2c9c595f29bfc3c3f28d7c732e4169f921e0c42",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.c": "3368ed9c7be8f5afec24ad50ade457861ad5bb3325085d0c455962e13e226147",
     "/Users/janhabraken/src/PlutoSky-R1/tools/pluto_rx_backend/wire.h": "f8680a9e63c7ab30b69298588e21d46d69506456fa89ea2bc0d9990fbb24ee11",
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/alsa_sink.h": "93e507cd6edc24015659eac40f2981dac43484a01bd97ae360466bbdab958b1c",
@@ -89,5 +90,5 @@
     "/Users/janhabraken/src/cariboulite/software/libcariboulite/src/wbfm_demod.c": "8c9a307f0c67fd5c5b6ead184fce836320f0bc2ba6d0c61948b9f0c5785f2603"
   },
   "libraries_sha256": {},
-  "binary_sha256": "57b2dd28fe74e88a4f5156ada43dc74adcd6e130911e425e8dfd0b02edb36528"
+  "binary_sha256": "444ba25eb85cb455b093aa1acfdf8fac9c0af84e851c9db77a48a52645c386c0"
 }

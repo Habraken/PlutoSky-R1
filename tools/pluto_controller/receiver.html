@@ -29,7 +29,7 @@ input[type=range]{padding:12px 0;accent-color:#7ee1c2}.notice{color:#ffdc91}a{co
 <label>Volume <span id="volumeValue">40%</span><input id="volume" type="range" min="0" max="100" value="40"></label><button id="mute" aria-pressed="false">Mute</button></div>
 <p class="muted">Audio plays on the computer running the controller. Choose the output before starting.</p></section>
 <section><h2>Receiver health</h2><div class="metrics">
-<div class="metric">Audio buffer<b id="buffer">—</b></div><div class="metric">Transport drops<b id="drops">—</b></div><div class="metric">Playback underruns<b id="underruns">—</b></div><div class="metric">Session duration<b id="elapsed">—</b></div>
+<div class="metric">Audio buffer<b id="buffer">—</b></div><div class="metric">I/Q queue drops<b id="iqDrops">—</b></div><div class="metric">Transport drops<b id="drops">—</b></div><div class="metric">Playback underruns<b id="underruns">—</b></div><div class="metric">Session duration<b id="elapsed">—</b></div>
 <details><summary>Diagnostics</summary><pre id="diagnostics"></pre></details></section>
 <p class="muted">Use Stop before closing this page. Closing a browser tab does not stop reception. To exit the controller, press Ctrl+C in its terminal.</p>
 <script>
@@ -40,13 +40,14 @@ async function api(path,body){const r=await fetch(path,{headers:{'X-Receiver-Tok
 function modeNote(){$('modeNote').textContent=$('mode').value==='wbfm'?'Broadcast FM · mono · 50 µs de-emphasis.':'Narrowband FM voice reception.';}
 function buttons(busy){$('start').disabled=busy||connected;$('tune').disabled=busy||!connected;$('stop').disabled=busy||!connected;for(const id of ['host','backend','device'])$(id).disabled=busy||connected;}
 function render(s){connected=s.connected;
-if(!initialized){const d=s.defaults;for(const device of s.devices){const option=document.createElement('option');option.value=device.id;option.textContent=device.name;$('device').append(option);}for(const id of ['host','backend','mode','device'])$(id).value=d[id];$('frequency').value=d.frequency_mhz;$('volume').value=Math.round(d.volume*100);$('volumeValue').textContent=$('volume').value+'%';initialized=true;modeNote();}
+if(!initialized){const d=s.defaults;for(const device of s.devices){const option=document.createElement('option');option.value=device.id;option.textContent=device.name;$('device').append(option);}for(const id of ['host','backend','mode'])$(id).value=d[id];const selected=s.devices.find(device=>String(device.id)===String(d.device)||device.name===d.device);$('device').value=selected?selected.id:'';$('frequency').value=d.frequency_mhz;$('volume').value=Math.round(d.volume*100);$('volumeValue').textContent=$('volume').value+'%';initialized=true;modeNote();}
 $('state').textContent=s.busy?'Applying…':s.state==='receiving'?'Receiving':s.state==='error'?'Receiver error':s.state==='completed'?'Replay complete':'Stopped';
 $('error').textContent=s.error||actionError||s.audio_error||(s.test_sink?'Development mode: audio is discarded.':s.file_input?'Development mode: replaying IQ, not live RF.':'');
 const b=s.backend||{},p=s.playback||{};
 $('applied').textContent=connected&&b.signal_hz?`${(b.signal_hz/1e6).toFixed(6)} MHz · ${(b.mode||'').toUpperCase()} · ${b.settings_applied?'radio settings verified':'file replay'}`:'No active station';
 $('buffer').textContent=p.buffered_ms===undefined?'—':Math.round(p.buffered_ms)+' ms';
 $('drops').textContent=b.audio_transport_drops===undefined?'—':b.audio_transport_drops;
+$('iqDrops').textContent=b.queue_drops===undefined?'—':b.queue_drops;
 $('underruns').textContent=p.jitter_underruns===undefined?'—':p.jitter_underruns;
 $('elapsed').textContent=b.elapsed_seconds===undefined?'—':Math.round(b.elapsed_seconds)+' s';
 $('diagnostics').textContent=JSON.stringify({backend:b,playback:p,device_underflows:s.device_underflows},null,2);buttons(requestBusy||s.busy);}
