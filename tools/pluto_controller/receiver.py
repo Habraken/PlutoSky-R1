@@ -2,6 +2,7 @@
 import math
 import shlex
 import threading
+import time
 
 from controller import DiscardPlayback, Playback, Session
 from jitter import JitterBuffer
@@ -10,6 +11,29 @@ from profiles import RADIOS, connection
 
 class BusyError(RuntimeError):
     pass
+
+class CommandRejected(ValueError):
+    """A framed request rejection; the existing stream is still usable."""
+
+
+def squelch_feature(caps):
+    value = caps.get('noise_squelch') if caps else None
+    if not isinstance(value, dict) or value.get('version') != 1:return None
+    if 'noise_squelch' not in caps.get('controls', []) or value.get('modes') != ['nbfm']:return None
+    if any(type(value.get(k)) is not int for k in ('min_milli','max_milli','step_milli',
+                                                  'default_open_milli','default_close_milli')):return None
+    if not 1 <= value['min_milli'] <= value['default_open_milli'] < value['default_close_milli'] <= value['max_milli'] <= 8000:return None
+    if value['step_milli'] != 1 or value.get('default_enabled') is not False:return None
+    return value
+
+
+def squelch_settings(value):
+    if not isinstance(value, dict) or type(value.get('enabled')) is not bool:
+        raise ValueError('Provide an enabled flag and both squelch thresholds')
+    opening, closing = value.get('open_milli'), value.get('close_milli')
+    if type(opening) is not int or type(closing) is not int or not 1 <= opening < closing <= 8000:
+        raise ValueError('Noise thresholds must satisfy 0.001 ≤ open < close ≤ 8.000 RMS')
+    return {'enabled':value['enabled'], 'open_milli':opening, 'close_milli':closing}
 
 def capabilities(reply):
     value = reply.get('capabilities')
@@ -71,6 +95,7 @@ class Receiver:
                          'identity_file': identity_file,
                          'frequency_mhz': frequency_mhz, 'mode': mode,
                          'device': device, 'volume': volume}
+        self.defaults['squelch'] = {'enabled':False, 'open_milli':200, 'close_milli':300}
         self.local_backend = local_backend
         self.input_file = input_file
         self.discard = discard
@@ -86,6 +111,7 @@ class Receiver:
                           'error': None, 'backend': {}, 'playback': {},
                           'defaults': self.defaults, 'devices': devices,
                           'audio_error': audio_error, 'test_sink': discard,
+                          'squelch_feature': None,
                           'file_input': bool(input_file)}
         self._caps = None
         self._shutdown = threading.Event()
@@ -104,8 +130,28 @@ class Receiver:
         if timeout is None:
             timeout = 30 if text.startswith(('start', 'configure')) else 5
         reply = self.session.command(text, timeout=timeout)
+        if reply.get('error') and 'state' not in reply:
+            raise CommandRejected(reply['error'])
         if reply.get('error') or 'state' not in reply:
             raise RuntimeError(reply.get('error') or 'Invalid receiver reply')
+        return reply
+
+    def _set_squelch(self, settings):
+        feature = squelch_feature(self._caps)
+        if feature is None:raise ValueError('This backend/controller pair does not support noise squelch')
+        if not feature['min_milli'] <= settings['open_milli'] < settings['close_milli'] <= feature['max_milli']:
+            raise ValueError('Squelch thresholds are outside the backend limits')
+        reply = self._command('squelch %d %d %d' %
+                              (settings['enabled'], settings['open_milli'], settings['close_milli']))
+        deadline = time.monotonic()+5
+        while reply.get('squelch', {}).get('pending'):
+            if time.monotonic() >= deadline:raise RuntimeError('Squelch application timed out')
+            time.sleep(.01)
+            reply = self._command('status')
+        reported = reply.get('squelch', {})
+        if reported.get('requested') != settings or (
+                reply['state']=='running' and reply.get('mode')=='nbfm' and reported.get('applied') != settings):
+            raise RuntimeError('Squelch settings readback mismatch')
         return reply
 
     def _disconnect(self):
@@ -125,7 +171,7 @@ class Receiver:
                               backend=session.latest if session else self.snapshot()['backend'])
 
     def _connect(self, data):
-        self._publish(checked_target=None)
+        self._publish(checked_target=None, squelch_feature=None)
         radio = data.get('radio', self.defaults['radio'])
         if radio not in RADIOS:raise ValueError('Choose PlutoSky or CaribouLite')
         self.jitter = JitterBuffer()
@@ -154,7 +200,8 @@ class Receiver:
         if reply.get('radio_type', 'pluto') != radio:
             raise RuntimeError('The selected radio does not match the remote backend. Check the SSH destination and backend path.')
         self._caps = capabilities(reply)
-        self._publish(backend=reply, checked_target={key: data.get(key, self.defaults.get(key, '')) for key in
+        self._publish(backend=reply, squelch_feature=squelch_feature(self._caps),
+                      checked_target={key: data.get(key, self.defaults.get(key, '')) for key in
                       ('radio', 'host', 'backend', 'identity_file')})
 
     def execute(self, action, data):
@@ -165,6 +212,17 @@ class Receiver:
                 raise RuntimeError('Controller is shutting down')
             # Validate edits before stopping a working receiver.
             settings = tuning(data) if action in ('start', 'tune') else None
+            sq = squelch_settings(data['squelch']) if action in ('start','squelch') and 'squelch' in data else None
+            if action=='start' and sq is not None and sq['enabled'] and settings[1]!='nbfm':
+                raise ValueError('Noise squelch is unavailable in WBFM')
+            if action == 'squelch':
+                if sq is None:raise ValueError('Provide squelch settings')
+                if not self.session:raise ValueError('Start NBFM reception before applying squelch')
+                if squelch_feature(self._caps) is None:raise ValueError('Noise squelch is unavailable in this backend/controller pair')
+                if self.defaults['mode'] != 'nbfm':raise ValueError('Noise squelch is unavailable in WBFM')
+                feature = squelch_feature(self._caps)
+                if not feature['min_milli'] <= sq['open_milli'] < sq['close_milli'] <= feature['max_milli']:
+                    raise ValueError('Squelch thresholds are outside the backend limits')
             if action == 'tune':supported(settings, self._caps)
             if action == 'tune' and self.session and any(
                 key in data and data[key] != self.defaults.get(key, '')
@@ -173,7 +231,7 @@ class Receiver:
             volume = float(data.get('volume', self.defaults['volume']))
             if not math.isfinite(volume) or not 0 <= volume <= 1:
                 raise ValueError('Volume must be between 0 and 1')
-            if action not in ('start', 'stop', 'tune', 'volume', 'inspect'):
+            if action not in ('start', 'stop', 'tune', 'volume', 'inspect', 'squelch'):
                 raise ValueError('Unknown receiver action')
             if action in ('start', 'inspect') and self.session:
                 raise ValueError('Stop reception before connecting to another target')
@@ -189,6 +247,10 @@ class Receiver:
                     if self.sink:
                         self.sink.volume = volume
                     self.defaults = {**self.defaults, 'volume': volume}
+                elif action == 'squelch':
+                    reply = self._set_squelch(sq)
+                    self.defaults = {**self.defaults, 'squelch':sq}
+                    self._publish(backend=reply)
                 elif action == 'tune' and not self.session:
                     raise ValueError('Start reception before applying a new station')
                 else:
@@ -207,16 +269,29 @@ class Receiver:
                     hz, mode = settings
                     reply = self._command(f'configure {hz} {mode}')
                     if action == 'start':
+                        if sq is not None:
+                            if squelch_feature(self._caps):
+                                if sq['enabled'] and mode!='nbfm':raise ValueError('Noise squelch is unavailable in WBFM')
+                                self._set_squelch(sq)
+                            elif sq['enabled']:raise ValueError('This backend does not support noise squelch')
                         reply = self._command('start')
                     if reply['state'] != 'running':
                         raise RuntimeError('Receiver did not start')
                     self.defaults = {**self.defaults, **{k: data[k] for k in
                                      ('host', 'backend', 'device', 'radio', 'identity_file') if k in data},
                                      'frequency_mhz': str(hz / 1e6), 'mode': mode, 'volume': volume}
+                    if action == 'start' and sq is not None:self.defaults={**self.defaults,'squelch':sq}
                     self._publish(connected=True, state='receiving', backend=reply,
                                   playback=self.jitter.status(),
                                   output_stream=getattr(self.sink,'output_info',None))
                 self._publish(defaults=self.defaults)
+            except CommandRejected as exc:
+                if self.snapshot()['connected']:
+                    self._publish(error=str(exc))
+                else:
+                    self._disconnect()
+                    self._publish(state='error', error=str(exc))
+                raise
             except Exception as exc:
                 message = str(exc)
                 try:

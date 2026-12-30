@@ -125,6 +125,23 @@ def main():
             code, value = action('tune', frequency_mhz='145.5', mode='nbfm')
             assert code == 200 and value['backend']['signal_hz'] == 145_500_000, value
             assert value['backend']['mode'] == 'nbfm' and value['backend']['state'] == 'running'
+            if value.get('squelch_feature'):
+                time.sleep(.15)
+                epoch = receiver.session.epoch
+                enabled = {'enabled':True,'open_milli':200,'close_milli':300}
+                code, value = action('squelch', squelch=enabled)
+                assert code == 200 and value['backend']['squelch']['applied']==enabled, value
+                assert action('squelch', squelch={**enabled,'close_milli':100})[0] == 400
+                assert receiver.snapshot()['connected']
+                assert receiver.snapshot()['backend']['squelch']['applied']==enabled
+                code, value = action('squelch', squelch={**enabled,'enabled':False})
+                assert code == 200 and value['backend']['squelch']['gate']=='off',value
+                assert receiver.session.epoch == epoch
+                code, value = action('tune', mode='wbfm')
+                assert code == 200 and value['backend']['squelch']['gate']=='not_applicable',value
+                assert action('squelch', squelch=enabled)[0] == 400
+                assert receiver.snapshot()['connected']
+                results['squelch_api'] = 'Applied readback, invalid-setting preservation, no-restart updates and WBFM rejection passed'
             assert action('volume', volume=0)[0] == 200
             assert action('stop')[0] == 200 and not receiver.snapshot()['connected']
             assert action('start')[0] == 200

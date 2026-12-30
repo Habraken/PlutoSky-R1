@@ -69,6 +69,53 @@ session. Older Pluto backends without capabilities retain basic reception with
 an explicit legacy notice. Unknown capability versions and incompatible audio
 formats fail clearly before capture.
 
+## Noise-squelch extension (feature version 1)
+
+Backends advertise `noise_squelch` in `controls` and provide a separate
+`capabilities.noise_squelch` object. It declares feature `version: 1`, applicable
+`modes: ["nbfm"]`, default enabled=false, default opening/closing values, and
+integer min/max/step limits. Version 1 uses **0.001 normalized noise RMS** units:
+`open_milli=200` means 0.200 RMS. These are discriminator-noise values, not dBm,
+RF sensitivity claims or desktop audio levels. Valid values satisfy
+`1 <= open_milli < close_milli <= 8000`; defaults are 200/300 in the current DSP.
+
+The ordered control request is:
+
+```text
+squelch ENABLED OPEN_MILLI CLOSE_MILLI
+```
+
+`ENABLED` is 0 or 1. Parsing/range validation completes before any state changes.
+Enabling is rejected in WBFM; disabling may clear the saved NBFM preference.
+The DSP reads a coherent setting set at a block boundary without stopping RF or
+changing the stream epoch. Status reports:
+
+| `squelch` field | Meaning |
+| --- | --- |
+| `supported` | Whether the current mode supports the detector |
+| `requested` | Accepted enabled/open/close settings |
+| `applied` | Settings actually processed by the DSP; null while idle/inapplicable |
+| `pending` | Active NBFM DSP has not yet acknowledged the latest settings |
+| `gate` | off, open, closed, idle, pending or not_applicable |
+| `noise_rms` | Current normalized detector measurement; null when unavailable |
+| `muted_samples` | Samples processed with the squelch gain fully closed |
+
+The controller waits for applied readback on live updates, rather than treating
+an echoed request as proof of application. Framed command rejections are
+nonfatal and leave the existing stream/settings usable; transport faults or
+inconsistent applied readback still trigger cleanup. The UI distinguishes
+unapplied edits, pending application and the reported gate state. It hides the
+control for absent/unsupported feature versions and disables it in WBFM.
+
+Both radio adapters use the existing CaribouLite NBFM noise detector: raw 48-kHz
+discriminator samples before de-emphasis, audio filtering/gain and desktop volume,
+20-ms noise-power averaging, opening/closing qualification and hysteresis.
+Gate transitions fade over approximately 5 ms. Detection continues while bypassed;
+closed squelch transmits silence at the normal PCM rate, preserving playback
+clocking. Gaps/restarts reset detector history. WBFM bypasses the detector.
+Settings are session controls, not saved board assignments or profile credentials.
+New connections default off unless the user explicitly supplies enabled settings.
+
 ## UI and SSH behavior
 
 Select **Saved connection** to populate family, address, login, backend and

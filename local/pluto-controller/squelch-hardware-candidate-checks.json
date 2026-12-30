@@ -1,0 +1,1064 @@
+{
+  "audio": "discarded; test-band frequencies only",
+  "targets": {
+    "pluto": {
+      "discovery": {
+        "version": 1,
+        "available": true,
+        "model": "PlutoSky / AD9361",
+        "device_id": "",
+        "host": "plutosky",
+        "channel": "RX1",
+        "modes": [
+          "nbfm",
+          "wbfm"
+        ],
+        "frequency_ranges_hz": [
+          [
+            70000000,
+            5999750000
+          ]
+        ],
+        "controls": [
+          "rx",
+          "frequency",
+          "mode",
+          "noise_squelch"
+        ],
+        "noise_squelch": {
+          "version": 1,
+          "modes": [
+            "nbfm"
+          ],
+          "default_enabled": false,
+          "default_open_milli": 200,
+          "default_close_milli": 300,
+          "min_milli": 1,
+          "max_milli": 8000,
+          "step_milli": 1
+        },
+        "audio_rate_hz": 48000,
+        "audio_channels": 1,
+        "tx": false
+      },
+      "enabled": {
+        "schema_version": 1,
+        "receiver_control_version": 1,
+        "radio_type": "pluto",
+        "state": "running",
+        "error": "",
+        "rate_hz": 1000000,
+        "phy_rate_hz": 4000000,
+        "hardware_decimation": 1,
+        "software_decimation": 4,
+        "lo_hz": 430175000,
+        "signal_hz": 430125000,
+        "lo_readback_hz": 430175000,
+        "lo_error_hz": 0,
+        "mode": "nbfm",
+        "deemphasis_us": 0,
+        "settings_applied": true,
+        "queue_capacity": 32,
+        "queue_depth": 0,
+        "queue_max": 1,
+        "received_pairs": 4063232,
+        "enqueued_blocks": 406,
+        "processed_blocks": 405,
+        "processed_pairs": 4050000,
+        "pcm_samples": 194399,
+        "queue_drops": 0,
+        "dropped_pairs": 0,
+        "observed_gaps": 0,
+        "dsp_resets": 0,
+        "muted_samples": 4800,
+        "read_calls": 248,
+        "errors": 0,
+        "cancelled_blocks": 0,
+        "processing_budget_misses": 0,
+        "processing_max_ms": 7.32336,
+        "processing_wall_seconds": 1.772768,
+        "dsp_cpu_seconds": 1.840059,
+        "reader_cpu_seconds": 2.29063,
+        "read_max_ms": 24.652638,
+        "elapsed_seconds": 4.079992,
+        "audio_transport_drops": 0,
+        "hardware_lost_pairs": null,
+        "squelch": {
+          "supported": true,
+          "requested": {
+            "enabled": true,
+            "open_milli": 200,
+            "close_milli": 300
+          },
+          "applied": {
+            "enabled": true,
+            "open_milli": 200,
+            "close_milli": 300
+          },
+          "pending": false,
+          "gate": "closed",
+          "noise_rms": 1.254069,
+          "muted_samples": 96720
+        },
+        "capabilities": {
+          "version": 1,
+          "available": true,
+          "model": "PlutoSky / AD9361",
+          "device_id": "",
+          "host": "plutosky",
+          "channel": "RX1",
+          "modes": [
+            "nbfm",
+            "wbfm"
+          ],
+          "frequency_ranges_hz": [
+            [
+              70000000,
+              5999750000
+            ]
+          ],
+          "controls": [
+            "rx",
+            "frequency",
+            "mode",
+            "noise_squelch"
+          ],
+          "noise_squelch": {
+            "version": 1,
+            "modes": [
+              "nbfm"
+            ],
+            "default_enabled": false,
+            "default_open_milli": 200,
+            "default_close_milli": 300,
+            "min_milli": 1,
+            "max_milli": 8000,
+            "step_milli": 1
+          },
+          "audio_rate_hz": 48000,
+          "audio_channels": 1,
+          "tx": false
+        }
+      },
+      "threshold_update": {
+        "supported": true,
+        "requested": {
+          "enabled": true,
+          "open_milli": 120,
+          "close_milli": 180
+        },
+        "applied": {
+          "enabled": true,
+          "open_milli": 120,
+          "close_milli": 180
+        },
+        "pending": false,
+        "gate": "closed",
+        "noise_rms": 1.257532,
+        "muted_samples": 98640
+      },
+      "bypassed": {
+        "schema_version": 1,
+        "receiver_control_version": 1,
+        "radio_type": "pluto",
+        "state": "running",
+        "error": "",
+        "rate_hz": 1000000,
+        "phy_rate_hz": 4000000,
+        "hardware_decimation": 1,
+        "software_decimation": 4,
+        "lo_hz": 430175000,
+        "signal_hz": 430125000,
+        "lo_readback_hz": 430175000,
+        "lo_error_hz": 0,
+        "mode": "nbfm",
+        "deemphasis_us": 0,
+        "settings_applied": true,
+        "queue_capacity": 32,
+        "queue_depth": 0,
+        "queue_max": 1,
+        "received_pairs": 4128768,
+        "enqueued_blocks": 412,
+        "processed_blocks": 412,
+        "processed_pairs": 4120000,
+        "pcm_samples": 197759,
+        "queue_drops": 0,
+        "dropped_pairs": 0,
+        "observed_gaps": 0,
+        "dsp_resets": 0,
+        "muted_samples": 4800,
+        "read_calls": 252,
+        "errors": 0,
+        "cancelled_blocks": 0,
+        "processing_budget_misses": 0,
+        "processing_max_ms": 7.32336,
+        "processing_wall_seconds": 1.805678,
+        "dsp_cpu_seconds": 1.872431,
+        "reader_cpu_seconds": 2.327437,
+        "read_max_ms": 24.652638,
+        "elapsed_seconds": 4.147702,
+        "audio_transport_drops": 0,
+        "hardware_lost_pairs": null,
+        "squelch": {
+          "supported": true,
+          "requested": {
+            "enabled": false,
+            "open_milli": 120,
+            "close_milli": 180
+          },
+          "applied": {
+            "enabled": false,
+            "open_milli": 120,
+            "close_milli": 180
+          },
+          "pending": false,
+          "gate": "off",
+          "noise_rms": 1.25865,
+          "muted_samples": 99600
+        },
+        "capabilities": {
+          "version": 1,
+          "available": true,
+          "model": "PlutoSky / AD9361",
+          "device_id": "",
+          "host": "plutosky",
+          "channel": "RX1",
+          "modes": [
+            "nbfm",
+            "wbfm"
+          ],
+          "frequency_ranges_hz": [
+            [
+              70000000,
+              5999750000
+            ]
+          ],
+          "controls": [
+            "rx",
+            "frequency",
+            "mode",
+            "noise_squelch"
+          ],
+          "noise_squelch": {
+            "version": 1,
+            "modes": [
+              "nbfm"
+            ],
+            "default_enabled": false,
+            "default_open_milli": 200,
+            "default_close_milli": 300,
+            "min_milli": 1,
+            "max_milli": 8000,
+            "step_milli": 1
+          },
+          "audio_rate_hz": 48000,
+          "audio_channels": 1,
+          "tx": false
+        }
+      },
+      "stream_epoch_unchanged": true,
+      "wbfm": {
+        "schema_version": 1,
+        "receiver_control_version": 1,
+        "radio_type": "pluto",
+        "state": "running",
+        "error": "",
+        "rate_hz": 1000000,
+        "phy_rate_hz": 4000000,
+        "hardware_decimation": 1,
+        "software_decimation": 4,
+        "lo_hz": 430375000,
+        "signal_hz": 430125000,
+        "lo_readback_hz": 430374998,
+        "lo_error_hz": -2,
+        "mode": "wbfm",
+        "deemphasis_us": 50,
+        "settings_applied": true,
+        "queue_capacity": 32,
+        "queue_depth": 1,
+        "queue_max": 2,
+        "received_pairs": 2015232,
+        "enqueued_blocks": 201,
+        "processed_blocks": 199,
+        "processed_pairs": 1990000,
+        "pcm_samples": 95519,
+        "queue_drops": 0,
+        "dropped_pairs": 0,
+        "observed_gaps": 0,
+        "dsp_resets": 0,
+        "muted_samples": 4800,
+        "read_calls": 123,
+        "errors": 0,
+        "cancelled_blocks": 0,
+        "processing_budget_misses": 2,
+        "processing_max_ms": 10.767846,
+        "processing_wall_seconds": 1.886876,
+        "dsp_cpu_seconds": 1.920579,
+        "reader_cpu_seconds": 1.135386,
+        "read_max_ms": 22.701546,
+        "elapsed_seconds": 2.017811,
+        "audio_transport_drops": 0,
+        "hardware_lost_pairs": null,
+        "squelch": {
+          "supported": false,
+          "requested": {
+            "enabled": false,
+            "open_milli": 120,
+            "close_milli": 180
+          },
+          "applied": null,
+          "pending": false,
+          "gate": "not_applicable",
+          "noise_rms": null,
+          "muted_samples": 0
+        },
+        "capabilities": {
+          "version": 1,
+          "available": true,
+          "model": "PlutoSky / AD9361",
+          "device_id": "",
+          "host": "plutosky",
+          "channel": "RX1",
+          "modes": [
+            "nbfm",
+            "wbfm"
+          ],
+          "frequency_ranges_hz": [
+            [
+              70000000,
+              5999750000
+            ]
+          ],
+          "controls": [
+            "rx",
+            "frequency",
+            "mode",
+            "noise_squelch"
+          ],
+          "noise_squelch": {
+            "version": 1,
+            "modes": [
+              "nbfm"
+            ],
+            "default_enabled": false,
+            "default_open_milli": 200,
+            "default_close_milli": 300,
+            "min_milli": 1,
+            "max_milli": 8000,
+            "step_milli": 1
+          },
+          "audio_rate_hz": 48000,
+          "audio_channels": 1,
+          "tx": false
+        }
+      },
+      "graceful_stop": true
+    },
+    "pi4f": {
+      "discovery": {
+        "version": 1,
+        "available": true,
+        "model": "CaribouLite 6G",
+        "device_id": "f23c0015-fd1b-47b7-8314-f5c9e7de0ea7",
+        "host": "pi4f-trixie",
+        "channel": "HiF",
+        "modes": [
+          "nbfm",
+          "wbfm"
+        ],
+        "frequency_ranges_hz": [
+          [
+            70000000,
+            5999750000
+          ]
+        ],
+        "controls": [
+          "rx",
+          "frequency",
+          "mode",
+          "noise_squelch"
+        ],
+        "noise_squelch": {
+          "version": 1,
+          "modes": [
+            "nbfm"
+          ],
+          "default_enabled": false,
+          "default_open_milli": 200,
+          "default_close_milli": 300,
+          "min_milli": 1,
+          "max_milli": 8000,
+          "step_milli": 1
+        },
+        "audio_rate_hz": 48000,
+        "audio_channels": 1,
+        "tx": false
+      },
+      "enabled": {
+        "schema_version": 1,
+        "receiver_control_version": 1,
+        "radio_type": "cariboulite",
+        "state": "running",
+        "error": "",
+        "rate_hz": 1000000,
+        "phy_rate_hz": 1000000,
+        "hardware_decimation": 1,
+        "software_decimation": 1,
+        "lo_hz": 430175000,
+        "signal_hz": 430125000,
+        "lo_readback_hz": 430174999,
+        "lo_error_hz": -1,
+        "mode": "nbfm",
+        "deemphasis_us": 0,
+        "settings_applied": true,
+        "queue_capacity": 32,
+        "queue_depth": 0,
+        "queue_max": 3,
+        "received_pairs": 4062741,
+        "enqueued_blocks": 406,
+        "processed_blocks": 406,
+        "processed_pairs": 4060000,
+        "pcm_samples": 194879,
+        "queue_drops": 0,
+        "dropped_pairs": 0,
+        "observed_gaps": 0,
+        "dsp_resets": 0,
+        "muted_samples": 4800,
+        "read_calls": 124,
+        "errors": 0,
+        "cancelled_blocks": 0,
+        "processing_budget_misses": 0,
+        "processing_max_ms": 1.687547,
+        "processing_wall_seconds": 0.313666,
+        "dsp_cpu_seconds": 0.326007,
+        "reader_cpu_seconds": 0.058546,
+        "read_max_ms": 33.063949,
+        "elapsed_seconds": 4.078482,
+        "audio_transport_drops": 0,
+        "hardware_lost_pairs": null,
+        "squelch": {
+          "supported": true,
+          "requested": {
+            "enabled": true,
+            "open_milli": 200,
+            "close_milli": 300
+          },
+          "applied": {
+            "enabled": true,
+            "open_milli": 200,
+            "close_milli": 300
+          },
+          "pending": false,
+          "gate": "closed",
+          "noise_rms": 1.263854,
+          "muted_samples": 97200
+        },
+        "capabilities": {
+          "version": 1,
+          "available": true,
+          "model": "CaribouLite 6G",
+          "device_id": "f23c0015-fd1b-47b7-8314-f5c9e7de0ea7",
+          "host": "pi4f-trixie",
+          "channel": "HiF",
+          "modes": [
+            "nbfm",
+            "wbfm"
+          ],
+          "frequency_ranges_hz": [
+            [
+              70000000,
+              5999750000
+            ]
+          ],
+          "controls": [
+            "rx",
+            "frequency",
+            "mode",
+            "noise_squelch"
+          ],
+          "noise_squelch": {
+            "version": 1,
+            "modes": [
+              "nbfm"
+            ],
+            "default_enabled": false,
+            "default_open_milli": 200,
+            "default_close_milli": 300,
+            "min_milli": 1,
+            "max_milli": 8000,
+            "step_milli": 1
+          },
+          "audio_rate_hz": 48000,
+          "audio_channels": 1,
+          "tx": false
+        }
+      },
+      "threshold_update": {
+        "supported": true,
+        "requested": {
+          "enabled": true,
+          "open_milli": 120,
+          "close_milli": 180
+        },
+        "applied": {
+          "enabled": true,
+          "open_milli": 120,
+          "close_milli": 180
+        },
+        "pending": false,
+        "gate": "closed",
+        "noise_rms": 1.219369,
+        "muted_samples": 98640
+      },
+      "bypassed": {
+        "schema_version": 1,
+        "receiver_control_version": 1,
+        "radio_type": "cariboulite",
+        "state": "running",
+        "error": "",
+        "rate_hz": 1000000,
+        "phy_rate_hz": 1000000,
+        "hardware_decimation": 1,
+        "software_decimation": 1,
+        "lo_hz": 430175000,
+        "signal_hz": 430125000,
+        "lo_readback_hz": 430174999,
+        "lo_error_hz": -1,
+        "mode": "nbfm",
+        "deemphasis_us": 0,
+        "settings_applied": true,
+        "queue_capacity": 32,
+        "queue_depth": 0,
+        "queue_max": 3,
+        "received_pairs": 4128277,
+        "enqueued_blocks": 412,
+        "processed_blocks": 412,
+        "processed_pairs": 4120000,
+        "pcm_samples": 197759,
+        "queue_drops": 0,
+        "dropped_pairs": 0,
+        "observed_gaps": 0,
+        "dsp_resets": 0,
+        "muted_samples": 4800,
+        "read_calls": 126,
+        "errors": 0,
+        "cancelled_blocks": 0,
+        "processing_budget_misses": 0,
+        "processing_max_ms": 1.687713,
+        "processing_wall_seconds": 0.323675,
+        "dsp_cpu_seconds": 0.336311,
+        "reader_cpu_seconds": 0.060349,
+        "read_max_ms": 33.063949,
+        "elapsed_seconds": 4.142676,
+        "audio_transport_drops": 0,
+        "hardware_lost_pairs": null,
+        "squelch": {
+          "supported": true,
+          "requested": {
+            "enabled": false,
+            "open_milli": 120,
+            "close_milli": 180
+          },
+          "applied": {
+            "enabled": false,
+            "open_milli": 120,
+            "close_milli": 180
+          },
+          "pending": false,
+          "gate": "off",
+          "noise_rms": 1.332125,
+          "muted_samples": 98640
+        },
+        "capabilities": {
+          "version": 1,
+          "available": true,
+          "model": "CaribouLite 6G",
+          "device_id": "f23c0015-fd1b-47b7-8314-f5c9e7de0ea7",
+          "host": "pi4f-trixie",
+          "channel": "HiF",
+          "modes": [
+            "nbfm",
+            "wbfm"
+          ],
+          "frequency_ranges_hz": [
+            [
+              70000000,
+              5999750000
+            ]
+          ],
+          "controls": [
+            "rx",
+            "frequency",
+            "mode",
+            "noise_squelch"
+          ],
+          "noise_squelch": {
+            "version": 1,
+            "modes": [
+              "nbfm"
+            ],
+            "default_enabled": false,
+            "default_open_milli": 200,
+            "default_close_milli": 300,
+            "min_milli": 1,
+            "max_milli": 8000,
+            "step_milli": 1
+          },
+          "audio_rate_hz": 48000,
+          "audio_channels": 1,
+          "tx": false
+        }
+      },
+      "stream_epoch_unchanged": true,
+      "wbfm": {
+        "schema_version": 1,
+        "receiver_control_version": 1,
+        "radio_type": "cariboulite",
+        "state": "running",
+        "error": "",
+        "rate_hz": 1000000,
+        "phy_rate_hz": 1000000,
+        "hardware_decimation": 1,
+        "software_decimation": 1,
+        "lo_hz": 430375000,
+        "signal_hz": 430125000,
+        "lo_readback_hz": 430375000,
+        "lo_error_hz": 0,
+        "mode": "wbfm",
+        "deemphasis_us": 50,
+        "settings_applied": true,
+        "queue_capacity": 32,
+        "queue_depth": 0,
+        "queue_max": 3,
+        "received_pairs": 1998642,
+        "enqueued_blocks": 199,
+        "processed_blocks": 199,
+        "processed_pairs": 1990000,
+        "pcm_samples": 95519,
+        "queue_drops": 0,
+        "dropped_pairs": 0,
+        "observed_gaps": 0,
+        "dsp_resets": 0,
+        "muted_samples": 4800,
+        "read_calls": 61,
+        "errors": 0,
+        "cancelled_blocks": 0,
+        "processing_budget_misses": 0,
+        "processing_max_ms": 4.402226,
+        "processing_wall_seconds": 0.627358,
+        "dsp_cpu_seconds": 0.634774,
+        "reader_cpu_seconds": 0.040602,
+        "read_max_ms": 32.678882,
+        "elapsed_seconds": 2.01951,
+        "audio_transport_drops": 0,
+        "hardware_lost_pairs": null,
+        "squelch": {
+          "supported": false,
+          "requested": {
+            "enabled": false,
+            "open_milli": 120,
+            "close_milli": 180
+          },
+          "applied": null,
+          "pending": false,
+          "gate": "not_applicable",
+          "noise_rms": null,
+          "muted_samples": 0
+        },
+        "capabilities": {
+          "version": 1,
+          "available": true,
+          "model": "CaribouLite 6G",
+          "device_id": "f23c0015-fd1b-47b7-8314-f5c9e7de0ea7",
+          "host": "pi4f-trixie",
+          "channel": "HiF",
+          "modes": [
+            "nbfm",
+            "wbfm"
+          ],
+          "frequency_ranges_hz": [
+            [
+              70000000,
+              5999750000
+            ]
+          ],
+          "controls": [
+            "rx",
+            "frequency",
+            "mode",
+            "noise_squelch"
+          ],
+          "noise_squelch": {
+            "version": 1,
+            "modes": [
+              "nbfm"
+            ],
+            "default_enabled": false,
+            "default_open_milli": 200,
+            "default_close_milli": 300,
+            "min_milli": 1,
+            "max_milli": 8000,
+            "step_milli": 1
+          },
+          "audio_rate_hz": 48000,
+          "audio_channels": 1,
+          "tx": false
+        }
+      },
+      "graceful_stop": true
+    },
+    "pi0a": {
+      "discovery": {
+        "version": 1,
+        "available": true,
+        "model": "CaribouLite 6G",
+        "device_id": "c132d0e7-d7dd-457a-b105-4a5cd97e7e80",
+        "host": "pi0a-trixie",
+        "channel": "HiF",
+        "modes": [
+          "nbfm",
+          "wbfm"
+        ],
+        "frequency_ranges_hz": [
+          [
+            70000000,
+            5999750000
+          ]
+        ],
+        "controls": [
+          "rx",
+          "frequency",
+          "mode",
+          "noise_squelch"
+        ],
+        "noise_squelch": {
+          "version": 1,
+          "modes": [
+            "nbfm"
+          ],
+          "default_enabled": false,
+          "default_open_milli": 200,
+          "default_close_milli": 300,
+          "min_milli": 1,
+          "max_milli": 8000,
+          "step_milli": 1
+        },
+        "audio_rate_hz": 48000,
+        "audio_channels": 1,
+        "tx": false
+      },
+      "enabled": {
+        "schema_version": 1,
+        "receiver_control_version": 1,
+        "radio_type": "cariboulite",
+        "state": "running",
+        "error": "",
+        "rate_hz": 1000000,
+        "phy_rate_hz": 1000000,
+        "hardware_decimation": 1,
+        "software_decimation": 1,
+        "lo_hz": 430175000,
+        "signal_hz": 430125000,
+        "lo_readback_hz": 430174999,
+        "lo_error_hz": -1,
+        "mode": "nbfm",
+        "deemphasis_us": 0,
+        "settings_applied": true,
+        "queue_capacity": 32,
+        "queue_depth": 0,
+        "queue_max": 3,
+        "received_pairs": 4063232,
+        "enqueued_blocks": 406,
+        "processed_blocks": 406,
+        "processed_pairs": 4060000,
+        "pcm_samples": 194879,
+        "queue_drops": 0,
+        "dropped_pairs": 0,
+        "observed_gaps": 0,
+        "dsp_resets": 0,
+        "muted_samples": 4800,
+        "read_calls": 124,
+        "errors": 0,
+        "cancelled_blocks": 0,
+        "processing_budget_misses": 0,
+        "processing_max_ms": 3.088914,
+        "processing_wall_seconds": 0.903043,
+        "dsp_cpu_seconds": 0.93383,
+        "reader_cpu_seconds": 0.140264,
+        "read_max_ms": 32.92706,
+        "elapsed_seconds": 4.083283,
+        "audio_transport_drops": 0,
+        "hardware_lost_pairs": null,
+        "squelch": {
+          "supported": true,
+          "requested": {
+            "enabled": true,
+            "open_milli": 200,
+            "close_milli": 300
+          },
+          "applied": {
+            "enabled": true,
+            "open_milli": 200,
+            "close_milli": 300
+          },
+          "pending": false,
+          "gate": "closed",
+          "noise_rms": 1.223678,
+          "muted_samples": 97200
+        },
+        "capabilities": {
+          "version": 1,
+          "available": true,
+          "model": "CaribouLite 6G",
+          "device_id": "c132d0e7-d7dd-457a-b105-4a5cd97e7e80",
+          "host": "pi0a-trixie",
+          "channel": "HiF",
+          "modes": [
+            "nbfm",
+            "wbfm"
+          ],
+          "frequency_ranges_hz": [
+            [
+              70000000,
+              5999750000
+            ]
+          ],
+          "controls": [
+            "rx",
+            "frequency",
+            "mode",
+            "noise_squelch"
+          ],
+          "noise_squelch": {
+            "version": 1,
+            "modes": [
+              "nbfm"
+            ],
+            "default_enabled": false,
+            "default_open_milli": 200,
+            "default_close_milli": 300,
+            "min_milli": 1,
+            "max_milli": 8000,
+            "step_milli": 1
+          },
+          "audio_rate_hz": 48000,
+          "audio_channels": 1,
+          "tx": false
+        }
+      },
+      "threshold_update": {
+        "supported": true,
+        "requested": {
+          "enabled": true,
+          "open_milli": 120,
+          "close_milli": 180
+        },
+        "applied": {
+          "enabled": true,
+          "open_milli": 120,
+          "close_milli": 180
+        },
+        "pending": false,
+        "gate": "closed",
+        "noise_rms": 1.312527,
+        "muted_samples": 98640
+      },
+      "bypassed": {
+        "schema_version": 1,
+        "receiver_control_version": 1,
+        "radio_type": "cariboulite",
+        "state": "running",
+        "error": "",
+        "rate_hz": 1000000,
+        "phy_rate_hz": 1000000,
+        "hardware_decimation": 1,
+        "software_decimation": 1,
+        "lo_hz": 430175000,
+        "signal_hz": 430125000,
+        "lo_readback_hz": 430174999,
+        "lo_error_hz": -1,
+        "mode": "nbfm",
+        "deemphasis_us": 0,
+        "settings_applied": true,
+        "queue_capacity": 32,
+        "queue_depth": 0,
+        "queue_max": 3,
+        "received_pairs": 4128768,
+        "enqueued_blocks": 412,
+        "processed_blocks": 412,
+        "processed_pairs": 4120000,
+        "pcm_samples": 197759,
+        "queue_drops": 0,
+        "dropped_pairs": 0,
+        "observed_gaps": 0,
+        "dsp_resets": 0,
+        "muted_samples": 4800,
+        "read_calls": 126,
+        "errors": 0,
+        "cancelled_blocks": 0,
+        "processing_budget_misses": 0,
+        "processing_max_ms": 3.088914,
+        "processing_wall_seconds": 0.921005,
+        "dsp_cpu_seconds": 0.952389,
+        "reader_cpu_seconds": 0.143091,
+        "read_max_ms": 32.92706,
+        "elapsed_seconds": 4.148704,
+        "audio_transport_drops": 0,
+        "hardware_lost_pairs": null,
+        "squelch": {
+          "supported": true,
+          "requested": {
+            "enabled": false,
+            "open_milli": 120,
+            "close_milli": 180
+          },
+          "applied": {
+            "enabled": false,
+            "open_milli": 120,
+            "close_milli": 180
+          },
+          "pending": false,
+          "gate": "off",
+          "noise_rms": 1.26209,
+          "muted_samples": 98640
+        },
+        "capabilities": {
+          "version": 1,
+          "available": true,
+          "model": "CaribouLite 6G",
+          "device_id": "c132d0e7-d7dd-457a-b105-4a5cd97e7e80",
+          "host": "pi0a-trixie",
+          "channel": "HiF",
+          "modes": [
+            "nbfm",
+            "wbfm"
+          ],
+          "frequency_ranges_hz": [
+            [
+              70000000,
+              5999750000
+            ]
+          ],
+          "controls": [
+            "rx",
+            "frequency",
+            "mode",
+            "noise_squelch"
+          ],
+          "noise_squelch": {
+            "version": 1,
+            "modes": [
+              "nbfm"
+            ],
+            "default_enabled": false,
+            "default_open_milli": 200,
+            "default_close_milli": 300,
+            "min_milli": 1,
+            "max_milli": 8000,
+            "step_milli": 1
+          },
+          "audio_rate_hz": 48000,
+          "audio_channels": 1,
+          "tx": false
+        }
+      },
+      "stream_epoch_unchanged": true,
+      "wbfm": {
+        "schema_version": 1,
+        "receiver_control_version": 1,
+        "radio_type": "cariboulite",
+        "state": "running",
+        "error": "",
+        "rate_hz": 1000000,
+        "phy_rate_hz": 1000000,
+        "hardware_decimation": 1,
+        "software_decimation": 1,
+        "lo_hz": 430375000,
+        "signal_hz": 430125000,
+        "lo_readback_hz": 430375000,
+        "lo_error_hz": 0,
+        "mode": "wbfm",
+        "deemphasis_us": 50,
+        "settings_applied": true,
+        "queue_capacity": 32,
+        "queue_depth": 0,
+        "queue_max": 3,
+        "received_pairs": 1998847,
+        "enqueued_blocks": 199,
+        "processed_blocks": 199,
+        "processed_pairs": 1990000,
+        "pcm_samples": 95519,
+        "queue_drops": 0,
+        "dropped_pairs": 0,
+        "observed_gaps": 0,
+        "dsp_resets": 0,
+        "muted_samples": 4800,
+        "read_calls": 61,
+        "errors": 0,
+        "cancelled_blocks": 0,
+        "processing_budget_misses": 0,
+        "processing_max_ms": 8.909761,
+        "processing_wall_seconds": 1.245429,
+        "dsp_cpu_seconds": 1.260527,
+        "reader_cpu_seconds": 0.067186,
+        "read_max_ms": 32.692737,
+        "elapsed_seconds": 2.01481,
+        "audio_transport_drops": 0,
+        "hardware_lost_pairs": null,
+        "squelch": {
+          "supported": false,
+          "requested": {
+            "enabled": false,
+            "open_milli": 120,
+            "close_milli": 180
+          },
+          "applied": null,
+          "pending": false,
+          "gate": "not_applicable",
+          "noise_rms": null,
+          "muted_samples": 0
+        },
+        "capabilities": {
+          "version": 1,
+          "available": true,
+          "model": "CaribouLite 6G",
+          "device_id": "c132d0e7-d7dd-457a-b105-4a5cd97e7e80",
+          "host": "pi0a-trixie",
+          "channel": "HiF",
+          "modes": [
+            "nbfm",
+            "wbfm"
+          ],
+          "frequency_ranges_hz": [
+            [
+              70000000,
+              5999750000
+            ]
+          ],
+          "controls": [
+            "rx",
+            "frequency",
+            "mode",
+            "noise_squelch"
+          ],
+          "noise_squelch": {
+            "version": 1,
+            "modes": [
+              "nbfm"
+            ],
+            "default_enabled": false,
+            "default_open_milli": 200,
+            "default_close_milli": 300,
+            "min_milli": 1,
+            "max_milli": 8000,
+            "step_milli": 1
+          },
+          "audio_rate_hz": 48000,
+          "audio_channels": 1,
+          "tx": false
+        }
+      },
+      "graceful_stop": true
+    }
+  }
+}

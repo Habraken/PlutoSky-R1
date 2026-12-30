@@ -8,7 +8,9 @@ wrap or replace the existing CaribouLite terminal RX/TX application.
 First supported configuration: CaribouLite **6G**, **HiF antenna port**, native
 **1 MS/s**, NBFM and mono WBFM. The shared UI currently accepts 70–5999.75 MHz;
 the SDK additionally validates the actual offset tuner frequency. S1G/ISM,
-additional modes, squelch, TX and full control parity remain future work.
+additional modes, carrier/selective squelch, TX and full control parity remain future work.
+The shared NBFM noise squelch uses the same detector on CaribouLite and Pluto,
+with live verified settings and uninterrupted PCM framing while the gate is closed.
 
 ## Build and install
 
@@ -120,3 +122,11 @@ Jan subsequently confirmed working audible reception on Pi0a, then reported
 both at the beginning of the session. This is sustained listening acceptance
 with early playback events, not a zero-event run or a proven startup cause.
 Evidence: `local/pluto-controller/pi0a-listening-acceptance.json`.
+
+Shared noise-squelch candidates and final installed builds subsequently passed
+the same live enable/threshold/bypass/readback tests on Pi4f, Pi0a and Pluto.
+Invalid commands preserved reception, squelch changes kept the stream epoch,
+and WBFM correctly bypassed/rejected enabling it. No reported queue/transport
+drops or gaps occurred in these test-band checks; audio was discarded. Reports:
+`local/pluto-controller/squelch-hardware-*-checks.json`. Audible squelch behavior
+on real stations remains a user acceptance check.

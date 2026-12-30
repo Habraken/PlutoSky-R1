@@ -4,6 +4,7 @@
 #include "audio_demod.h"
 #include "source.h"
 #include "wire.h"
+#include "squelch.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
@@ -51,6 +52,9 @@ typedef struct {
     uint32_t epoch;
     long long signal_hz;
     audio_demod_mode_t mode;
+    rx_squelch_settings squelch_requested, squelch_applied;
+    rx_squelch_result squelch_result;
+    uint64_t squelch_revision, squelch_applied_revision, squelch_muted;
 } backend;
 static long long offset_hz(const backend *b){return b->mode==AUDIO_DEMOD_WBFM?250000:50000;}
 static volatile sig_atomic_t interrupted;
@@ -123,23 +127,28 @@ finished:
 }
 static int16_t quantize(double x){return x>32767?32767:x< -32768?-32768:(int16_t)lrint(x);}
 static void *worker_main(void *arg) {
-    backend *b=arg;frame *f=malloc(sizeof(*f));int16_t pcm[AUDIO_CAP];
+    backend *b=arg;frame *f=malloc(sizeof(*f));int16_t pcm[AUDIO_CAP];float raw[AUDIO_CAP];
     if(!f){fail(b,"DSP allocation failed");atomic_store(&b->worker_done,true);return NULL;}
     uint64_t expected=0,osc_samples=0,audio_sequence=0;size_t warmup=4800;
     const double mix_hz=b->input?offset_hz(b):source_lo_readback(b->source)-b->signal_hz;
     const double angle=2*acos(-1.0)*mix_hz/RF_RATE;
     const double ci=cos(angle),cq=sin(angle);
     double oi=1,oq=0,cpu=now(CLOCK_THREAD_CPUTIME_ID);
+    rx_squelch detector;
+    pthread_mutex_lock(&b->mutex);rx_squelch_settings sq=b->squelch_requested;pthread_mutex_unlock(&b->mutex);
+    rx_squelch_reset(&detector,sq);
     for(;;) {
         pthread_mutex_lock(&b->mutex);
         while(!b->count&&!b->producer_done&&!atomic_load(&b->stop))pthread_cond_wait(&b->available,&b->mutex);
         if(atomic_load(&b->stop)||(!b->count&&b->producer_done)){pthread_mutex_unlock(&b->mutex);break;}
         *f=b->queue[b->head];b->head=(b->head+1)%b->capacity;b->count--;
+        sq=b->squelch_requested;uint64_t sq_revision=b->squelch_revision;
         pthread_mutex_unlock(&b->mutex);
         double start=now(CLOCK_MONOTONIC);
         bool gap=f->index!=expected;
         if(gap) {
             audio_demod_reset(b->dsp);oi=1;oq=0;osc_samples=0;warmup=4800;
+            rx_squelch_reset(&detector,sq);
             pthread_mutex_lock(&b->mutex);b->stats.gaps++;b->stats.resets++;pthread_mutex_unlock(&b->mutex);
         }
         expected=f->index+f->count;
@@ -149,8 +158,11 @@ static void *worker_main(void *arg) {
             double next=oi*ci-oq*cq;oq=oi*cq+oq*ci;oi=next;
             if((++osc_samples&4095)==0){double norm=hypot(oi,oq);oi/=norm;oq/=norm;}
         }
-        audio_demod_result_t r=audio_demod_process(b->dsp,f->iq,f->count,pcm,AUDIO_CAP,0);
+        bool nbfm=b->mode==AUDIO_DEMOD_NBFM;
+        audio_demod_result_t r=audio_demod_process_with_raw(b->dsp,f->iq,f->count,pcm,nbfm?raw:NULL,AUDIO_CAP,0);
         if(r.error||r.consumed!=f->count){fail(b,"DSP progress error");break;}
+        rx_squelch_result sq_result={0};
+        if(nbfm)sq_result=rx_squelch_process(&detector,sq,raw,pcm,r.produced);
         size_t muted=r.produced<warmup?r.produced:warmup;
         memset(pcm,0,muted*sizeof(*pcm));warmup-=muted;
         double elapsed=now(CLOCK_MONOTONIC)-start;
@@ -161,6 +173,8 @@ static void *worker_main(void *arg) {
             audio_sequence+=r.produced;
         }
         pthread_mutex_lock(&b->mutex);
+        b->squelch_applied=sq;b->squelch_applied_revision=sq_revision;
+        b->squelch_result=sq_result;b->squelch_muted+=sq_result.muted_samples;
         b->stats.processed++;b->stats.processed_pairs+=f->count;b->stats.pcm+=r.produced;b->stats.muted+=muted;
         b->stats.dsp_wall+=elapsed;if(elapsed>b->stats.dsp_max)b->stats.dsp_max=elapsed;
         if(elapsed>f->count/(double)RF_RATE)b->stats.budget_misses++;
@@ -200,6 +214,7 @@ static FILE *open_pcm(backend *b) {
 static void start_backend(backend *b) {
     if(b->active)return;
     b->state="idle";b->error[0]=0;b->stats=(statistics){0};b->head=b->count=0;b->producer_done=false;
+    b->squelch_applied_revision=0;b->squelch_result=(rx_squelch_result){0};b->squelch_muted=0;
     atomic_store(&b->stop,false);atomic_store(&b->worker_done,false);
     b->source=source_open(b->input,b->signal_hz+offset_hz(b),b->input_rate,true,b->error,sizeof(b->error));
     if(!b->source){b->state="fault";return;}
@@ -244,6 +259,21 @@ static void status(backend *b,char *out,size_t cap) {
         described=true;
     }
     pthread_mutex_lock(&b->mutex);statistics s=b->stats;size_t depth=b->count;
+    bool sq_supported=b->mode==AUDIO_DEMOD_NBFM;
+    bool sq_pending=b->active&&sq_supported&&b->squelch_applied_revision!=b->squelch_revision;
+    rx_squelch_settings desired=b->squelch_requested,applied=b->squelch_applied,defaults=rx_squelch_defaults();
+    char sq_applied[160]="null",sq_rms[32]="null",sq_report[640];
+    if(b->active&&sq_supported&&b->squelch_applied_revision)
+        snprintf(sq_applied,sizeof(sq_applied),"{\"enabled\":%s,\"open_milli\":%u,\"close_milli\":%u}",
+                 applied.enabled?"true":"false",applied.open_milli,applied.close_milli);
+    if(b->active&&sq_supported&&b->squelch_result.valid)
+        snprintf(sq_rms,sizeof(sq_rms),"%.6f",b->squelch_result.noise_rms);
+    const char *sq_gate=!sq_supported?"not_applicable":!b->active?"idle":sq_pending?"pending":
+                        !applied.enabled?"off":b->squelch_result.gate_open?"open":"closed";
+    snprintf(sq_report,sizeof(sq_report),"{\"supported\":%s,\"requested\":{\"enabled\":%s,\"open_milli\":%u,\"close_milli\":%u},"
+        "\"applied\":%s,\"pending\":%s,\"gate\":\"%s\",\"noise_rms\":%s,\"muted_samples\":%"PRIu64"}",
+        sq_supported?"true":"false",desired.enabled?"true":"false",desired.open_milli,desired.close_milli,
+        sq_applied,sq_pending?"true":"false",sq_gate,sq_rms,b->squelch_muted);
     char lo_actual[32]="null",lo_error[32]="null";
     if(b->active&&!b->input) {
         long long actual=source_lo_readback(b->source);
@@ -258,10 +288,13 @@ static void status(backend *b,char *out,size_t cap) {
         "\"read_calls\":%"PRIu64",\"errors\":%"PRIu64",\"cancelled_blocks\":%"PRIu64","
         "\"processing_budget_misses\":%"PRIu64",\"processing_max_ms\":%.6f,"
         "\"processing_wall_seconds\":%.6f,\"dsp_cpu_seconds\":%.6f,\"reader_cpu_seconds\":%.6f,"
-        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,"
+        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,\"squelch\":%s,"
         "\"capabilities\":{\"version\":1,\"available\":%s,\"model\":\"%s\",\"device_id\":\"%s\",\"host\":\"%s\","
         "\"channel\":\"%s\",\"modes\":[\"nbfm\",\"wbfm\"],\"frequency_ranges_hz\":[[70000000,5999750000]],"
-        "\"controls\":[\"rx\",\"frequency\",\"mode\"],\"audio_rate_hz\":48000,\"audio_channels\":1,\"tx\":false}}\n",
+        "\"controls\":[\"rx\",\"frequency\",\"mode\",\"noise_squelch\"],"
+        "\"noise_squelch\":{\"version\":1,\"modes\":[\"nbfm\"],\"default_enabled\":false,\"default_open_milli\":%u,"
+        "\"default_close_milli\":%u,\"min_milli\":1,\"max_milli\":8000,\"step_milli\":1},"
+        "\"audio_rate_hz\":48000,\"audio_channels\":1,\"tx\":false}}\n",
         profile->name,b->state,b->error,b->input?b->input_rate:profile->phy_rate_hz,
         b->input?(b->input_rate==4000000?4:1):profile->software_decimation,
         b->signal_hz+offset_hz(b),b->signal_hz,lo_actual,lo_error,audio_demod_mode_name(b->mode),
@@ -269,9 +302,9 @@ static void status(backend *b,char *out,size_t cap) {
         b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
         s.drops,s.dropped_pairs,s.gaps,s.resets,s.muted,s.reads,s.errors,s.cancelled,
         s.budget_misses,s.dsp_max*1000,s.dsp_wall,s.dsp_cpu,s.reader_cpu,s.read_max*1000,
-        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),
+        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),sq_report,
         (b->input||available)?"true":"false",model,device_id,hostname,
-        !strcmp(profile->name,"cariboulite")?"HiF":"RX1");
+        !strcmp(profile->name,"cariboulite")?"HiF":"RX1",defaults.open_milli,defaults.close_milli);
     pthread_mutex_unlock(&b->mutex);
 }
 static int address(const char *path,struct sockaddr_un *a) {
@@ -288,7 +321,22 @@ static int client(const char *path,const char *command) {
     close(fd);return got<0?1:0;
 }
 static bool dispatch(backend *b,const char *command,bool *quit) {
-    if(!strncmp(command,"configure ",10)) {
+    if(!strncmp(command,"squelch ",8)) {
+        unsigned values[3];const char *p=command+8;
+        for(unsigned j=0;j<3;j++) {
+            if(*p<'0'||*p>'9')return false;
+            char *end;errno=0;unsigned long value=strtoul(p,&end,10);
+            if(errno||value>8000||*end!=(j==2?'\0':' '))return false;
+            values[j]=(unsigned)value;p=end+(j!=2);
+        }
+        if(values[0]>1)return false;
+        rx_squelch_settings sq={values[0]!=0,values[1],values[2]};
+        if(!rx_squelch_valid(sq)||(sq.enabled&&b->mode!=AUDIO_DEMOD_NBFM))return false;
+        pthread_mutex_lock(&b->mutex);
+        b->squelch_requested=sq;b->squelch_revision++;
+        pthread_mutex_unlock(&b->mutex);
+    }
+    else if(!strncmp(command,"configure ",10)) {
         char *end;audio_demod_mode_t parsed;errno=0;
         long long hz=strtoll(command+10,&end,10);
         if(errno||command[10]<'0'||command[10]>'9'||*end!=' '||
@@ -342,6 +390,7 @@ int main(int argc,char **argv) {
     backend b={.mutex=PTHREAD_MUTEX_INITIALIZER,.available=PTHREAD_COND_INITIALIZER,.capacity=32,
         .state="idle",.signal_hz=430100000,.mode=AUDIO_DEMOD_NBFM,.input_rate=1000000};
     atomic_init(&b.stop,false);atomic_init(&b.worker_done,false);
+    b.squelch_requested=rx_squelch_defaults();b.squelch_revision=1;
     const char *path=NULL,*command=NULL;
     bool stdio=false,check_config=false;
     for(int i=1;i<argc;i++) {

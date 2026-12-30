@@ -1,0 +1,175 @@
+{
+  "connected": true,
+  "busy": false,
+  "state": "receiving",
+  "error": null,
+  "backend": {
+    "schema_version": 1,
+    "receiver_control_version": 1,
+    "radio_type": "cariboulite",
+    "state": "running",
+    "error": "",
+    "rate_hz": 1000000,
+    "phy_rate_hz": 1000000,
+    "hardware_decimation": 1,
+    "software_decimation": 1,
+    "lo_hz": 92850000,
+    "signal_hz": 92600000,
+    "lo_readback_hz": 92849998,
+    "lo_error_hz": -2,
+    "mode": "wbfm",
+    "deemphasis_us": 50,
+    "settings_applied": true,
+    "queue_capacity": 32,
+    "queue_depth": 0,
+    "queue_max": 4,
+    "received_pairs": 2143551488,
+    "enqueued_blocks": 214355,
+    "processed_blocks": 214355,
+    "processed_pairs": 2143550000,
+    "pcm_samples": 102890399,
+    "queue_drops": 0,
+    "dropped_pairs": 0,
+    "observed_gaps": 0,
+    "dsp_resets": 0,
+    "muted_samples": 4800,
+    "read_calls": 65416,
+    "errors": 0,
+    "cancelled_blocks": 0,
+    "processing_budget_misses": 5,
+    "processing_max_ms": 10.2951,
+    "processing_wall_seconds": 1328.723968,
+    "dsp_cpu_seconds": 1344.538444,
+    "reader_cpu_seconds": 69.656826,
+    "read_max_ms": 33.677048,
+    "elapsed_seconds": 2143.5795,
+    "audio_transport_drops": 0,
+    "hardware_lost_pairs": null,
+    "capabilities": {
+      "version": 1,
+      "available": true,
+      "model": "CaribouLite 6G",
+      "device_id": "c132d0e7-d7dd-457a-b105-4a5cd97e7e80",
+      "host": "pi0a-trixie",
+      "channel": "HiF",
+      "modes": [
+        "nbfm",
+        "wbfm"
+      ],
+      "frequency_ranges_hz": [
+        [
+          70000000,
+          5999750000
+        ]
+      ],
+      "controls": [
+        "rx",
+        "frequency",
+        "mode"
+      ],
+      "audio_rate_hz": 48000,
+      "audio_channels": 1,
+      "tx": false
+    }
+  },
+  "playback": {
+    "buffered_ms": 254.02083333333334,
+    "target_ms": 250.0,
+    "base_target_ms": 150.0,
+    "max_target_ms": 300.0,
+    "target_increases": 2,
+    "capacity_ms": 500.0,
+    "primed": true,
+    "clock_correction_ppm": 10.483318451104395,
+    "jitter_underruns": 2,
+    "jitter_overflows": 1,
+    "dropped_samples": 23521,
+    "buffer_resets": 1,
+    "startup_silence_samples": 87840,
+    "rendered_samples": 102852101,
+    "callback_lock_misses": 0,
+    "max_packet_gap_ms": 722.5849999995262,
+    "max_callback_gap_ms": 14.74308300021221,
+    "last_underrun": {
+      "available_audio_ms": 2.2708333333333335,
+      "missing_audio_ms": 7.729166666666667,
+      "since_last_packet_ms": 203.37191600265214,
+      "callback_gap_ms": 9.99029100057669,
+      "target_before_ms": 200.0
+    }
+  },
+  "defaults": {
+    "host": "pi@192.168.6.69",
+    "backend": "/home/pi/.local/bin/cariboulite-rx-backend",
+    "radio": "cariboulite",
+    "identity_file": "/Users/janhabraken/.ssh/id_ed25519_pi0a_trixie",
+    "frequency_mhz": "92.6",
+    "mode": "wbfm",
+    "device": "5",
+    "volume": 1.0
+  },
+  "devices": [
+    {
+      "id": 1,
+      "name": "Jan\u2019s AirPods Max"
+    },
+    {
+      "id": 2,
+      "name": "Apple TV"
+    },
+    {
+      "id": 4,
+      "name": "MacBook Pro Speakers"
+    },
+    {
+      "id": 5,
+      "name": "Loopback Audio"
+    }
+  ],
+  "audio_error": null,
+  "test_sink": false,
+  "file_input": false,
+  "checked_target": {
+    "radio": "cariboulite",
+    "host": "pi@192.168.6.69",
+    "backend": "/home/pi/.local/bin/cariboulite-rx-backend",
+    "identity_file": "/Users/janhabraken/.ssh/id_ed25519_pi0a_trixie"
+  },
+  "output_stream": {
+    "name": "Loopback Audio",
+    "device_id": 5,
+    "channels": 1,
+    "samplerate": 48000,
+    "blocksize": 480,
+    "requested_latency": "low",
+    "output_latency_seconds": 0.01,
+    "previous_open_errors": []
+  },
+  "device_underflows": 0,
+  "connection_profiles": [
+    {
+      "id": "11794e1e1eab440cb12af2436891d3ac",
+      "name": "PlutoSky \u00b7 LAN",
+      "radio": "pluto",
+      "host": "radio@192.168.6.97",
+      "backend": "/run/plutosky/backend",
+      "identity_file": ""
+    },
+    {
+      "id": "acabee3a80cd48a8897f746839da19f7",
+      "name": "CaribouLite \u00b7 pi4f",
+      "radio": "cariboulite",
+      "host": "pi@192.168.6.163",
+      "backend": "/home/pi/.local/bin/cariboulite-rx-backend",
+      "identity_file": ""
+    },
+    {
+      "id": "a925d311777748f2ba61e3164041d81e",
+      "name": "CaribouLite \u00b7 pi0a",
+      "radio": "cariboulite",
+      "host": "pi@192.168.6.69",
+      "backend": "/home/pi/.local/bin/cariboulite-rx-backend",
+      "identity_file": "/Users/janhabraken/.ssh/id_ed25519_pi0a_trixie"
+    }
+  ]
+}

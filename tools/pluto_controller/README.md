@@ -31,6 +31,14 @@ prefills the CaribouLite backend path; `--backend` overrides either default.
 Use `--ssh-config PATH` for per-host SSH keys and pinned identities when switching
 between radios. CaribouLite TX and full feature parity are not implemented here.
 
+After Check connection (or Start), compatible backends expose **NBFM noise
+squelch**. Select On/Off and Apply squelch while receiving; updates do not retune
+or restart the stream. Advanced opening/closing RMS thresholds use 0.001 steps;
+lower values require quieter signals, and open must remain below close. Applied
+gate status and noise measurements come from the backend. WBFM bypasses this
+feature, and older backends without its capability keep working with the control
+hidden. Squelch defaults off; it is not stored in connection profiles.
+
 ```text
 Pluto: local IIO -> bounded IQ queue -> CaribouLite NBFM DSP
                                       |
@@ -303,6 +311,19 @@ python3 -m unittest discover -s tools/pluto_controller -p 'test_*.py'
 python3 tools/pluto_controller/check_stdio.py local/pluto-rx-backend/backend-macos \
   --report local/pluto-controller/stdio-checks.json
 ```
+
+The shared squelch contract also has a generated-signal test, with no speakers
+or live RF:
+
+```sh
+python3 tools/pluto_rx_backend/build.py --output local/pluto-rx-backend/backend-squelch-native
+python3 tools/pluto_controller/check_squelch.py local/pluto-rx-backend/backend-squelch-native
+```
+
+It verifies noisy/quiet gating and bypass PCM, applied settings, rejected malformed
+requests, continuous framing, unchanged stream epoch and WBFM rejection. The
+HTTP suite in `check_receiver.py` also exercises live squelch actions when
+the tested backend advertises the feature.
 
 Portable-core tests need NumPy only. They exercise fragmented/bounded framing,
 buffer limits, starvation, bursts, and simulated +/-300 ppm clock differences.

@@ -1,0 +1,50 @@
+{
+  "PlutoSky \u00b7 LAN": {
+    "host": "radio@192.168.6.97",
+    "feature": {
+      "version": 1,
+      "modes": [
+        "nbfm"
+      ],
+      "default_enabled": false,
+      "default_open_milli": 200,
+      "default_close_milli": 300,
+      "min_milli": 1,
+      "max_milli": 8000,
+      "step_milli": 1
+    },
+    "rx_started": false
+  },
+  "CaribouLite \u00b7 pi4f": {
+    "host": "pi@192.168.6.163",
+    "feature": {
+      "version": 1,
+      "modes": [
+        "nbfm"
+      ],
+      "default_enabled": false,
+      "default_open_milli": 200,
+      "default_close_milli": 300,
+      "min_milli": 1,
+      "max_milli": 8000,
+      "step_milli": 1
+    },
+    "rx_started": false
+  },
+  "CaribouLite \u00b7 pi0a": {
+    "host": "pi@192.168.6.69",
+    "feature": {
+      "version": 1,
+      "modes": [
+        "nbfm"
+      ],
+      "default_enabled": false,
+      "default_open_milli": 200,
+      "default_close_milli": 300,
+      "min_milli": 1,
+      "max_milli": 8000,
+      "step_milli": 1
+    },
+    "rx_started": false
+  }
+}

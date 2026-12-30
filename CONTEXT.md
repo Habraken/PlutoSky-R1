@@ -832,3 +832,70 @@ counter values were supplied. Record this as sustained user-reported listening
 with early playback events, not zero-event acceptance or proof of their cause.
 Evidence: local/pluto-controller/pi0a-listening-acceptance.json. The listening
 session was left running.
+
+## Shared NBFM noise squelch (2026-12-30)
+
+Jan explicitly approved squelch as the first common contract-extension test.
+Implemented shared squelch.c/h around the existing SDK detector and raw 48-kHz
+NBFM discriminator tap. Default off; detector stays warm while bypassed;
+approximately 5-ms gate fades; a closed gate emits normal-rate zero PCM rather
+than starving transport. WBFM bypasses the detector. No TX, RF-gain/bandwidth,
+source ownership or SDK/driver behavior was added/changed for this feature.
+
+The additive capabilities.noise_squelch.version=1 object advertises applicable
+NBFM mode, default settings, integer 0.001 RMS units and validated limits.
+RPC: squelch ENABLED OPEN_MILLI CLOSE_MILLI; 1<=open<close<=8000, current DSP
+defaults200/300. Strict strtoul validation precedes mutation. The worker snapshots
+coherent settings at block boundaries and reports requested/applied/pending,
+gate/noise_rms and fully closed gain samples. Controller live updates wait for
+applied readback, not merely a request echo. Stateless framed request rejection
+uses CommandRejected and preserves the active receiver; genuine transport faults
+or inconsistent applied readback still trigger cleanup. No retune or stream-epoch
+change occurs for squelch updates. Retunes/gaps reset detector history normally.
+
+The capability-driven UI has On/Off/Apply, advanced opening/closing noise RMS,
+reported gate/pending state and measurement. Dirty edits survive polling; target
+changes reset to off. WBFM disables the controls, absent/unsupported feature
+versions hide them, and unverified/legacy starts omit squelch settings so backend
+defaults remain authoritative. After discovery, actual reported settings populate
+the form. Profiles remain connection-only, with no board binding or squelch data.
+
+Validation: 33 portable tests pass, including capability versions/limits, strict
+settings, live no-restart update, nonfatal rejection, legacy compatibility,
+WBFM rejection and requested-only versus applied-readback mismatch. Generated
+FM/noise tests confirm zero PCM while closed, clean-tone passage, bypass noise
+restoration, seven malformed requests rejected, continuous PCM, unchanged epoch.
+Existing generated NBFM/WBFM at 1/4 MS/s plus authenticated HTTP/profile checks
+pass, now including actual API squelch readback/rejections with RX preserved.
+JS syntax and DOM-model tests cover feature visibility, WBFM/legacy, pending,
+edit preservation and negotiated defaults (no real-browser rendering claim).
+Native, Cortex-A9 ARM and native Pi4f/Pi0a builds pass.
+
+Candidates AND final installed builds on Pluto, Pi4f and Pi0a passed the same
+actual-radio enable/threshold/bypass/readback/rejection/no-restart/WBFM/cleanup
+checks at test-band frequencies, with discarded audio and zero reported queue/
+transport drops, gaps or errors. Caribou SDK emits its existing already-initialized
+warning on an intentional retune; squelch itself does not invoke SDK reinitialization.
+User listening/gate acceptance on a real NBFM station remains pending.
+Reports: local/pluto-controller/squelch-{native,regression,hardware-candidate,
+hardware-installed,ui-negotiation}-checks.json and squelch-{pi0a,pi4f}-build.json.
+
+Both Pis installed ~/.local/bin/cariboulite-rx-backend and retained
+cariboulite-rx-backend.pre-squelch. Identical binary hashes:
+82d63521ccb6b335eb48c4c12ceb09fbfe0a2f50734ebbbf604697d5201c5cde.
+Jan applied the checksum-verified persistent Pluto updater through his own
+root terminal (no password sent/stored); runtime hash verified as
+9c5980926cc59a86e7cbc03f4a8af8baec49e346362eeba90a0f9bdaf726ba31.
+Rollback release retained; boot script unchanged, /dev/null standard permissions,
+backend root-owned/non-writable, shadow protected and controller root key still
+denied. No account/network changes, driver update or reboot was required.
+Update manifest: local/pluto-controller/squelch-update-manifest.json.
+
+The old Pi0a WBFM listening session was stopped cleanly, with final counters in
+ui-pre-squelch-state.json. The ignored start-shared-ui.sh launcher preserves its
+Pi0a profile/IP/key reference, 92.6 WBFM, Loopback Audio, volume1. The finished UI
+is running stopped; all three saved profiles negotiate the new squelch capability
+with received_pairs=0 via actual HTTP inspection. User must select NBFM to use
+squelch; there was no automatic broadcast reception. The root terminal may be
+closed. Deployment is complete; no claim of updated VM audio acceptance or
+long NBFM squelch listening is made.

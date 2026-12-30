@@ -49,7 +49,8 @@ class Session:
             self.done.set()
 
     def command(self,text,timeout=10):
-        if text not in ('start','stop','status','quit') and not re.fullmatch(r'configure [0-9]{8,10} (nbfm|wbfm)',text):
+        if text not in ('start','stop','status','quit') and not re.fullmatch(
+                r'configure [0-9]{8,10} (nbfm|wbfm)|squelch [01] [0-9]{1,4} [0-9]{1,4}',text):
             raise ValueError('unsupported command')
         with self.command_lock:
             if self.error:raise RuntimeError(self.error)
