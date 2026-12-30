@@ -48,6 +48,8 @@ The [portable desktop controller](tools/pluto_controller/README.md) adds SSH
 control/audio, PortAudio playback and a minimal local browser UI for tunable
 NBFM/WBFM reception, targeting macOS, Windows and Linux, including Intel and
 Apple Silicon Macs.
+The [persistent deployment notes](tools/pluto_install/README.md) describe the
+non-root receiver login, durable backend, password persistence and stable LAN identity.
 Small diagnostic reports and build manifests are versioned under `local/`;
 recordings, firmware backups, compiled binaries and downloaded toolchains remain
 local and are excluded by `.gitignore`.

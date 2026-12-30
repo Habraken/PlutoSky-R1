@@ -35,7 +35,7 @@ def output_devices():
 
 
 class Receiver:
-    def __init__(self, *, host='', backend='/tmp/plutosky-rx-backend-ui',
+    def __init__(self, *, host='', backend='/run/plutosky/backend',
                  local_backend=None, input_file=None, discard=False, ssh_options=(),
                  device='', volume=.4, frequency_mhz='430.100', mode='nbfm'):
         self.defaults = {'host': host, 'backend': backend,
@@ -67,8 +67,10 @@ class Receiver:
         with self._snapshot_lock:
             self._snapshot = {**self._snapshot, **changes}
 
-    def _command(self, text):
-        reply = self.session.command(text, timeout=30 if text.startswith(('start', 'configure')) else 5)
+    def _command(self, text, timeout=None):
+        if timeout is None:
+            timeout = 30 if text.startswith(('start', 'configure')) else 5
+        reply = self.session.command(text, timeout=timeout)
         if reply.get('error') or 'state' not in reply:
             raise RuntimeError(reply.get('error') or 'Invalid receiver reply')
         return reply
@@ -98,7 +100,7 @@ class Receiver:
         else:
             host, backend = str(data['host']).strip(), str(data['backend']).strip()
             if not host or host.startswith('-') or any(c.isspace() for c in host):
-                raise ValueError('Enter an SSH destination such as root@192.168.2.1')
+                raise ValueError('Enter an SSH destination such as radio@plutosky.local')
             if not backend.startswith('/') or any(c in backend for c in '\r\n\0'):
                 raise ValueError('Enter an absolute backend path on Pluto')
             command = ['ssh', '-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=10',
@@ -107,7 +109,9 @@ class Receiver:
                 command += ['-o', option]
             command += [host, '--', shlex.join([backend, '--stdio'])]
         self.session = Session(command, self.jitter)
-        reply = self._command('status')
+        # The first reply also waits for hostname resolution and SSH login.
+        # Steady-state commands retain their shorter response deadline.
+        reply = self._command('status', timeout=30)
         if reply.get('receiver_control_version') != 1:
             raise RuntimeError('This Pluto backend cannot tune. Install the new UI backend first.')
 

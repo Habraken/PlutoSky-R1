@@ -16,8 +16,8 @@ input[type=range]{padding:12px 0;accent-color:#7ee1c2}.notice{color:#ffdc91}a{co
 </style>
 <header><div><h1>PlutoSky</h1><div class="muted">Remote FM receiver</div></div><span class="tag" id="state" role="status">Connecting to UI…</span></header>
 <div id="error" role="alert"></div>
-<section><h2>Connection</h2><label>Pluto SSH destination<input id="host" placeholder="root@192.168.2.1" autocomplete="off" spellcheck="false"></label>
-<details><summary>Advanced connection settings</summary><label style="margin-top:16px">Backend path on Pluto<input id="backend" value="/tmp/plutosky-rx-backend-ui" spellcheck="false"></label></details>
+<section><h2>Connection</h2><label>Pluto SSH destination<input id="host" placeholder="radio@plutosky.local" autocomplete="off" spellcheck="false"></label>
+<details><summary>Advanced connection settings</summary><label style="margin-top:16px">Backend path on Pluto<input id="backend" value="/run/plutosky/backend" spellcheck="false"></label></details>
 <p class="muted">Use the SSH destination already configured in your terminal. Reception requires the updated backend on Pluto.</p></section>
 <section><h2>Station</h2><div class="row">
 <label style="flex:2">Frequency · MHz<input id="frequency" type="text" value="430.100" inputmode="decimal" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="frequencyHelp"><span id="frequencyHelp" class="muted">Type a frequency in MHz, then press Enter or Apply station.</span></label>

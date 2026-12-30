@@ -9,9 +9,11 @@ import subprocess
 
 p=argparse.ArgumentParser()
 p.add_argument('--arm',action='store_true')
+p.add_argument('--strip',action='store_true',help='Strip symbols from the ARM deployment binary')
 p.add_argument('--output',type=Path,required=True)
 p.add_argument('--cariboulite',type=Path,default=Path(__file__).resolve().parents[3]/'cariboulite')
 a=p.parse_args()
+if a.strip and not a.arm:p.error('--strip is supported for the ARM deployment build')
 here=Path(__file__).resolve().parent
 root=here.parents[1]
 src=a.cariboulite.resolve()/'software/libcariboulite/src'
@@ -45,6 +47,7 @@ if a.arm:
     cmd=[str(compiler),'-DWITH_IIO','-I'+str(iio),'-static']
 a.output=a.output.resolve();a.output.parent.mkdir(parents=True,exist_ok=True)
 cmd+=['-std=c11','-O3','-DNDEBUG','-D_DEFAULT_SOURCE','-Wall','-Wextra','-I'+str(src)]
+if a.strip:cmd+=['-s']
 cmd += [str(f) for f in sources+libiio]+['-lm','-pthread','-o',str(a.output)]
 subprocess.run(cmd,check=True)
 tracked=sorted(set(sources+[here/'source.h',here/'wire.h',here/'decimator.h',here/'readback.h']+list(src.glob('*.h'))))

@@ -555,3 +555,48 @@ was restarted with AirPods Max, 92.6 MHz WBFM and volume 1.0 prefilled, leaving
 RX stopped for Jan to start. Browser automation permissions were unavailable;
 the new local URL was provided for manual opening. Audible AirPods reception
 still requires user confirmation.
+
+## Persistent non-root deployment and LAN identity (2026-12-30)
+
+Jan authorized a dedicated `radio` account, separate new radio/root passwords,
+retirement of the controller's root key, persistent backend deployment and
+cold-start checks. He confirmed both passwords were saved and verified through
+serial (`login radio`, then `su -`, with `id` reporting root). Passwords and
+hashes were never exported. The controller key now authenticates only as
+`radio` (UID/GID 1000, group `plutorx`); root authentication with it is denied.
+
+`tools/pluto_install/` integrates with the inspected firmware's native
+S21misc account/host-key restoration and S98autostart hook. Account generations
+are saved behind an atomic pointer, with passwd/group 644 and shadow 600;
+parent storage is root-only. The backend is stripped, compressed to about
+86 KiB in JFFS2, checksum-verified and restored to `/run/plutosky/backend`.
+Boot grants only required RX and ADC-buffer permissions to `plutorx`.
+TX LO, password files and privileged executables/scripts remain protected.
+The controller's backend default now uses that runtime path. A first reboot
+verified restored account access, expected file modes, the backend, protected
+shadow/TX attributes and a WBFM configuration-only check with restoration.
+Pre-reboot non-root NBFM start/retune/stop discarded all audio and had zero
+reported drops; evidence is `local/pluto-controller/nonroot-rx-checks.json`.
+
+Jan's intended setup is Ethernet to the router/switch plus a separate USB
+supply. The boot hook retains the inspected MAC `86:6e:20:16:a6:bb`, sets the
+hostname `plutosky`, retries DHCP and restarts Avahi. The first reboot obtained
+192.168.6.97 from the home router; `radio@plutosky.local` subsequently resolved
+and connected. The previously verified server RSA identity remains pinned
+under local HostKeyAlias `plutosky-r1`, independent of the current IP.
+A router DHCP reservation is optional and has not been configured.
+Jan confirmed the board was back up after switching to the separate supply.
+The independent-power cold start preserved the hostname, MAC, DHCP address,
+pinned SSH identity, radio account, permissions and backend. Root login with
+the retired key remained denied. The WBFM configuration-only check passed
+without capture and restored settings. NBFM start at 430.125 MHz, retune to
+430.225 MHz, stop, reconnect and stop passed with discarded audio and zero
+reported queue drops, gaps, errors or transport drops. Evidence:
+`local/pluto-controller/nonroot-cold-start-checks.json`.
+
+This check exposed an initial connection deadline bug: measured SSH startup
+through `.local` took 5.572 seconds versus 0.506 seconds by IPv4, exceeding
+the UI's five-second first-status deadline. The initial handshake now allows
+30 seconds for resolution/login; steady-state status commands retain five
+seconds. The complete check passed twice-connected through the hostname after
+this correction. All fifteen portable controller tests still pass.

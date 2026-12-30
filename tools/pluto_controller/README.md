@@ -111,10 +111,14 @@ normally needs the distribution's PortAudio runtime package, for example
 Windows needs its OpenSSH Client feature if `ssh` is not already available.
 
 Build and copy the matching backend to the Pluto as described in
-[the backend notes](../pluto_rx_backend/README.md). Default remote executable:
-`/tmp/plutosky-rx-backend-20261229`; override with `--backend POSIX_PATH`.
+[the backend notes](../pluto_rx_backend/README.md). The default remote executable
+is `/run/plutosky/backend`, restored at boot by the
+[persistent non-root deployment](../pluto_install/README.md). Connect as the
+`radio` account, normally at `radio@plutosky.local`. For temporary development
+copies, override the executable with `--backend POSIX_PATH`.
 The controller's remote executable/file paths are POSIX paths even when the
-desktop is Windows. No changes to the Pluto's startup configuration are made.
+desktop is Windows. The controller itself makes no changes to Pluto startup;
+the separate persistent installer provides the boot hook.
 Other IIO clients must remain stopped.
 
 ## Minimal receiver UI
@@ -125,8 +129,11 @@ same computer. No Tk, browser audio permission or additional UI package is
 required. The local web server binds only to `127.0.0.1`, on a randomly selected
 port, and uses a private per-launch access link. Do not expose it on the LAN.
 
-First build the updated Pluto binary on the development Mac and copy it to a
-new path alongside the previous backend:
+For everyday use, follow the [persistent installation](../pluto_install/README.md)
+and launch with `--host radio@plutosky.local`. The receiver does not start on
+boot; it remains idle until commanded. For a temporary development copy,
+build the updated Pluto binary on the development Mac and copy it to a new
+path alongside the installed backend:
 
 ```sh
 python3 tools/pluto_rx_backend/build.py --arm --output local/pluto-rx-backend/backend-ui-arm
@@ -138,6 +145,8 @@ The build requires the existing local CaribouLite checkout and verified ARM
 toolchain; see the backend notes. `/tmp` deployment is temporary and is lost on
 Pluto reboot. Establish and accept the SSH host key in your terminal first;
 the UI uses `BatchMode=yes`, so SSH key authentication must already work.
+When using the temporary copy above, pass `--backend /tmp/plutosky-rx-backend-ui`;
+the default points to the persistent installation's runtime executable.
 
 Launch on macOS/Linux using the environment installed above:
 

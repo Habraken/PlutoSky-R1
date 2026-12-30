@@ -141,9 +141,9 @@ class DiscardPlayback:
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     target=p.add_mutually_exclusive_group(required=False)
-    target.add_argument('--host',help='SSH destination, e.g. root@169.254.8.25')
+    target.add_argument('--host',help='SSH destination, e.g. radio@plutosky.local')
     target.add_argument('--local-backend',type=Path,help='Native stdio backend for development tests')
-    p.add_argument('--backend',default='/tmp/plutosky-rx-backend-20261229')
+    p.add_argument('--backend',default='/run/plutosky/backend')
     p.add_argument('--ssh',default='ssh')
     p.add_argument('--ssh-option',action='append',default=[],help='Optional OpenSSH setting; repeat for multiple settings')
     p.add_argument('--input',type=Path,help='Recorded IQ for local development only')

@@ -89,7 +89,7 @@ def make_server(receiver, port=0):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--host', default='')
-    parser.add_argument('--backend', default='/tmp/plutosky-rx-backend-ui')
+    parser.add_argument('--backend', default='/run/plutosky/backend')
     parser.add_argument('--port', type=int, default=0)
     parser.add_argument('--no-browser', action='store_true')
     parser.add_argument('--device', default='', help='Initial PortAudio device name or index')
