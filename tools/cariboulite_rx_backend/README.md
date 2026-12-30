@@ -91,5 +91,11 @@ A 92.6-MHz WBFM configuration-only check passed without capture. One HTTP UI
 instance successfully switched between CaribouLite and the deployed Pluto
 receiver using separate SSH profiles. Test audio was discarded, not recorded.
 Reports are in `local/pluto-controller/cariboulite-shared-*.json` and
-`shared-radio-switch-checks.json`. Audible broadcast reception and long-duration
-CaribouLite playback remain user acceptance checks.
+`shared-radio-switch-checks.json`.
+
+Jan subsequently confirmed more than 680 seconds of shared-UI CaribouLite
+listening with all displayed counters at zero and no audible interruptions.
+This is user-reported sustained playback acceptance in the configured
+92.6-MHz WBFM session, not a separately captured diagnostic snapshot or
+validation of every mode/platform. Evidence:
+`local/pluto-controller/cariboulite-shared-listening-acceptance.json`.

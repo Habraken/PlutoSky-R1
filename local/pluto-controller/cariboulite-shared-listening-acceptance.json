@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-30",
+  "source": "user report",
+  "radio": "CaribouLite on pi4f-trixie",
+  "controller": "shared browser UI on macOS",
+  "configured_session": {"frequency_mhz": 92.6, "mode": "wbfm"},
+  "reported_duration_seconds_greater_than": 680,
+  "all_displayed_counters_zero": true,
+  "audible_interruptions": false,
+  "diagnostic_snapshot_collected": false,
+  "scope": "First sustained audible CaribouLite acceptance; does not establish other modes, desktop platforms or longer endurance."
+}

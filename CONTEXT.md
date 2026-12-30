@@ -696,3 +696,11 @@ local/pluto-controller/start-shared-ui.sh; per-host SSH configuration:
 local/pluto-controller/shared-ssh.conf. Aliases cariboulite-receiver and
 plutosky-receiver use separate existing keys and host-key files; no credentials
 are committed. After Stop, select the other Radio and enter its alias to switch.
+
+Jan subsequently reported >680 seconds of CaribouLite listening through the
+shared UI, all displayed counters zero and no audible interruptions. This
+closes the first sustained audible acceptance check for the configured
+CaribouLite 92.6-MHz WBFM session on the Mac. It is user-reported evidence;
+no fresh diagnostic snapshot was collected and no other mode or desktop
+platform is implied. Reception was left running. Evidence:
+local/pluto-controller/cariboulite-shared-listening-acceptance.json.
