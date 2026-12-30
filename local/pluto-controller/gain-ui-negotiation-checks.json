@@ -1,0 +1,14 @@
+{
+  "PlutoSky \u00b7 LAN": {
+    "gain_version": 1,
+    "stopped": true
+  },
+  "CaribouLite \u00b7 pi4f": {
+    "gain_version": 1,
+    "stopped": true
+  },
+  "CaribouLite \u00b7 pi0a": {
+    "gain_version": 1,
+    "stopped": true
+  }
+}

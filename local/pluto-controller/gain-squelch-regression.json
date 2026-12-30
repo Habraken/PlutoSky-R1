@@ -1,0 +1,18 @@
+{
+  "nbfm": {
+    "audio_rms_windows": {
+      "off_noise": 16603.71349510404,
+      "closed_noise": 0.0,
+      "open_tone": 8338.198091964076,
+      "closed_again": 0.0,
+      "bypass_noise": 16944.683018592685
+    },
+    "live_threshold_readback": true,
+    "invalid_settings_preserved_rx": true,
+    "malformed_requests_rejected": 7,
+    "stream_epoch_unchanged": true,
+    "closed_gate_keeps_pcm_stream": true
+  },
+  "wbfm": "Enable rejected without changing configuration; gate not applicable",
+  "audio": "Generated signal/noise only; no physical playback"
+}

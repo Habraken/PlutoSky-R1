@@ -47,11 +47,13 @@ typedef struct {
     unsigned seconds, diagnostic_delay_ms, input_rate;
     const char *state;
     char error[128];
+    char control_error[128];
     double started;
     wire *remote;
     uint32_t epoch;
     long long signal_hz;
     audio_demod_mode_t mode;
+    rx_gain_settings gain_requested;
     rx_squelch_settings squelch_requested, squelch_applied;
     rx_squelch_result squelch_result;
     uint64_t squelch_revision, squelch_applied_revision, squelch_muted;
@@ -216,7 +218,7 @@ static void start_backend(backend *b) {
     b->state="idle";b->error[0]=0;b->stats=(statistics){0};b->head=b->count=0;b->producer_done=false;
     b->squelch_applied_revision=0;b->squelch_result=(rx_squelch_result){0};b->squelch_muted=0;
     atomic_store(&b->stop,false);atomic_store(&b->worker_done,false);
-    b->source=source_open(b->input,b->signal_hz+offset_hz(b),b->input_rate,true,b->error,sizeof(b->error));
+    b->source=source_open(b->input,b->signal_hz+offset_hz(b),b->input_rate,true,&b->gain_requested,b->error,sizeof(b->error));
     if(!b->source){b->state="fault";return;}
     audio_demod_config_t cfg={.rf_rate=RF_RATE,.audio_rate=48000,
         .deemph_tau=b->mode==AUDIO_DEMOD_WBFM?50e-6f:0,.pcm_gain=12000};
@@ -245,6 +247,8 @@ static void start_backend(backend *b) {
 }
 static void status(backend *b,char *out,size_t cap) {
     const source_profile *profile=source_get_profile();
+    rx_gain_state gain={0};
+    if(b->active&&!b->input&&source_gain_get(b->source,&gain))gain.available=false;
     /* Identity is read once per SSH session, without initializing the radio.
      * A fresh connection always discovers the currently attached board. */
     static bool described=false,available=false;
@@ -259,6 +263,14 @@ static void status(backend *b,char *out,size_t cap) {
         described=true;
     }
     pthread_mutex_lock(&b->mutex);statistics s=b->stats;size_t depth=b->count;
+    char gain_applied[128]="null",gain_limits[160]="null",gain_requested[128],gain_report[640];
+    if(gain.available)snprintf(gain_applied,sizeof(gain_applied),"{\"mode\":\"%s\",\"gain_mdb\":%d}",gain.automatic?"auto":"manual",gain.gain_mdb);
+    if(rx_gain_limits_valid(gain))snprintf(gain_limits,sizeof(gain_limits),"{\"min_mdb\":%d,\"max_mdb\":%d,\"step_mdb\":%d}",gain.min_mdb,gain.max_mdb,gain.step_mdb);
+    if(b->gain_requested.automatic)strcpy(gain_requested,"{\"mode\":\"auto\",\"gain_mdb\":null}");
+    else snprintf(gain_requested,sizeof(gain_requested),"{\"mode\":\"manual\",\"gain_mdb\":%d}",b->gain_requested.gain_mdb);
+    snprintf(gain_report,sizeof(gain_report),"{\"available\":%s,\"requested\":%s,\"applied\":%s,\"limits\":%s,\"limits_frequency_hz\":%lld}",
+             gain.available?"true":"false",gain_requested,gain_applied,gain_limits,
+             b->active&&!b->input?source_lo_readback(b->source):0);
     bool sq_supported=b->mode==AUDIO_DEMOD_NBFM;
     bool sq_pending=b->active&&sq_supported&&b->squelch_applied_revision!=b->squelch_revision;
     rx_squelch_settings desired=b->squelch_requested,applied=b->squelch_applied,defaults=rx_squelch_defaults();
@@ -288,10 +300,11 @@ static void status(backend *b,char *out,size_t cap) {
         "\"read_calls\":%"PRIu64",\"errors\":%"PRIu64",\"cancelled_blocks\":%"PRIu64","
         "\"processing_budget_misses\":%"PRIu64",\"processing_max_ms\":%.6f,"
         "\"processing_wall_seconds\":%.6f,\"dsp_cpu_seconds\":%.6f,\"reader_cpu_seconds\":%.6f,"
-        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,\"squelch\":%s,"
+        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,\"squelch\":%s,\"gain\":%s,"
         "\"capabilities\":{\"version\":1,\"available\":%s,\"model\":\"%s\",\"device_id\":\"%s\",\"host\":\"%s\","
         "\"channel\":\"%s\",\"modes\":[\"nbfm\",\"wbfm\"],\"frequency_ranges_hz\":[[70000000,5999750000]],"
-        "\"controls\":[\"rx\",\"frequency\",\"mode\",\"noise_squelch\"],"
+        "\"controls\":[\"rx\",\"frequency\",\"mode\",\"noise_squelch\",\"rx_gain\"],"
+        "\"rx_gain\":{\"version\":1,\"modes\":[\"auto\",\"manual\"],\"default_mode\":\"auto\",\"units\":\"milli_db\",\"live\":true,\"limits_scope\":\"running_station\"},"
         "\"noise_squelch\":{\"version\":1,\"modes\":[\"nbfm\"],\"default_enabled\":false,\"default_open_milli\":%u,"
         "\"default_close_milli\":%u,\"min_milli\":1,\"max_milli\":8000,\"step_milli\":1},"
         "\"audio_rate_hz\":48000,\"audio_channels\":1,\"tx\":false}}\n",
@@ -302,7 +315,7 @@ static void status(backend *b,char *out,size_t cap) {
         b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
         s.drops,s.dropped_pairs,s.gaps,s.resets,s.muted,s.reads,s.errors,s.cancelled,
         s.budget_misses,s.dsp_max*1000,s.dsp_wall,s.dsp_cpu,s.reader_cpu,s.read_max*1000,
-        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),sq_report,
+        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),sq_report,gain_report,
         (b->input||available)?"true":"false",model,device_id,hostname,
         !strcmp(profile->name,"cariboulite")?"HiF":"RX1",defaults.open_milli,defaults.close_milli);
     pthread_mutex_unlock(&b->mutex);
@@ -321,7 +334,29 @@ static int client(const char *path,const char *command) {
     close(fd);return got<0?1:0;
 }
 static bool dispatch(backend *b,const char *command,bool *quit) {
-    if(!strncmp(command,"squelch ",8)) {
+    b->control_error[0]=0;
+    if(!strncmp(command,"gain ",5)) {
+        if(!b->active||b->input)return false;
+        rx_gain_settings requested={.automatic=true};
+        if(strcmp(command,"gain auto")) {
+            if(strncmp(command,"gain manual ",12))return false;
+            const char *p=command+12;char *end;
+            if(*p=='-')p++;
+            if(*p<'0'||*p>'9')return false;
+            errno=0;long value=strtol(command+12,&end,10);
+            if(errno||*end||value<-200000||value>200000)return false;
+            requested=(rx_gain_settings){false,(int)value};
+        }
+        rx_gain_state current;
+        if(source_gain_get(b->source,&current)||!rx_gain_valid(current,requested)) {
+            snprintf(b->control_error,sizeof(b->control_error),"RX gain unavailable or outside current frequency range/step");return false;
+        }
+        char error[128];int result=source_gain_set(b->source,requested,error,sizeof(error));
+        if(result>0){snprintf(b->control_error,sizeof(b->control_error),"%s",error);return false;}
+        if(result<0){fail(b,error);stop_backend(b,true);return true;}
+        pthread_mutex_lock(&b->mutex);b->gain_requested=requested;pthread_mutex_unlock(&b->mutex);
+    }
+    else if(!strncmp(command,"squelch ",8)) {
         unsigned values[3];const char *p=command+8;
         for(unsigned j=0;j<3;j++) {
             if(*p<'0'||*p>'9')return false;
@@ -380,7 +415,7 @@ static int stdio_session(backend *b) {
         }
         line[used]=0;used=0;char report[4096];
         if(dispatch(b,line,&quit))status(b,report,sizeof(report));
-        else strcpy(report,"{\"error\":\"unknown command\"}\n");
+        else snprintf(report,sizeof(report),"{\"error\":\"%s\"}\n",b->control_error[0]?b->control_error:"unknown command");
         if(!wire_send(b->remote,2,0,b->epoch,++reply,report,strlen(report)))break;
     }
     stop_backend(b,true);wire_close(b->remote);b->remote=NULL;close(protocol_fd);
@@ -390,6 +425,7 @@ int main(int argc,char **argv) {
     backend b={.mutex=PTHREAD_MUTEX_INITIALIZER,.available=PTHREAD_COND_INITIALIZER,.capacity=32,
         .state="idle",.signal_hz=430100000,.mode=AUDIO_DEMOD_NBFM,.input_rate=1000000};
     atomic_init(&b.stop,false);atomic_init(&b.worker_done,false);
+    b.gain_requested=(rx_gain_settings){.automatic=true};
     b.squelch_requested=rx_squelch_defaults();b.squelch_revision=1;
     const char *path=NULL,*command=NULL;
     bool stdio=false,check_config=false;
@@ -423,7 +459,7 @@ int main(int argc,char **argv) {
     }
     if(check_config) {
         if(stdio||path||command||b.input||b.pcm_path)goto usage;
-        radio_source *s=source_open(NULL,b.signal_hz+offset_hz(&b),b.input_rate,false,b.error,sizeof(b.error));
+        radio_source *s=source_open(NULL,b.signal_hz+offset_hz(&b),b.input_rate,false,&b.gain_requested,b.error,sizeof(b.error));
         if(!s){fprintf(stderr,"%s\n",b.error);return 1;}
         long long actual=source_lo_readback(s);int rc=source_close(s);
         printf("{\"signal_hz\":%lld,\"mode\":\"%s\",\"requested_lo_hz\":%lld,\"lo_readback_hz\":%lld,\"lo_error_hz\":%lld,\"capture_started\":false,\"restored\":%s}\n",
@@ -477,7 +513,7 @@ int main(int argc,char **argv) {
         line[used]=0;
         if(complete) {
             line[used-1]=0;
-            if(!dispatch(&b,line,&quit)){const char e[]="{\"error\":\"unknown command\"}\n";(void)write(fd,e,sizeof(e)-1);close(fd);continue;}
+            if(!dispatch(&b,line,&quit)){char e[192];int n=snprintf(e,sizeof(e),"{\"error\":\"%s\"}\n",b.control_error[0]?b.control_error:"unknown command");(void)write(fd,e,(size_t)n);close(fd);continue;}
             char report[4096];status(&b,report,sizeof(report));(void)write(fd,report,strlen(report));
         }
         close(fd);

@@ -380,3 +380,10 @@ volume. This completes user-verified live-tone reception on macOS, Windows VM
 and Ubuntu VM. No new performance counters or physical Windows/Linux PC tests
 were supplied. During Ubuntu setup, a temporary `enp0s1` MTU of 1400 resolved
 PyPI HTTPS stalls; persistence was not configured.
+
+RX hardware gain is available when the backend advertises the versioned gain
+capability. Start reception in Automatic mode, then choose Manual, enter a value
+within the displayed range/step, and Apply gain. The UI shows verified readback;
+editing a value does not apply it. New sessions start automatic. A manual setting
+is retained on a live retune and revalidated for that station; if it is unsupported,
+restart reception to return to automatic. Bandwidth selection is deferred.

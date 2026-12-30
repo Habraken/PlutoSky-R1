@@ -40,6 +40,30 @@ bool source_identify(char *model,size_t model_size,char *device_id,size_t id_siz
 long long source_lo_readback(const radio_source *s){return s?s->lo_readback:0;}
 void source_cancel(radio_source *s){if(s)atomic_store(&s->cancelled,true);}
 
+int source_gain_get(radio_source *s,rx_gain_state *out) {
+    *out=(rx_gain_state){0};if(!s||!s->radio)return 1;
+    bool automatic;int gain,minimum,maximum,step;
+    if(cariboulite_radio_get_rx_gain_control(s->radio,&automatic,&gain)||
+       cariboulite_radio_get_rx_gain_limits(s->radio,&minimum,&maximum,&step)||
+       gain<-200||gain>200||minimum<-200||maximum>200||step<=0||step>400)return -1;
+    *out=(rx_gain_state){.available=true,.limits_valid=true,.automatic=automatic,
+                        .gain_mdb=gain*1000,.min_mdb=minimum*1000,.max_mdb=maximum*1000,.step_mdb=step*1000,
+                        .automatic_variant=automatic?1:0};
+    out->limits_valid=rx_gain_limits_valid(*out);return 0;
+}
+static int gain_read(void *s,rx_gain_state *out){return source_gain_get(s,out);}
+static int gain_write(void *context,rx_gain_settings requested) {
+    radio_source *s=context;
+    return cariboulite_radio_set_rx_gain_control(s->radio,requested.automatic,requested.gain_mdb/1000);
+}
+static int gain_restore(void *context,rx_gain_state before) {
+    radio_source *s=context;
+    return cariboulite_radio_set_rx_gain_control(s->radio,before.automatic,before.gain_mdb/1000);
+}
+int source_gain_set(radio_source *s,rx_gain_settings requested,char *error,size_t capacity) {
+    return rx_gain_transaction(s,gain_read,gain_write,gain_restore,requested,error,capacity);
+}
+
 /* The SDK installs process signal handlers during init. Keep the shared
  * backend's graceful stop handlers, including across retunes/reinitialization. */
 static int initialize(radio_source *s) {
@@ -80,7 +104,7 @@ int source_close(radio_source *s) {
 }
 
 radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,
-                          bool capture,char *error,size_t capacity) {
+                          bool capture,const rx_gain_settings *gain_request,char *error,size_t capacity) {
     radio_source *s=calloc(1,sizeof(*s));if(!s)return NULL;
     atomic_init(&s->cancelled,false);
     const char *why="CaribouLite initialization failed (check radio ownership and device access)";
@@ -114,6 +138,9 @@ radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,
        !isfinite(actual)||!isfinite(rate)||fabs(actual-lo_hz)>1000||fabs(rate-1000000)>1)goto fail;
     s->lo_readback=llround(actual);
     s->inverted=radio_profile_rx_spectrum_inverted(cariboulite_channel_hif,actual);
+    if(gain_request&&!gain_request->automatic&&source_gain_set(s,*gain_request,error,capacity)) {
+        why="Manual RX gain invalid or unverified at this frequency; restart with automatic gain";goto fail;
+    }
     if(capture) {
         s->sample_capacity=65536;
         s->samples=malloc(s->sample_capacity*sizeof(*s->samples));

@@ -158,3 +158,33 @@ then expose controls when supported. Run common protocol/controller tests plus
 actual-radio tuning, cleanup and listening checks. Track adapter validation and
 desktop-platform validation separately. The receiver-quality comparison remains
 parked until suitable feature parity and a controlled RF setup are available.
+
+### RX hardware gain, version 1
+
+`capabilities.rx_gain` advertises `version:1`, `modes:["auto","manual"]`,
+`default_mode:"auto"`, `units:"milli_db"`, `live:true` and
+`limits_scope:"running_station"`; `controls` includes `rx_gain`. Unknown versions
+hide gain controls. File replay has no hardware gain. Every fresh backend session
+starts automatic; gain is not stored in connection profiles.
+
+RPC: `gain auto` or `gain manual SIGNED_MILLI_DB`. Status `gain` contains
+`available`, `requested:{mode,gain_mdb}`, `applied:{mode,gain_mdb}` (or null),
+`limits:{min_mdb,max_mdb,step_mdb}` (or null), and `limits_frequency_hz` (RF LO).
+Automatic requested gain is null; applied gain is the current hardware readback
+and may vary. Manual values must match the current range and step exactly.
+Start reception in automatic mode to discover limits. Missing limits disable
+manual control while automatic control remains available with valid readback.
+
+The adapter validates before writing, verifies the hardware afterward, and
+restores/verifies the previous setting if the update fails. A verified rejection
+preserves RX; uncertain rollback faults and stops RX. Live gain changes do not
+retune, change sample rate/frontend bandwidth, or restart the audio epoch.
+Manual settings persist across retunes within the same backend session and are
+revalidated against the new station before capture. An unsupported setting faults
+that retune; reconnecting starts automatic again.
+
+Pluto uses fast-attack AGC and frequency-dependent driver limits. CaribouLite uses
+its modem AGC and SDK limits (currently 0–69 dB in 3 dB steps). These are different
+AGC implementations, not interchangeable calibration references. Gain is not
+signal strength or desktop audio volume. Channel/frontend bandwidth selection
+remains deferred until mode, sample rate and hardware constraints are specified.

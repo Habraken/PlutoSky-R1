@@ -16,6 +16,44 @@ class CommandRejected(ValueError):
     """A framed request rejection; the existing stream is still usable."""
 
 
+def gain_feature(caps):
+    value=caps.get('rx_gain') if caps else None
+    if not isinstance(value,dict) or value.get('version')!=1:return None
+    if 'rx_gain' not in caps.get('controls',[]) or value.get('modes')!=['auto','manual']:return None
+    if value.get('default_mode')!='auto' or value.get('units')!='milli_db':return None
+    if value.get('live') is not True or value.get('limits_scope')!='running_station':return None
+    return value
+
+
+def gain_settings(value):
+    if not isinstance(value,dict) or value.get('mode') not in ('auto','manual'):
+        raise ValueError('Choose automatic or manual RX gain')
+    if value['mode']=='auto':
+        if value.get('gain_mdb') is not None:raise ValueError('Automatic gain does not accept a manual value')
+        return {'mode':'auto','gain_mdb':None}
+    level=value.get('gain_mdb')
+    if type(level) is not int or not -200000<=level<=200000:
+        raise ValueError('Provide a finite manual hardware gain in 0.001 dB units')
+    return {'mode':'manual','gain_mdb':level}
+
+
+def gain_supported(settings,state):
+    if not isinstance(state,dict) or state.get('available') is not True:
+        raise ValueError('Start reception with automatic gain to discover hardware gain limits')
+    applied=state.get('applied')
+    if not isinstance(applied,dict) or applied.get('mode') not in ('auto','manual'):
+        raise ValueError('Hardware gain readback is unavailable')
+    if settings['mode']=='auto':return
+    limits=state.get('limits')
+    if not isinstance(limits,dict) or any(type(limits.get(k)) is not int for k in ('min_mdb','max_mdb','step_mdb')):
+        raise ValueError('Manual gain limits are unavailable for the current station')
+    low,high,step=limits['min_mdb'],limits['max_mdb'],limits['step_mdb']
+    if not -200000<=low<=high<=200000 or not 1<=step<=400000:
+        raise ValueError('Invalid backend hardware gain limits')
+    if not low<=settings['gain_mdb']<=high or (settings['gain_mdb']-low)%step:
+        raise ValueError(f'Manual gain must be {low/1000:g} to {high/1000:g} dB in steps of {step/1000:g} dB')
+
+
 def squelch_feature(caps):
     value = caps.get('noise_squelch') if caps else None
     if not isinstance(value, dict) or value.get('version') != 1:return None
@@ -112,6 +150,7 @@ class Receiver:
                           'defaults': self.defaults, 'devices': devices,
                           'audio_error': audio_error, 'test_sink': discard,
                           'squelch_feature': None,
+                          'gain_feature': None,
                           'file_input': bool(input_file)}
         self._caps = None
         self._shutdown = threading.Event()
@@ -154,6 +193,19 @@ class Receiver:
             raise RuntimeError('Squelch settings readback mismatch')
         return reply
 
+    def _set_gain(self,settings):
+        # Refresh the frequency-specific limits immediately before the write.
+        current=self._command('status')
+        try:gain_supported(settings,current.get('gain'))
+        except ValueError as exc:raise CommandRejected(str(exc)) from exc
+        command='gain auto' if settings['mode']=='auto' else f"gain manual {settings['gain_mdb']}"
+        reply=self._command(command)
+        state=reply.get('gain',{});applied=state.get('applied')
+        if not state.get('available') or not isinstance(applied,dict) or applied.get('mode')!=settings['mode'] or (
+                settings['mode']=='manual' and applied.get('gain_mdb')!=settings['gain_mdb']):
+            raise RuntimeError('Hardware gain readback mismatch')
+        return reply
+
     def _disconnect(self):
         # Always attempt radio cleanup even when closing the audio device fails.
         sink, session = self.sink, self.session
@@ -171,7 +223,7 @@ class Receiver:
                               backend=session.latest if session else self.snapshot()['backend'])
 
     def _connect(self, data):
-        self._publish(checked_target=None, squelch_feature=None)
+        self._publish(checked_target=None, squelch_feature=None, gain_feature=None)
         radio = data.get('radio', self.defaults['radio'])
         if radio not in RADIOS:raise ValueError('Choose PlutoSky or CaribouLite')
         self.jitter = JitterBuffer()
@@ -201,6 +253,7 @@ class Receiver:
             raise RuntimeError('The selected radio does not match the remote backend. Check the SSH destination and backend path.')
         self._caps = capabilities(reply)
         self._publish(backend=reply, squelch_feature=squelch_feature(self._caps),
+                      gain_feature=gain_feature(self._caps),
                       checked_target={key: data.get(key, self.defaults.get(key, '')) for key in
                       ('radio', 'host', 'backend', 'identity_file')})
 
@@ -213,6 +266,11 @@ class Receiver:
             # Validate edits before stopping a working receiver.
             settings = tuning(data) if action in ('start', 'tune') else None
             sq = squelch_settings(data['squelch']) if action in ('start','squelch') and 'squelch' in data else None
+            gain = gain_settings(data.get('gain')) if action=='gain' else None
+            if action=='gain':
+                if not self.session:raise ValueError('Start reception with automatic gain first')
+                if gain_feature(self._caps) is None:raise ValueError('Hardware gain control is unavailable in this backend/controller pair')
+                gain_supported(gain,self.snapshot()['backend'].get('gain'))
             if action=='start' and sq is not None and sq['enabled'] and settings[1]!='nbfm':
                 raise ValueError('Noise squelch is unavailable in WBFM')
             if action == 'squelch':
@@ -231,7 +289,7 @@ class Receiver:
             volume = float(data.get('volume', self.defaults['volume']))
             if not math.isfinite(volume) or not 0 <= volume <= 1:
                 raise ValueError('Volume must be between 0 and 1')
-            if action not in ('start', 'stop', 'tune', 'volume', 'inspect', 'squelch'):
+            if action not in ('start', 'stop', 'tune', 'volume', 'inspect', 'squelch', 'gain'):
                 raise ValueError('Unknown receiver action')
             if action in ('start', 'inspect') and self.session:
                 raise ValueError('Stop reception before connecting to another target')
@@ -250,6 +308,9 @@ class Receiver:
                 elif action == 'squelch':
                     reply = self._set_squelch(sq)
                     self.defaults = {**self.defaults, 'squelch':sq}
+                    self._publish(backend=reply)
+                elif action == 'gain':
+                    reply=self._set_gain(gain)
                     self._publish(backend=reply)
                 elif action == 'tune' and not self.session:
                     raise ValueError('Start reception before applying a new station')

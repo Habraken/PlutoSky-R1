@@ -1,0 +1,44 @@
+{
+  "radio@192.168.6.97": {
+    "limits": {
+      "min_mdb": -1000,
+      "max_mdb": 73000,
+      "step_mdb": 1000
+    },
+    "manual_mdb": 36000,
+    "live_readback": true,
+    "invalid_preserves_rx": true,
+    "live_epoch_unchanged": true,
+    "manual_retune": true,
+    "squelch_coexists": true,
+    "audio": "discarded; test-band only"
+  },
+  "pi@192.168.6.163": {
+    "limits": {
+      "min_mdb": 0,
+      "max_mdb": 69000,
+      "step_mdb": 3000
+    },
+    "manual_mdb": 33000,
+    "live_readback": true,
+    "invalid_preserves_rx": true,
+    "live_epoch_unchanged": true,
+    "manual_retune": true,
+    "squelch_coexists": true,
+    "audio": "discarded; test-band only"
+  },
+  "pi@192.168.6.69": {
+    "limits": {
+      "min_mdb": 0,
+      "max_mdb": 69000,
+      "step_mdb": 3000
+    },
+    "manual_mdb": 33000,
+    "live_readback": true,
+    "invalid_preserves_rx": true,
+    "live_epoch_unchanged": true,
+    "manual_retune": true,
+    "squelch_coexists": true,
+    "audio": "discarded; test-band only"
+  }
+}

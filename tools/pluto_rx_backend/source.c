@@ -118,11 +118,69 @@ int source_close(radio_source *s) {
     free(s);return error;
 }
 long long source_lo_readback(const radio_source *s){return s?s->lo_readback:0;}
-radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,bool capture,char *error,size_t capacity) {
+int source_gain_get(radio_source *s,rx_gain_state *out) {
+    *out=(rx_gain_state){0};
+#ifdef WITH_IIO
+    if(!s||!s->rx||s->fd>=0)return 1;
+    char mode[64]={0},limits[256]={0};double gain;
+    if(iio_channel_attr_read(s->rx,"gain_control_mode",mode,sizeof(mode)-1)<0||
+       iio_channel_attr_read_double(s->rx,"hardwaregain",&gain)<0||
+       !isfinite(gain)||fabs(gain)>200)return -1;
+    if(strcmp(mode,"manual")&&strcmp(mode,"fast_attack")&&strcmp(mode,"slow_attack")&&strcmp(mode,"hybrid"))return -1;
+    out->available=true;out->automatic=strcmp(mode,"manual")!=0;out->gain_mdb=(int)lround(gain*1000);
+    out->automatic_variant=!strcmp(mode,"manual")?0:!strcmp(mode,"fast_attack")?1:!strcmp(mode,"slow_attack")?2:3;
+    if(iio_channel_attr_read(s->rx,"hardwaregain_available",limits,sizeof(limits)-1)>=0) {
+        const char *p=limits;while(*p==' ')p++;
+        if(*p++!='[')return 0;
+        double values[3];
+        for(unsigned j=0;j<3;j++) {
+            char *end;errno=0;values[j]=strtod(p,&end);
+            if(errno||end==p||!isfinite(values[j])||fabs(values[j])>400)return 0;
+            double milli=values[j]*1000;
+            if(fabs(milli-lround(milli))>.0001)return 0;
+            p=end;
+        }
+        while(*p==' ')p++;
+        if(*p++!=']')return 0;
+        while(*p==' '||*p=='\n')p++;
+        if(*p)return 0;
+        out->min_mdb=(int)lround(values[0]*1000);out->step_mdb=(int)lround(values[1]*1000);out->max_mdb=(int)lround(values[2]*1000);
+        out->limits_valid=true;out->limits_valid=rx_gain_limits_valid(*out);
+    }
+    return 0;
+#else
+    (void)s;return 1;
+#endif
+}
+#ifdef WITH_IIO
+static int gain_read(void *s,rx_gain_state *state){return source_gain_get(s,state);}
+static int gain_write(void *context,rx_gain_settings requested) {
+    radio_source *s=context;
+    if(iio_channel_attr_write(s->rx,"gain_control_mode",requested.automatic?"fast_attack":"manual")<0)return -1;
+    return requested.automatic||iio_channel_attr_write_double(s->rx,"hardwaregain",requested.gain_mdb/1000.0)>=0?0:-1;
+}
+static int gain_restore(void *context,rx_gain_state before) {
+    radio_source *s=context;
+    const char *modes[]={"manual","fast_attack","slow_attack","hybrid"};
+    if(before.automatic_variant<0||before.automatic_variant>3)return -1;
+    if(iio_channel_attr_write(s->rx,"gain_control_mode",modes[before.automatic_variant])<0)return -1;
+    return before.automatic||iio_channel_attr_write_double(s->rx,"hardwaregain",before.gain_mdb/1000.0)>=0?0:-1;
+}
+#endif
+int source_gain_set(radio_source *s,rx_gain_settings requested,char *error,size_t capacity) {
+#ifdef WITH_IIO
+    return rx_gain_transaction(s,gain_read,gain_write,gain_restore,requested,error,capacity);
+#else
+    (void)s;(void)requested;snprintf(error,capacity,"Hardware gain unavailable for file input");return 1;
+#endif
+}
+radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,bool capture,
+                         const rx_gain_settings *gain_request,char *error,size_t capacity) {
     radio_source *s=calloc(1,sizeof(*s));if(!s)return NULL;s->fd=-1;
     const char *why="source initialization failed";
     char detail[128];
     if(file) {
+        if(gain_request&&!gain_request->automatic){why="Hardware gain unavailable for file input";goto fail;}
         s->decimate=input_rate==4000000;
         s->fd=open(file,O_RDONLY);
         struct stat st;
@@ -181,6 +239,9 @@ radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,b
     if(iio_channel_attr_read(s->rx,"gain_control_mode",applied,sizeof(applied))<0||strcmp(applied,"fast_attack")||
        iio_channel_attr_read(s->rx,"rf_port_select",applied,sizeof(applied))<0||strcmp(applied,"A_BALANCED")) {
         why="RX gain or port readback mismatch";goto fail;
+    }
+    if(gain_request&&!gain_request->automatic&&source_gain_set(s,*gain_request,error,capacity)) {
+        why="Manual RX gain invalid or unverified at this frequency; restart with automatic gain";goto fail;
     }
     if(!capture)return s;
     s->channels=iio_device_get_channels_count(s->adc);

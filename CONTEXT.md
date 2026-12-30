@@ -899,3 +899,43 @@ with received_pairs=0 via actual HTTP inspection. User must select NBFM to use
 squelch; there was no automatic broadcast reception. The root terminal may be
 closed. Deployment is complete; no claim of updated VM audio acceptance or
 long NBFM squelch listening is made.
+
+## Shared RX hardware gain (2026-12-30)
+
+Jan approved gain first and explicitly deferred bandwidth pending mode, sample
+rate and frontend constraints. Added shared version-1 rx_gain capability and
+`gain auto` / `gain manual SIGNED_MILLI_DB` RPC. New backend sessions start auto.
+Manual limits are read for the running station; invalid range/step values are
+rejected before writing. Fresh applied readback is verified; failed writes or
+verification restore/verify the exact previous gain policy. Uncertain rollback
+faults/stops RX. Gain changes preserve audio epoch, LO/rates and frontend BW.
+Manual settings persist across same-session retunes and are revalidated before
+capture; reconnect starts auto. Pluto uses fast_attack; Caribou uses modem AGC.
+The UI hides unsupported/unknown gain contracts and file-input gain, shows live
+readback/limits, preserves dirty edits, and applies via a separate Apply gain.
+Connection profiles remain board-independent and contain no gain settings.
+
+39 Python tests pass, including actual localhost HTTP gain API; C mock tests
+cover step/range, write/readback failures, rollback failure and exact AGC policy
+restoration. Generated FM/noise squelch regression passed without speakers.
+JavaScript syntax and DOM-model gain tests passed (no rendered-browser claim).
+All candidate and installed backends passed actual test-band NBFM checks with
+PCM discarded: manual/auto readback, invalid setting preserves active RX, no live
+epoch change, retained manual across retune, and squelch coexistence. Pluto
+reported -1..73 dB/1 dB at tested 430.275-MHz station (RF LO offset applies);
+both Pis 0..69 dB/3 dB. These are hardware gain, not calibrated signal strength.
+
+Deployed Pi4f/Pi0a hash:
+13d6efa803f1e676535e732dbf8da60ac84d10f8bd3ffd9f854d4926e6e5fbd5
+Rollback retained as cariboulite-rx-backend.pre-gain. Existing SDK/library/driver
+and original TX applications unchanged. Pluto root installer applied by Jan;
+runtime hash 50f37379574ad6644517c52a8b878d1de1dfcb33592152e06f141381c813bf55.
+Backend protected from radio writes; shadow unreadable; flash free324KiB.
+No reboot/cold-boot claim for this update. Reports gain-hardware-{candidate,
+installed}-checks.json, gain-{pi0a,pi4f}-build.json, gain-squelch-regression.json,
+gain-update-manifest.json; build manifests under local/pluto-rx-backend.
+
+Pre-update active Pi4f430.275 NBFM session saved ui-pre-gain-state.json. Cleanly
+stopped before hardware tests. Launcher preserves target/station/output/volume;
+UI restarts stopped, new gain automatic and squelch off by default. User starts
+reception; no automatic broadcast playback or long listening acceptance claimed.
