@@ -1,0 +1,34 @@
+{
+  "wide": {
+    "mode": "nbfm",
+    "dsp_rate_hz": 1000000,
+    "pcm_samples": 71999,
+    "tone_power_fraction": 0.9999998556854328,
+    "invalid_preserves_stream": true,
+    "audio": "generated 1kHz FM only; discarded"
+  },
+  "voice": {
+    "mode": "nbfm",
+    "dsp_rate_hz": 500000,
+    "pcm_samples": 71999,
+    "tone_power_fraction": 0.9999997918237066,
+    "invalid_preserves_stream": true,
+    "audio": "generated 1kHz FM only; discarded"
+  },
+  "broadcast": {
+    "mode": "wbfm",
+    "dsp_rate_hz": 1000000,
+    "pcm_samples": 71999,
+    "tone_power_fraction": 0.9999999972030443,
+    "invalid_preserves_stream": true,
+    "audio": "generated 1kHz FM only; discarded"
+  },
+  "voice_4m": {
+    "mode": "nbfm",
+    "dsp_rate_hz": 500000,
+    "pcm_samples": 71999,
+    "tone_power_fraction": 0.9999998250176263,
+    "invalid_preserves_stream": true,
+    "audio": "generated 1kHz FM only; discarded"
+  }
+}

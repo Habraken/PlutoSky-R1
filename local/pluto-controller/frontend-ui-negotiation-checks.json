@@ -1,0 +1,29 @@
+{
+  "PlutoSky \u00b7 LAN": {
+    "version": 1,
+    "profiles": [
+      "wide",
+      "voice",
+      "broadcast"
+    ],
+    "stopped": true
+  },
+  "CaribouLite \u00b7 pi4f": {
+    "version": 1,
+    "profiles": [
+      "wide",
+      "voice",
+      "broadcast"
+    ],
+    "stopped": true
+  },
+  "CaribouLite \u00b7 pi0a": {
+    "version": 1,
+    "profiles": [
+      "wide",
+      "voice",
+      "broadcast"
+    ],
+    "stopped": true
+  }
+}

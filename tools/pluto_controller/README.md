@@ -387,3 +387,25 @@ within the displayed range/step, and Apply gain. The UI shows verified readback;
 editing a value does not apply it. New sessions start automatic. A manual setting
 is retained on a live retune and revalidated for that station; if it is unsupported,
 restart reception to return to automatic. Bandwidth selection is deferred.
+
+Receiver frontend profiles coordinate acquisition rate and filtering. Check the
+connection to reveal supported profiles, select one under Receiver frontend, and
+use Start reception or Apply station. Wide baseline is the existing 1-MS/s DSP
+configuration; NBFM narrow frontend uses 500 kS/s and 200-kHz analog bandwidth;
+WBFM frontend uses 1 MS/s and 800-kHz analog bandwidth. Options depend on mode.
+Changing a profile restarts capture and resets counters. The UI displays hardware
+I/Q rate, DSP rate, full analog bandwidth and one-sided nominal digital cutoff.
+These are frontend settings; the demodulator's channel filter is unchanged.
+Pluto keeps its 4-MS/s hardware setting and decimates in software. Profile IDs
+are not saved in connection profiles. Actual RF selectivity comparison remains
+future measurement work.
+
+Additional frontend checks:
+```sh
+python -m unittest discover -s tools/pluto_controller -p 'test_*.py'
+python tools/pluto_controller/check_frontend.py /path/to/native-backend
+node tools/pluto_controller/check_ui.mjs
+```
+The JavaScript check uses a DOM model, not a rendered browser. The C
+`tools/pluto_rx_backend/check_frontend_filter.c` check needs both the backend and
+CaribouLite SDK source include paths and `-lm`.

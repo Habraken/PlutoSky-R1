@@ -188,3 +188,57 @@ its modem AGC and SDK limits (currently 0–69 dB in 3 dB steps). These are diff
 AGC implementations, not interchangeable calibration references. Gain is not
 signal strength or desktop audio volume. Channel/frontend bandwidth selection
 remains deferred until mode, sample rate and hardware constraints are specified.
+
+### Receiver frontend profiles, version 1
+
+`capabilities.frontend_profiles` advertises `version:1`, `default:"wide"`,
+`restart_required:true`, and `profiles`. `controls` includes `frontend_profiles`.
+Each profile contains `id`, `label`, `modes`, `phy_rate_hz` (hardware complex I/Q
+output rate, not internal ADC clock), `rate_hz` (DSP input), `bandwidth_hz` (full
+analog bandwidth), and `digital_cutoff_hz` (one-sided nominal low-pass cutoff,
+not a guaranteed flat passband). IDs are bounded ASCII tokens. Unknown versions
+or malformed metadata hide the control. Profiles belong to the backend/radio
+family, never a particular board UUID or Pi host.
+
+| Profile | Modes | Pluto hardware → DSP | CaribouLite hardware → DSP | Analog bandwidth |
+|---|---|---|---|---|
+| `wide` (baseline/default) | NBFM, WBFM | 4 → 1 MS/s | 1 → 1 MS/s | 1 MHz |
+| `voice` | NBFM | 4 → 0.5 MS/s | 0.5 → 0.5 MS/s | 200 kHz |
+| `broadcast` | WBFM | 4 → 1 MS/s | 1 → 1 MS/s | 800 kHz |
+
+Pluto retains the proven 4-MS/s PHY/FPGA configuration. Its existing factor-four
+FIR produces 1 MS/s; voice adds a factor-two 64-tap Q15 Blackman sinc with nominal
+175-kHz cutoff. CaribouLite voice uses the modem's 500-kS/s output and 125-kHz
+post-filter cutoff. Other profiles use nominal 500-kHz digital cutoff. These
+filters differ in response; equal labels do not imply equal RF performance.
+Hardware readback/configuration validation is not a calibrated selectivity test.
+
+The station offset remains +50 kHz for NBFM and +250 kHz for WBFM; frontend
+profiles include room for that offset and the wanted modulation. The NBFM voice
+frontend is still much wider than the demodulator's channel filter. It changes
+acquisition filtering/rate, not NBFM channel bandwidth or desktop audio rate.
+PCM remains 48 kHz mono. Frame duration remains 10 ms at either DSP rate.
+
+RPC: `configure SIGNAL_HZ MODE [PROFILE_ID]`. An omitted ID retains the current
+profile (fresh session: `wide`). The complete station/mode/profile combination is
+validated before stopping RX. A valid change stops capture, restores saved source
+settings, configures/reopens the selected frontend, verifies hardware state and
+starts a new audio epoch. Counters reset. Manual gain and squelch requests persist
+within the session. A hardware apply/readback/restore failure faults and stops
+RX; the source attempts restoration of saved hardware settings. It does not
+silently substitute a different profile or automatically resume an old stream.
+
+Status `frontend` contains `requested:PROFILE_ID` and `applied` (null when idle,
+replaying a file or hardware readback unavailable). Applied contains the ID and
+all four numeric profile fields. The desktop validates applied values against
+the advertised selection. Driver rates, analog bandwidth and CaribouLite digital
+cutoff are read back; software rate/cutoff report the selected compiled filter.
+CaribouLite must apply bandwidth before rate/cutoff because the SDK bandwidth
+setter resets cutoff; cleanup uses the same order and verifies saved values.
+
+The HTTP Start/Apply station actions accept `frontend:PROFILE_ID`. New backends
+receive the atomic extended configure request; legacy backends receive the old
+command when no explicit profile is requested. The UI preserves pending edits,
+limits options by mode, shows planned/applied values, and hides hardware frontend
+controls for file replay. Native file replay can exercise digital profiles for
+regression tests; it never claims analog settings were applied.

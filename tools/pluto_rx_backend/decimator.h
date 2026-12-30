@@ -39,3 +39,24 @@ static inline size_t decimator_process(rx_decimator *d,iq16_t *samples,size_t co
     }
     return produced;
 }
+
+/* Second stage for voice: 1 MS/s -> 500 kS/s. Original 64-tap
+ * Blackman-windowed sinc, nominal cutoff 175 kHz. Q15, linear phase. */
+static const int16_t decimator_half_taps[64]={
+0,0,1,0,-5,-7,3,21,20,-16,-56,-39,50,122,59,-125,-231,-68,270,397,41,-534,-643,71,1018,1025,-391,-2074,-1841,1556,6869,10889,10889,6869,1556,-1841,-2074,-391,1025,1018,71,-643,-534,41,397,270,-68,-231,-125,59,122,50,-39,-56,-16,20,21,3,-7,-5,0,1,0,0
+};
+static inline size_t decimator_half_process(rx_decimator *d,iq16_t *samples,size_t count) {
+    size_t produced=0;
+    for(size_t j=0;j<count;j++) {
+        unsigned p=d->position;
+        d->i[p]=d->i[p+64]=samples[j].i;d->q[p]=d->q[p+64]=samples[j].q;
+        d->position=(p+1)&63;
+        if(++d->phase<2)continue;
+        d->phase=0;
+        const int16_t *i=d->i+d->position,*q=d->q+d->position;
+        int32_t vi=0,vq=0;
+        for(unsigned k=0;k<64;k++){vi+=(int32_t)i[k]*decimator_half_taps[k];vq+=(int32_t)q[k]*decimator_half_taps[k];}
+        samples[produced++]=(iq16_t){decimator_quantize(vi),decimator_quantize(vq)};
+    }
+    return produced;
+}

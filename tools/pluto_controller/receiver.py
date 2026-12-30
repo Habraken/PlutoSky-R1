@@ -1,5 +1,6 @@
 """Single receiver owner shared by the local UI and integration checks."""
 import math
+import re
 import shlex
 import threading
 import time
@@ -14,6 +15,45 @@ class BusyError(RuntimeError):
 
 class CommandRejected(ValueError):
     """A framed request rejection; the existing stream is still usable."""
+
+
+def frontend_feature(caps):
+    value=caps.get('frontend_profiles') if caps else None
+    if not isinstance(value,dict) or type(value.get('version')) is not int or value['version']!=1:return None
+    if 'frontend_profiles' not in caps.get('controls',[]) or value.get('restart_required') is not True:return None
+    profiles=value.get('profiles');ids=set()
+    if not isinstance(profiles,list) or not 1<=len(profiles)<=8:return None
+    for p in profiles:
+        if not isinstance(p,dict):return None
+        key=p.get('id');label=p.get('label');modes=p.get('modes')
+        if not isinstance(key,str) or not re.fullmatch(r'[a-z][a-z0-9_]{0,23}',key) or key in ids:return None
+        if not isinstance(label,str) or not 1<=len(label)<=80:return None
+        if not isinstance(modes,list) or not modes or any(m not in ('nbfm','wbfm') for m in modes):return None
+        if any(type(p.get(k)) is not int or not 1<=p[k]<=64000000 for k in
+               ('phy_rate_hz','rate_hz','bandwidth_hz','digital_cutoff_hz')):return None
+        if p['rate_hz']>p['phy_rate_hz'] or p['digital_cutoff_hz']>p['rate_hz']/2:return None
+        ids.add(key)
+    if value.get('default') not in ids:return None
+    return value
+
+
+def frontend_choice(value,mode,feature):
+    if feature is None:
+        if value is not None:raise ValueError('Frontend profiles are unavailable in this backend/controller pair')
+        return None
+    key=feature['default'] if value is None else value
+    selected=next((p for p in feature['profiles'] if p['id']==key),None)
+    if selected is None or mode not in selected['modes']:
+        raise ValueError('Choose a frontend profile supported by the selected receive mode')
+    return selected
+
+
+def verify_frontend(reply,selected):
+    if selected is None:return
+    actual=reply.get('frontend',{}).get('applied')
+    if not isinstance(actual,dict) or any(actual.get(k)!=selected[k] for k in
+        ('id','phy_rate_hz','rate_hz','bandwidth_hz','digital_cutoff_hz')):
+        raise RuntimeError('Frontend configuration readback mismatch')
 
 
 def gain_feature(caps):
@@ -150,7 +190,7 @@ class Receiver:
                           'defaults': self.defaults, 'devices': devices,
                           'audio_error': audio_error, 'test_sink': discard,
                           'squelch_feature': None,
-                          'gain_feature': None,
+                          'gain_feature': None, 'frontend_feature':None,
                           'file_input': bool(input_file)}
         self._caps = None
         self._shutdown = threading.Event()
@@ -223,7 +263,7 @@ class Receiver:
                               backend=session.latest if session else self.snapshot()['backend'])
 
     def _connect(self, data):
-        self._publish(checked_target=None, squelch_feature=None, gain_feature=None)
+        self._publish(checked_target=None, squelch_feature=None, gain_feature=None, frontend_feature=None)
         radio = data.get('radio', self.defaults['radio'])
         if radio not in RADIOS:raise ValueError('Choose PlutoSky or CaribouLite')
         self.jitter = JitterBuffer()
@@ -253,7 +293,7 @@ class Receiver:
             raise RuntimeError('The selected radio does not match the remote backend. Check the SSH destination and backend path.')
         self._caps = capabilities(reply)
         self._publish(backend=reply, squelch_feature=squelch_feature(self._caps),
-                      gain_feature=gain_feature(self._caps),
+                      gain_feature=gain_feature(self._caps), frontend_feature=frontend_feature(self._caps),
                       checked_target={key: data.get(key, self.defaults.get(key, '')) for key in
                       ('radio', 'host', 'backend', 'identity_file')})
 
@@ -281,7 +321,10 @@ class Receiver:
                 feature = squelch_feature(self._caps)
                 if not feature['min_milli'] <= sq['open_milli'] < sq['close_milli'] <= feature['max_milli']:
                     raise ValueError('Squelch thresholds are outside the backend limits')
-            if action == 'tune':supported(settings, self._caps)
+            selected_frontend=None
+            if action=='tune':
+                supported(settings,self._caps)
+                selected_frontend=frontend_choice(data.get('frontend'),settings[1],frontend_feature(self._caps))
             if action == 'tune' and self.session and any(
                 key in data and data[key] != self.defaults.get(key, '')
                 for key in ('radio', 'host', 'backend', 'identity_file')):
@@ -320,6 +363,7 @@ class Receiver:
                     if not self.session:
                         self._connect(data)
                     supported(settings, self._caps)
+                    selected_frontend=frontend_choice(data.get('frontend'),settings[1],frontend_feature(self._caps))
                     if not self.sink:
                         device = data.get('device', '')
                         device = int(device) if str(device).isdecimal() else device or None
@@ -328,7 +372,7 @@ class Receiver:
                         self.sink = (DiscardPlayback(self.jitter) if self.discard else
                                      Playback(self.jitter, device, volume, self.audio_profile))
                     hz, mode = settings
-                    reply = self._command(f'configure {hz} {mode}')
+                    reply = self._command(f'configure {hz} {mode}'+(' '+selected_frontend['id'] if selected_frontend else ''))
                     if action == 'start':
                         if sq is not None:
                             if squelch_feature(self._caps):
@@ -338,7 +382,8 @@ class Receiver:
                         reply = self._command('start')
                     if reply['state'] != 'running':
                         raise RuntimeError('Receiver did not start')
-                    self.defaults = {**self.defaults, **{k: data[k] for k in
+                    if not self.input_file:verify_frontend(reply,selected_frontend)
+                    self.defaults = {**self.defaults, 'frontend':selected_frontend['id'] if selected_frontend else None, **{k: data[k] for k in
                                      ('host', 'backend', 'device', 'radio', 'identity_file') if k in data},
                                      'frequency_mhz': str(hz / 1e6), 'mode': mode, 'volume': volume}
                     if action == 'start' and sq is not None:self.defaults={**self.defaults,'squelch':sq}

@@ -945,3 +945,67 @@ file-replay cleanup had removed the assignment revealing the initially hidden
 section. Fixed renderGain to set hidden on every render, verified transitions
 hidden→supported→unsupported→supported. Restarted UI stopped. Shutdown reported
 cleanup unconfirmed; checked remote Pi4f backend no longer running before restart.
+
+## Shared receiver frontend profiles (2026-12-30)
+
+Jan approved coordinated sample-rate/filter profiles, focusing on the frontend
+rather than demodulator channel bandwidth. Added additive frontend_profiles v1
+metadata and atomic `configure SIGNAL_HZ MODE [PROFILE_ID]`. Backend validates the
+whole combination before stopping RX. Profile change restores/closes old source,
+configures/verifies the new one and starts a new epoch with counters reset.
+Hardware failure faults/stops with saved-source restoration attempted; no silent
+fallback or automatic restart of the old stream. Gain/squelch requests persist.
+Legacy configure remains accepted; an omitted ID retains the current profile.
+
+Profiles on both families:
+- wide: existing baseline, 1-MS/s DSP, 1-MHz full analog BW, both FM modes.
+- voice: NBFM only, 500-kS/s DSP, 200-kHz full analog BW.
+- broadcast: WBFM only, 1-MS/s DSP, 800-kHz full analog BW.
+Pluto keeps verified 4-MS/s PHY/FPGA output and existing factor4 decimator.
+Voice adds a factor2 64-tap Q15 Blackman sinc (nominal175-kHz cutoff) after1MS/s.
+Caribou voice directly sets500kS/s with125-kHz digital post-filter cutoff; other
+profiles use1MS/s and500-kHz cutoff. The SDK analog-BW setter resets digital
+cutoff: apply BW first, then sample rate/cutoff. Cleanup uses the same order and
+now verifies saved BW/rate/cutoff. Offset remains50kHz NBFM/250kHz WBFM and is
+included in passband planning. These are nominal frontend values; no RF rejection
+or calibrated passband comparison claimed. NBFM channel filter remains unchanged.
+
+Reader timing, 10-ms frame size, mixer and DSP configuration now use the selected
+DSP rate. PCM remains48kHz mono. Status frontend reports requested ID and fresh
+verified hardware+compiled-software applied values; null idle/file/unavailable.
+Current status payload measured<3KiB versus4096-byte protocol limit. UI reveals
+profile selection after Check connection/Start, filters choices by mode, keeps
+pending edits, shows planned/applied rates and filter widths, and hides hardware
+controls on file input. Old/unknown feature backends retain legacy tuning. No
+profile settings added to saved connection records or board UUID associations.
+
+Validation:46 Python tests including frontend HTTP start/rejection and mismatched
+readback cleanup; generated1kHz FM through wide/voice/broadcast and full4MS/s
+cascaded voice replay; existing generated-FM/noise squelch regression. C voice
+filter test:60-kHz amplitude -0.0003dB,300-kHz -81dB, Q15 accumulator bound and
+complex chunk invariance. JS DOM-model checks initial visibility (including gain),
+mode choices, pending edits, target changes and file hiding; no browser-rendering
+claim. All candidate and installed hardware transitions passed on Pluto/Pi4f/Pi0a
+at430.275MHz with audio discarded: fresh full frontend readback, PCM rate near48k,
+new epoch, retained manual gain, squelch coexistence and invalid combo preservation.
+Caribou SDK emits its existing 'already initialized' diagnostic during retunes;
+readback/stream/stop checks pass. No listening acceptance or reboot test yet.
+
+Installed Pi4f/Pi0a binary:
+2c3c826cf721efdc6f7249d7b6ddabe26529635fa6af60a37f621790e26df3af
+Rollback .pre-frontend retained. SDK/library/driver and original TX app unchanged.
+Jan applied persistent Pluto update via manual root password step. Installed hash:
+a8c2594ce41490b61aad427432aa8ace542b6fa0e35ec578ff43d02502fd77a5
+Non-root binary/shadow protections verified. JFFS2 free232KiB after retaining
+rollback; installer currently requires256KiB, so the NEXT update needs a deliberate
+review/prune of older retained releases first (do not delete current/last rollback).
+Evidence frontend-{native,hardware-candidate,hardware-installed,ui-negotiation}-
+checks.json, frontend-{pi0a,pi4f}-build.json, frontend-squelch-regression.json and
+frontend-update-manifest.json; native/ARM build manifests in local/pluto-rx-backend.
+
+Saved the user's latest active Pluto92.6WBFM/system-default audio43% settings in
+ui-pre-frontend-state.json, stopped cleanly before hardware QA, and restarted UI
+stopped preserving those target/station/output/volume settings. All saved profiles
+negotiate frontend v1; final checked target is the user's original Pluto. Fresh
+session defaults wide/automatic gain/squelch off. User clicks Start to listen.
+UI session66101: http://127.0.0.1:58372/ (private token in terminal output).

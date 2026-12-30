@@ -15,6 +15,14 @@ const source_profile *source_get_profile(void) {
     static const source_profile profile={"pluto",4000000,4};
     return &profile;
 }
+const source_frontend *source_frontends(size_t *count) {
+    static const source_frontend profiles[]={
+        {"wide","Wide baseline",true,true,4000000,1000000,1000000,500000},
+        {"voice","NBFM narrow frontend",true,false,4000000,500000,200000,175000},
+        {"broadcast","WBFM frontend",false,true,4000000,1000000,800000,500000}
+    };
+    *count=sizeof(profiles)/sizeof(profiles[0]);return profiles;
+}
 bool source_identify(char *model,size_t model_size,char *device_id,size_t id_size) {
     snprintf(model,model_size,"PlutoSky / AD9361");
     if(id_size)device_id[0]=0;
@@ -32,8 +40,9 @@ bool source_identify(char *model,size_t model_size,char *device_id,size_t id_siz
 struct radio_source {
     int fd;
     long long lo_readback;
+    const source_frontend *frontend;
     bool decimate;
-    rx_decimator decimator;
+    rx_decimator decimator,half_decimator;
 #ifdef WITH_IIO
     struct iio_context *ctx;
     struct iio_device *adc;
@@ -118,6 +127,19 @@ int source_close(radio_source *s) {
     free(s);return error;
 }
 long long source_lo_readback(const radio_source *s){return s?s->lo_readback:0;}
+int source_frontend_get(radio_source *s,source_frontend_state *out) {
+#ifdef WITH_IIO
+    if(!s||!s->rx||s->fd>=0)return -1;
+    long long phy,fpga,bw;
+    if(iio_channel_attr_read_longlong(s->rx,"sampling_frequency",&phy)<0||
+       iio_channel_attr_read_longlong(s->i,"sampling_frequency",&fpga)<0||
+       iio_channel_attr_read_longlong(s->rx,"rf_bandwidth",&bw)<0||
+       phy!=s->frontend->phy_rate_hz||fpga!=phy||bw!=s->frontend->bandwidth_hz)return -1;
+    *out=(source_frontend_state){(unsigned)phy,s->frontend->rate_hz,(unsigned)bw,s->frontend->digital_cutoff_hz};return 0;
+#else
+    (void)s;(void)out;return -1;
+#endif
+}
 int source_gain_get(radio_source *s,rx_gain_state *out) {
     *out=(rx_gain_state){0};
 #ifdef WITH_IIO
@@ -175,8 +197,8 @@ int source_gain_set(radio_source *s,rx_gain_settings requested,char *error,size_
 #endif
 }
 radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,bool capture,
-                         const rx_gain_settings *gain_request,char *error,size_t capacity) {
-    radio_source *s=calloc(1,sizeof(*s));if(!s)return NULL;s->fd=-1;
+                         const rx_gain_settings *gain_request,const source_frontend *frontend,char *error,size_t capacity) {
+    radio_source *s=calloc(1,sizeof(*s));if(!s)return NULL;s->fd=-1;s->frontend=frontend;
     const char *why="source initialization failed";
     char detail[128];
     if(file) {
@@ -223,13 +245,13 @@ radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,b
     if(iio_channel_attr_write_longlong(s->rx,"sampling_frequency",4000000)<0||
        iio_channel_attr_write_longlong(s->i,"sampling_frequency",4000000)<0||
        iio_channel_attr_write_longlong(s->lo,"frequency",lo_hz)<0||
-       iio_channel_attr_write_longlong(s->rx,"rf_bandwidth",1000000)<0||
+       iio_channel_attr_write_longlong(s->rx,"rf_bandwidth",frontend->bandwidth_hz)<0||
        iio_channel_attr_write(s->rx,"gain_control_mode","fast_attack")<0||
        iio_channel_attr_write(s->rx,"rf_port_select","A_BALANCED")<0){why="RX configuration rejected";goto fail;}
     if(verify_channel(s->rx,"sampling_frequency","PHY rate",4000000,0,detail,sizeof(detail))<0||
        verify_channel(s->i,"sampling_frequency","FPGA rate",4000000,0,detail,sizeof(detail))<0||
        verify_channel(s->lo,"frequency","RX LO",lo_hz,RX_LO_READBACK_TOLERANCE_HZ,detail,sizeof(detail))<0||
-       verify_channel(s->rx,"rf_bandwidth","RX bandwidth",1000000,0,detail,sizeof(detail))<0) {
+       verify_channel(s->rx,"rf_bandwidth","RX bandwidth",frontend->bandwidth_hz,0,detail,sizeof(detail))<0) {
         why=detail;goto fail;
     }
     if(iio_channel_attr_read_longlong(s->lo,"frequency",&s->lo_readback)<0) {
@@ -284,7 +306,9 @@ ssize_t source_read(radio_source *s,iq16_t *out,size_t capacity) {
             if(!n)break;used+=(size_t)n;
         }
         if(used%4)return -EINVAL;
-        return (ssize_t)(s->decimate?decimator_process(&s->decimator,out,used/4):used/4);
+        size_t n=s->decimate?decimator_process(&s->decimator,out,used/4):used/4;
+        if(s->frontend->rate_hz==500000)n=decimator_half_process(&s->half_decimator,out,n);
+        return (ssize_t)n;
     }
 #ifdef WITH_IIO
     ssize_t bytes=iio_buffer_refill(s->buffer);if(bytes<=0)return bytes;
@@ -298,7 +322,9 @@ ssize_t source_read(radio_source *s,iq16_t *out,size_t capacity) {
         iio_channel_convert(s->i,&vi,i);iio_channel_convert(s->q,&vq,q);
         out[j]=(iq16_t){vi,vq};
     }
-    return (ssize_t)decimator_process(&s->decimator,out,n);
+    n=decimator_process(&s->decimator,out,n);
+    if(s->frontend->rate_hz==500000)n=decimator_half_process(&s->half_decimator,out,n);
+    return (ssize_t)n;
 #else
     return -ENOSYS;
 #endif

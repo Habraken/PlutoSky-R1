@@ -23,7 +23,7 @@
 #include <time.h>
 #include <unistd.h>
 
-enum { RF_RATE=1000000, BLOCK=10000, READ_CAP=65536, AUDIO_CAP=512 };
+enum { BLOCK=10000, READ_CAP=65536, AUDIO_CAP=512 };
 typedef struct { uint64_t index; size_t count; iq16_t iq[BLOCK]; } frame;
 typedef struct {
     uint64_t received, enqueued, processed, processed_pairs, pcm, drops, dropped_pairs;
@@ -53,11 +53,19 @@ typedef struct {
     uint32_t epoch;
     long long signal_hz;
     audio_demod_mode_t mode;
+    const source_frontend *frontend;
     rx_gain_settings gain_requested;
     rx_squelch_settings squelch_requested, squelch_applied;
     rx_squelch_result squelch_result;
     uint64_t squelch_revision, squelch_applied_revision, squelch_muted;
 } backend;
+static unsigned rf_rate(const backend *b){return b->frontend->rate_hz;}
+static size_t block_size(const backend *b){return rf_rate(b)/100;}
+static const source_frontend *find_frontend(const char *id) {
+    size_t count;const source_frontend *profiles=source_frontends(&count);
+    for(size_t j=0;j<count;j++)if(!strcmp(profiles[j].id,id))return &profiles[j];
+    return NULL;
+}
 static long long offset_hz(const backend *b){return b->mode==AUDIO_DEMOD_WBFM?250000:50000;}
 static volatile sig_atomic_t interrupted;
 static void on_signal(int sig){(void)sig;interrupted=1;}
@@ -91,7 +99,7 @@ static void *reader_main(void *arg) {
     frame *partial=calloc(1,sizeof(*partial));
     if(!samples||!partial){fail(b,"reader allocation failed");goto finished;}
     double cpu=now(CLOCK_THREAD_CPUTIME_ID),start=now(CLOCK_MONOTONIC);
-    uint64_t index=0,limit=(uint64_t)b->seconds*RF_RATE;
+    uint64_t index=0,limit=(uint64_t)b->seconds*rf_rate(b);
     while(!atomic_load(&b->stop)) {
         double t=now(CLOCK_MONOTONIC);
         ssize_t n=source_read(b->source,samples,READ_CAP);
@@ -107,15 +115,15 @@ static void *reader_main(void *arg) {
         size_t used=0;
         while(used<(size_t)n&&!atomic_load(&b->stop)) {
             if(!partial->count)partial->index=index;
-            size_t take=BLOCK-partial->count;if(take>(size_t)n-used)take=(size_t)n-used;
+            size_t take=block_size(b)-partial->count;if(take>(size_t)n-used)take=(size_t)n-used;
             memcpy(partial->iq+partial->count,samples+used,take*sizeof(*samples));
             partial->count+=take;index+=take;used+=take;
-            if(partial->count==BLOCK){enqueue(b,partial);partial->count=0;}
+            if(partial->count==block_size(b)){enqueue(b,partial);partial->count=0;}
         }
         /* Pace only the file adapter; hardware capture supplies its own clock. */
-        if(b->input)while(!atomic_load(&b->stop)&&now(CLOCK_MONOTONIC)-start<index/(double)RF_RATE)pause_ms(1);
+        if(b->input)while(!atomic_load(&b->stop)&&now(CLOCK_MONOTONIC)-start<index/(double)rf_rate(b))pause_ms(1);
         if(!b->input&&now(CLOCK_MONOTONIC)-start>2&&
-           index>1.15*RF_RATE*(now(CLOCK_MONOTONIC)-start)) {
+           index>1.15*rf_rate(b)*(now(CLOCK_MONOTONIC)-start)) {
             fail(b,"actual input rate exceeds 1 MS/s; radio/FPGA rate mismatch");break;
         }
         if(limit&&index>=limit)break;
@@ -133,7 +141,7 @@ static void *worker_main(void *arg) {
     if(!f){fail(b,"DSP allocation failed");atomic_store(&b->worker_done,true);return NULL;}
     uint64_t expected=0,osc_samples=0,audio_sequence=0;size_t warmup=4800;
     const double mix_hz=b->input?offset_hz(b):source_lo_readback(b->source)-b->signal_hz;
-    const double angle=2*acos(-1.0)*mix_hz/RF_RATE;
+    const double angle=2*acos(-1.0)*mix_hz/rf_rate(b);
     const double ci=cos(angle),cq=sin(angle);
     double oi=1,oq=0,cpu=now(CLOCK_THREAD_CPUTIME_ID);
     rx_squelch detector;
@@ -179,7 +187,7 @@ static void *worker_main(void *arg) {
         b->squelch_result=sq_result;b->squelch_muted+=sq_result.muted_samples;
         b->stats.processed++;b->stats.processed_pairs+=f->count;b->stats.pcm+=r.produced;b->stats.muted+=muted;
         b->stats.dsp_wall+=elapsed;if(elapsed>b->stats.dsp_max)b->stats.dsp_max=elapsed;
-        if(elapsed>f->count/(double)RF_RATE)b->stats.budget_misses++;
+        if(elapsed>f->count/(double)rf_rate(b))b->stats.budget_misses++;
         b->stats.dsp_cpu=now(CLOCK_THREAD_CPUTIME_ID)-cpu;
         pthread_mutex_unlock(&b->mutex);
     }
@@ -218,9 +226,9 @@ static void start_backend(backend *b) {
     b->state="idle";b->error[0]=0;b->stats=(statistics){0};b->head=b->count=0;b->producer_done=false;
     b->squelch_applied_revision=0;b->squelch_result=(rx_squelch_result){0};b->squelch_muted=0;
     atomic_store(&b->stop,false);atomic_store(&b->worker_done,false);
-    b->source=source_open(b->input,b->signal_hz+offset_hz(b),b->input_rate,true,&b->gain_requested,b->error,sizeof(b->error));
+    b->source=source_open(b->input,b->signal_hz+offset_hz(b),b->input_rate,true,&b->gain_requested,b->frontend,b->error,sizeof(b->error));
     if(!b->source){b->state="fault";return;}
-    audio_demod_config_t cfg={.rf_rate=RF_RATE,.audio_rate=48000,
+    audio_demod_config_t cfg={.rf_rate=rf_rate(b),.audio_rate=48000,
         .deemph_tau=b->mode==AUDIO_DEMOD_WBFM?50e-6f:0,.pcm_gain=12000};
     b->dsp=audio_demod_create(b->mode,&cfg);
     if(b->pcm_path)b->pcm=open_pcm(b);
@@ -247,7 +255,23 @@ static void start_backend(backend *b) {
 }
 static void status(backend *b,char *out,size_t cap) {
     const source_profile *profile=source_get_profile();
-    rx_gain_state gain={0};
+    rx_gain_state gain={0};source_frontend_state frontend_state={0};
+    bool frontend_applied=b->active&&!b->input&&!source_frontend_get(b->source,&frontend_state);
+    char frontend_report[512],frontend_values[256]="null",frontend_profiles[1400]="";
+    if(frontend_applied)snprintf(frontend_values,sizeof(frontend_values),
+        "{\"id\":\"%s\",\"phy_rate_hz\":%u,\"rate_hz\":%u,\"bandwidth_hz\":%u,\"digital_cutoff_hz\":%u}",
+        b->frontend->id,frontend_state.phy_rate_hz,frontend_state.rate_hz,frontend_state.bandwidth_hz,frontend_state.digital_cutoff_hz);
+    snprintf(frontend_report,sizeof(frontend_report),"{\"requested\":\"%s\",\"applied\":%s}",b->frontend->id,frontend_values);
+    size_t profile_count,used=0;const source_frontend *options=source_frontends(&profile_count);
+    for(size_t j=0;j<profile_count;j++) {
+        const source_frontend *p=&options[j];
+        int n=snprintf(frontend_profiles+used,sizeof(frontend_profiles)-used,
+            "%s{\"id\":\"%s\",\"label\":\"%s\",\"modes\":[%s%s%s],\"phy_rate_hz\":%u,\"rate_hz\":%u,\"bandwidth_hz\":%u,\"digital_cutoff_hz\":%u}",
+            j?",":"",p->id,p->label,p->nbfm?"\"nbfm\"":"",p->nbfm&&p->wbfm?",":"",p->wbfm?"\"wbfm\"":"",
+            p->phy_rate_hz,p->rate_hz,p->bandwidth_hz,p->digital_cutoff_hz);
+        if(n<0||(size_t)n>=sizeof(frontend_profiles)-used){frontend_profiles[0]=0;break;}used+=(size_t)n;
+    }
+
     if(b->active&&!b->input&&source_gain_get(b->source,&gain))gain.available=false;
     /* Identity is read once per SSH session, without initializing the radio.
      * A fresh connection always discovers the currently attached board. */
@@ -292,7 +316,7 @@ static void status(backend *b,char *out,size_t cap) {
         snprintf(lo_actual,sizeof(lo_actual),"%lld",actual);
         snprintf(lo_error,sizeof(lo_error),"%lld",actual-b->signal_hz-offset_hz(b));
     }
-    snprintf(out,cap,"{\"schema_version\":1,\"receiver_control_version\":1,\"radio_type\":\"%s\",\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":1000000,\"phy_rate_hz\":%u,\"hardware_decimation\":1,\"software_decimation\":%u,\"lo_hz\":%lld,"
+    snprintf(out,cap,"{\"schema_version\":1,\"receiver_control_version\":1,\"radio_type\":\"%s\",\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":%u,\"phy_rate_hz\":%u,\"hardware_decimation\":1,\"software_decimation\":%u,\"lo_hz\":%lld,"
         "\"signal_hz\":%lld,\"lo_readback_hz\":%s,\"lo_error_hz\":%s,\"mode\":\"%s\",\"deemphasis_us\":%d,\"settings_applied\":%s,\"queue_capacity\":%zu,\"queue_depth\":%zu,\"queue_max\":%zu,"
         "\"received_pairs\":%"PRIu64",\"enqueued_blocks\":%"PRIu64",\"processed_blocks\":%"PRIu64","
         "\"processed_pairs\":%"PRIu64",\"pcm_samples\":%"PRIu64",\"queue_drops\":%"PRIu64",\"dropped_pairs\":%"PRIu64","
@@ -300,24 +324,25 @@ static void status(backend *b,char *out,size_t cap) {
         "\"read_calls\":%"PRIu64",\"errors\":%"PRIu64",\"cancelled_blocks\":%"PRIu64","
         "\"processing_budget_misses\":%"PRIu64",\"processing_max_ms\":%.6f,"
         "\"processing_wall_seconds\":%.6f,\"dsp_cpu_seconds\":%.6f,\"reader_cpu_seconds\":%.6f,"
-        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,\"squelch\":%s,\"gain\":%s,"
+        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,\"squelch\":%s,\"gain\":%s,\"frontend\":%s,"
         "\"capabilities\":{\"version\":1,\"available\":%s,\"model\":\"%s\",\"device_id\":\"%s\",\"host\":\"%s\","
         "\"channel\":\"%s\",\"modes\":[\"nbfm\",\"wbfm\"],\"frequency_ranges_hz\":[[70000000,5999750000]],"
-        "\"controls\":[\"rx\",\"frequency\",\"mode\",\"noise_squelch\",\"rx_gain\"],"
+        "\"controls\":[\"rx\",\"frequency\",\"mode\",\"noise_squelch\",\"rx_gain\",\"frontend_profiles\"],"
+        "\"frontend_profiles\":{\"version\":1,\"default\":\"wide\",\"restart_required\":true,\"profiles\":[%s]},"
         "\"rx_gain\":{\"version\":1,\"modes\":[\"auto\",\"manual\"],\"default_mode\":\"auto\",\"units\":\"milli_db\",\"live\":true,\"limits_scope\":\"running_station\"},"
         "\"noise_squelch\":{\"version\":1,\"modes\":[\"nbfm\"],\"default_enabled\":false,\"default_open_milli\":%u,"
         "\"default_close_milli\":%u,\"min_milli\":1,\"max_milli\":8000,\"step_milli\":1},"
         "\"audio_rate_hz\":48000,\"audio_channels\":1,\"tx\":false}}\n",
-        profile->name,b->state,b->error,b->input?b->input_rate:profile->phy_rate_hz,
-        b->input?(b->input_rate==4000000?4:1):profile->software_decimation,
+        profile->name,b->state,b->error,rf_rate(b),b->input?b->input_rate:b->frontend->phy_rate_hz,
+        b->input?b->input_rate/b->frontend->rate_hz:b->frontend->phy_rate_hz/b->frontend->rate_hz,
         b->signal_hz+offset_hz(b),b->signal_hz,lo_actual,lo_error,audio_demod_mode_name(b->mode),
         b->mode==AUDIO_DEMOD_WBFM?50:0,b->active&&!b->input?"true":"false",
         b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
         s.drops,s.dropped_pairs,s.gaps,s.resets,s.muted,s.reads,s.errors,s.cancelled,
         s.budget_misses,s.dsp_max*1000,s.dsp_wall,s.dsp_cpu,s.reader_cpu,s.read_max*1000,
-        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),sq_report,gain_report,
+        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),sq_report,gain_report,frontend_report,
         (b->input||available)?"true":"false",model,device_id,hostname,
-        !strcmp(profile->name,"cariboulite")?"HiF":"RX1",defaults.open_milli,defaults.close_milli);
+        !strcmp(profile->name,"cariboulite")?"HiF":"RX1",frontend_profiles,defaults.open_milli,defaults.close_milli);
     pthread_mutex_unlock(&b->mutex);
 }
 static int address(const char *path,struct sockaddr_un *a) {
@@ -374,13 +399,18 @@ static bool dispatch(backend *b,const char *command,bool *quit) {
     else if(!strncmp(command,"configure ",10)) {
         char *end;audio_demod_mode_t parsed;errno=0;
         long long hz=strtoll(command+10,&end,10);
-        if(errno||command[10]<'0'||command[10]>'9'||*end!=' '||
-           hz<70000000||hz>5999750000LL||!audio_demod_mode_parse(end+1,&parsed)||
+        char mode[8],id[24],tail;int fields=sscanf(end," %7s %23s %c",mode,id,&tail);
+        if(errno||command[10]<'0'||command[10]>'9'||*end!=' '||hz<70000000||hz>5999750000LL||
+           (fields!=1&&fields!=2)||!audio_demod_mode_parse(mode,&parsed)||
            (parsed!=AUDIO_DEMOD_NBFM&&parsed!=AUDIO_DEMOD_WBFM))return false;
+        const source_frontend *selected=fields==2?find_frontend(id):b->frontend;
+        if(!selected||(parsed==AUDIO_DEMOD_NBFM?!selected->nbfm:!selected->wbfm)) {
+            snprintf(b->control_error,sizeof(b->control_error),"Frontend profile unavailable for this mode/input");return false;
+        }
         bool restart=b->active;
         stop_backend(b,true);
         if(b->error[0])return true;
-        b->signal_hz=hz;b->mode=parsed;
+        b->signal_hz=hz;b->mode=parsed;b->frontend=selected;
         if(restart)start_backend(b);
     }
     else if(!strcmp(command,"start"))start_backend(b);
@@ -425,6 +455,7 @@ int main(int argc,char **argv) {
     backend b={.mutex=PTHREAD_MUTEX_INITIALIZER,.available=PTHREAD_COND_INITIALIZER,.capacity=32,
         .state="idle",.signal_hz=430100000,.mode=AUDIO_DEMOD_NBFM,.input_rate=1000000};
     atomic_init(&b.stop,false);atomic_init(&b.worker_done,false);
+    b.frontend=find_frontend("wide");
     b.gain_requested=(rx_gain_settings){.automatic=true};
     b.squelch_requested=rx_squelch_defaults();b.squelch_revision=1;
     const char *path=NULL,*command=NULL;
@@ -459,7 +490,7 @@ int main(int argc,char **argv) {
     }
     if(check_config) {
         if(stdio||path||command||b.input||b.pcm_path)goto usage;
-        radio_source *s=source_open(NULL,b.signal_hz+offset_hz(&b),b.input_rate,false,&b.gain_requested,b.error,sizeof(b.error));
+        radio_source *s=source_open(NULL,b.signal_hz+offset_hz(&b),b.input_rate,false,&b.gain_requested,b.frontend,b.error,sizeof(b.error));
         if(!s){fprintf(stderr,"%s\n",b.error);return 1;}
         long long actual=source_lo_readback(s);int rc=source_close(s);
         printf("{\"signal_hz\":%lld,\"mode\":\"%s\",\"requested_lo_hz\":%lld,\"lo_readback_hz\":%lld,\"lo_error_hz\":%lld,\"capture_started\":false,\"restored\":%s}\n",

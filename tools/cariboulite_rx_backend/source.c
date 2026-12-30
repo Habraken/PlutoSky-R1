@@ -17,6 +17,7 @@ struct radio_source {
     atomic_bool cancelled;
     double frequency;
     long long lo_readback;
+    const source_frontend *frontend;
     bool agc;
     int gain;
     cariboulite_radio_rx_bw_en bandwidth;
@@ -29,6 +30,14 @@ const source_profile *source_get_profile(void) {
     static const source_profile profile={"cariboulite",1000000,1};
     return &profile;
 }
+const source_frontend *source_frontends(size_t *count) {
+    static const source_frontend profiles[]={
+        {"wide","Wide baseline",true,true,1000000,1000000,1000000,500000},
+        {"voice","NBFM narrow frontend",true,false,500000,500000,200000,125000},
+        {"broadcast","WBFM frontend",false,true,1000000,1000000,800000,500000}
+    };
+    *count=sizeof(profiles)/sizeof(profiles[0]);return profiles;
+}
 bool source_identify(char *model,size_t model_size,char *device_id,size_t id_size) {
     cariboulite_version_en version=cariboulite_unknown;
     char name[64]={0},uuid[128]={0};
@@ -40,6 +49,16 @@ bool source_identify(char *model,size_t model_size,char *device_id,size_t id_siz
 long long source_lo_readback(const radio_source *s){return s?s->lo_readback:0;}
 void source_cancel(radio_source *s){if(s)atomic_store(&s->cancelled,true);}
 
+int source_frontend_get(radio_source *s,source_frontend_state *out) {
+    if(!s||!s->radio)return -1;
+    float rate=0,bw=0;cariboulite_radio_sample_rate_en sr;cariboulite_radio_f_cut_en cut;
+    if(cariboulite_radio_get_rx_bandwidth_flt(s->radio,&bw)||
+       cariboulite_radio_get_rx_samp_cutoff(s->radio,&sr,&cut)||
+       cariboulite_radio_get_rx_sample_rate_flt(s->radio,&rate)||!isfinite(rate)||!isfinite(bw)||
+       fabs(rate-s->frontend->rate_hz)>1||fabs(bw-s->frontend->bandwidth_hz)>1||
+       cut!=(s->frontend->rate_hz==500000?cariboulite_radio_rx_f_cut_0_5_half_fs:cariboulite_radio_rx_f_cut_half_fs))return -1;
+    *out=(source_frontend_state){(unsigned)lround(rate),(unsigned)lround(rate),(unsigned)lround(bw),s->frontend->digital_cutoff_hz};return 0;
+}
 int source_gain_get(radio_source *s,rx_gain_state *out) {
     *out=(rx_gain_state){0};if(!s||!s->radio)return 1;
     bool automatic;int gain,minimum,maximum,step;
@@ -89,23 +108,26 @@ int source_close(radio_source *s) {
        cariboulite_radio_activate_channel(s->radio,cariboulite_channel_dir_rx,false))rc=-1;
     if(s->saved) {
         double restored=s->frequency,actual=0;float rate=0;
+        cariboulite_radio_rx_bw_en bw;cariboulite_radio_sample_rate_en sr;cariboulite_radio_f_cut_en cut;
         /* SDK initialization can leave an untuned (0 Hz) baseline. It is not
          * a valid tuner request; leave RX off and release that session. */
         if(s->frequency_saved&&cariboulite_radio_set_frequency(s->radio,true,&restored))rc=-1;
-        if(cariboulite_radio_set_rx_samp_cutoff(s->radio,s->rate,s->cutoff))rc=-1;
         if(cariboulite_radio_set_rx_bandwidth(s->radio,s->bandwidth))rc=-1;
+        if(cariboulite_radio_set_rx_samp_cutoff(s->radio,s->rate,s->cutoff))rc=-1;
         if(cariboulite_radio_set_rx_gain_control(s->radio,s->agc,s->gain))rc=-1;
         if(s->frequency_saved&&(cariboulite_radio_get_frequency(s->radio,&actual,NULL,NULL)||!isfinite(actual)||fabs(actual-s->frequency)>1000))rc=-1;
         if(cariboulite_radio_get_rx_sample_rate_flt(s->radio,&rate)||
            !isfinite(rate)||!s->rate||fabs(rate-4000000.0/(unsigned)s->rate)>1)rc=-1;
+        if(cariboulite_radio_get_rx_bandwidth(s->radio,&bw)||bw!=s->bandwidth||
+           cariboulite_radio_get_rx_samp_cutoff(s->radio,&sr,&cut)||sr!=s->rate||cut!=s->cutoff)rc=-1;
     }
     if(s->initialized)cariboulite_close();
     free(s->samples);free(s);return rc;
 }
 
 radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,
-                          bool capture,const rx_gain_settings *gain_request,char *error,size_t capacity) {
-    radio_source *s=calloc(1,sizeof(*s));if(!s)return NULL;
+                          bool capture,const rx_gain_settings *gain_request,const source_frontend *frontend,char *error,size_t capacity) {
+    radio_source *s=calloc(1,sizeof(*s));if(!s)return NULL;s->frontend=frontend;
     atomic_init(&s->cancelled,false);
     const char *why="CaribouLite initialization failed (check radio ownership and device access)";
     if(file||input_rate!=1000000){why="CaribouLite adapter requires live native 1 MS/s input";goto fail;}
@@ -128,14 +150,17 @@ radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,
     s->frequency_saved=radio_profile_frequency_valid(cariboulite_channel_hif,cariboulite_full,s->frequency);
     double actual=(double)lo_hz;float rate=0;
     why="CaribouLite RX configuration or readback failed";
-    if(cariboulite_radio_set_rx_samp_cutoff(s->radio,cariboulite_radio_rx_sample_rate_1000khz,
-                                            cariboulite_radio_rx_f_cut_half_fs)||
-       cariboulite_radio_set_rx_bandwidth(s->radio,cariboulite_radio_rx_bw_1000KHz)||
+    if(cariboulite_radio_set_rx_bandwidth(s->radio,frontend->bandwidth_hz==200000?cariboulite_radio_rx_bw_200KHz:
+                                            frontend->bandwidth_hz==800000?cariboulite_radio_rx_bw_800KHz:cariboulite_radio_rx_bw_1000KHz)||
+       cariboulite_radio_set_rx_samp_cutoff(s->radio,frontend->rate_hz==500000?cariboulite_radio_rx_sample_rate_500khz:cariboulite_radio_rx_sample_rate_1000khz,
+                                            frontend->rate_hz==500000?cariboulite_radio_rx_f_cut_0_5_half_fs:cariboulite_radio_rx_f_cut_half_fs)||
        cariboulite_radio_set_rx_gain_control(s->radio,true,0)||
        cariboulite_radio_set_frequency(s->radio,true,&actual)||
        cariboulite_radio_get_frequency(s->radio,&actual,NULL,NULL)||
        cariboulite_radio_get_rx_sample_rate_flt(s->radio,&rate)||
-       !isfinite(actual)||!isfinite(rate)||fabs(actual-lo_hz)>1000||fabs(rate-1000000)>1)goto fail;
+       !isfinite(actual)||!isfinite(rate)||fabs(actual-lo_hz)>1000||fabs(rate-frontend->rate_hz)>1)goto fail;
+    source_frontend_state checked;
+    if(source_frontend_get(s,&checked))goto fail;
     s->lo_readback=llround(actual);
     s->inverted=radio_profile_rx_spectrum_inverted(cariboulite_channel_hif,actual);
     if(gain_request&&!gain_request->automatic&&source_gain_set(s,*gain_request,error,capacity)) {

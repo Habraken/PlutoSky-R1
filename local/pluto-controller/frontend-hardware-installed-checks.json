@@ -1,0 +1,260 @@
+{
+  "radio@192.168.6.97": {
+    "checks": [
+      {
+        "profile": "voice",
+        "mode": "nbfm",
+        "applied": {
+          "id": "voice",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_rate_observed": 44141,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2889
+      },
+      {
+        "profile": "wide",
+        "mode": "nbfm",
+        "applied": {
+          "id": "wide",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_rate_observed": 48139,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2890
+      },
+      {
+        "profile": "broadcast",
+        "mode": "wbfm",
+        "applied": {
+          "id": "broadcast",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_rate_observed": 47925,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2852
+      },
+      {
+        "profile": "wide",
+        "mode": "wbfm",
+        "applied": {
+          "id": "wide",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_rate_observed": 47997,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2840
+      },
+      {
+        "profile": "voice",
+        "mode": "nbfm",
+        "applied": {
+          "id": "voice",
+          "phy_rate_hz": 4000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 175000
+        },
+        "pcm_rate_observed": 48247,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2888
+      }
+    ],
+    "stop_restored": true,
+    "audio": "discarded; 430MHz test-band only"
+  },
+  "pi@192.168.6.163": {
+    "checks": [
+      {
+        "profile": "voice",
+        "mode": "nbfm",
+        "applied": {
+          "id": "voice",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 125000
+        },
+        "pcm_rate_observed": 51081,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2925
+      },
+      {
+        "profile": "wide",
+        "mode": "nbfm",
+        "applied": {
+          "id": "wide",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_rate_observed": 48914,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2928
+      },
+      {
+        "profile": "broadcast",
+        "mode": "wbfm",
+        "applied": {
+          "id": "broadcast",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_rate_observed": 48904,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2886
+      },
+      {
+        "profile": "wide",
+        "mode": "wbfm",
+        "applied": {
+          "id": "wide",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_rate_observed": 49087,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2878
+      },
+      {
+        "profile": "voice",
+        "mode": "nbfm",
+        "applied": {
+          "id": "voice",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 125000
+        },
+        "pcm_rate_observed": 51371,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2924
+      }
+    ],
+    "stop_restored": true,
+    "audio": "discarded; 430MHz test-band only"
+  },
+  "pi@192.168.6.69": {
+    "checks": [
+      {
+        "profile": "voice",
+        "mode": "nbfm",
+        "applied": {
+          "id": "voice",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 125000
+        },
+        "pcm_rate_observed": 49915,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2923
+      },
+      {
+        "profile": "wide",
+        "mode": "nbfm",
+        "applied": {
+          "id": "wide",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_rate_observed": 47997,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2926
+      },
+      {
+        "profile": "broadcast",
+        "mode": "wbfm",
+        "applied": {
+          "id": "broadcast",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_rate_observed": 48012,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2887
+      },
+      {
+        "profile": "wide",
+        "mode": "wbfm",
+        "applied": {
+          "id": "wide",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 1000000,
+          "digital_cutoff_hz": 500000
+        },
+        "pcm_rate_observed": 48839,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2877
+      },
+      {
+        "profile": "voice",
+        "mode": "nbfm",
+        "applied": {
+          "id": "voice",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 125000
+        },
+        "pcm_rate_observed": 49737,
+        "epoch_restarted": true,
+        "invalid_preserves_rx": true,
+        "manual_gain_preserved": true,
+        "max_status_bytes": 2924
+      }
+    ],
+    "stop_restored": true,
+    "audio": "discarded; 430MHz test-band only"
+  }
+}
