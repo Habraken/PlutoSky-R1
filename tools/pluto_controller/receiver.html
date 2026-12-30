@@ -57,7 +57,8 @@ if(s.connected&&squelchDirty&&squelchUsable)$('squelchState').textContent+=' · 
 $('squelchNoise').textContent=s.connected&&Number.isFinite(sq.noise_rms)?'Measured noise RMS: '+sq.noise_rms.toFixed(3):'';}
 function readSquelch(){if($('squelchPanel').hidden||$('mode').value!=='nbfm')return {enabled:false,open_milli:200,close_milli:300};const values=['squelchOpen','squelchClose'].map(id=>Number($(id).value)*1000);if(values.some(n=>!Number.isFinite(n)||Math.abs(n-Math.round(n))>1e-6))throw Error('Use noise thresholds in steps of 0.001 RMS');return {enabled:$('squelchEnabled').value==='on',open_milli:Math.round(values[0]),close_milli:Math.round(values[1])};}
 function renderGain(s,checked){const g=(s.backend||{}).gain||{},a=g.applied,l=g.limits;checked=checked&&!s.file_input;
-if(!(checked&&s.gain_feature)){$('gainPanel').hidden=true;gainUsable=false;return;}
+$('gainPanel').hidden=!(checked&&s.gain_feature);
+if($('gainPanel').hidden){gainUsable=false;return;}
 gainUsable=!!(s.connected&&g.available&&a);gainManual=!!(gainUsable&&l&&Number.isInteger(l.min_mdb)&&Number.isInteger(l.max_mdb)&&Number.isInteger(l.step_mdb)&&l.step_mdb>0);
 if(!s.connected)gainDirty=false;
 if(!gainDirty){$('gainMode').value=a?a.mode:'auto';if(a&&Number.isFinite(a.gain_mdb))$('gainValue').value=(gainManual?Math.max(l.min_mdb,Math.min(l.max_mdb,l.min_mdb+Math.round((a.gain_mdb-l.min_mdb)/l.step_mdb)*l.step_mdb)):a.gain_mdb)/1000;}

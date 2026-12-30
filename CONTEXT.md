@@ -939,3 +939,9 @@ Pre-update active Pi4f430.275 NBFM session saved ui-pre-gain-state.json. Cleanly
 stopped before hardware tests. Launcher preserves target/station/output/volume;
 UI restarts stopped, new gain automatic and squelch off by default. User starts
 reception; no automatic broadcast playback or long listening acceptance claimed.
+
+Gain UI visibility follow-up: Jan reported the section missing. Found final
+file-replay cleanup had removed the assignment revealing the initially hidden
+section. Fixed renderGain to set hidden on every render, verified transitions
+hidden→supported→unsupported→supported. Restarted UI stopped. Shutdown reported
+cleanup unconfirmed; checked remote Pi4f backend no longer running before restart.
