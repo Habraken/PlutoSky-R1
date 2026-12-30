@@ -1,0 +1,170 @@
+{
+  "host": "pi0a-trixie",
+  "ip": "192.168.6.69",
+  "sink": "discard",
+  "radio_audio_not_recorded": true,
+  "discovery": {
+    "version": 1,
+    "available": true,
+    "model": "CaribouLite 6G",
+    "device_id": "c132d0e7-d7dd-457a-b105-4a5cd97e7e80",
+    "host": "pi0a-trixie",
+    "channel": "HiF",
+    "modes": [
+      "nbfm",
+      "wbfm"
+    ],
+    "frequency_ranges_hz": [
+      [
+        70000000,
+        5999750000
+      ]
+    ],
+    "controls": [
+      "rx",
+      "frequency",
+      "mode"
+    ],
+    "audio_rate_hz": 48000,
+    "audio_channels": 1,
+    "tx": false
+  },
+  "nbfm": {
+    "schema_version": 1,
+    "receiver_control_version": 1,
+    "radio_type": "cariboulite",
+    "state": "running",
+    "error": "",
+    "rate_hz": 1000000,
+    "phy_rate_hz": 1000000,
+    "hardware_decimation": 1,
+    "software_decimation": 1,
+    "lo_hz": 430175000,
+    "signal_hz": 430125000,
+    "lo_readback_hz": 430174999,
+    "lo_error_hz": -1,
+    "mode": "nbfm",
+    "deemphasis_us": 0,
+    "settings_applied": true,
+    "queue_capacity": 32,
+    "queue_depth": 2,
+    "queue_max": 3,
+    "received_pairs": 10027007,
+    "enqueued_blocks": 1002,
+    "processed_blocks": 999,
+    "processed_pairs": 9990000,
+    "pcm_samples": 479519,
+    "queue_drops": 0,
+    "dropped_pairs": 0,
+    "observed_gaps": 0,
+    "dsp_resets": 0,
+    "muted_samples": 4800,
+    "read_calls": 306,
+    "errors": 0,
+    "cancelled_blocks": 0,
+    "processing_budget_misses": 0,
+    "processing_max_ms": 2.981406,
+    "processing_wall_seconds": 2.580182,
+    "dsp_cpu_seconds": 2.661572,
+    "reader_cpu_seconds": 0.40755,
+    "read_max_ms": 32.951244,
+    "elapsed_seconds": 10.029862,
+    "audio_transport_drops": 0,
+    "hardware_lost_pairs": null,
+    "capabilities": {
+      "version": 1,
+      "available": true,
+      "model": "CaribouLite 6G",
+      "device_id": "c132d0e7-d7dd-457a-b105-4a5cd97e7e80",
+      "host": "pi0a-trixie",
+      "channel": "HiF",
+      "modes": [
+        "nbfm",
+        "wbfm"
+      ],
+      "frequency_ranges_hz": [
+        [
+          70000000,
+          5999750000
+        ]
+      ],
+      "controls": [
+        "rx",
+        "frequency",
+        "mode"
+      ],
+      "audio_rate_hz": 48000,
+      "audio_channels": 1,
+      "tx": false
+    }
+  },
+  "wbfm": {
+    "schema_version": 1,
+    "receiver_control_version": 1,
+    "radio_type": "cariboulite",
+    "state": "running",
+    "error": "",
+    "rate_hz": 1000000,
+    "phy_rate_hz": 1000000,
+    "hardware_decimation": 1,
+    "software_decimation": 1,
+    "lo_hz": 430375000,
+    "signal_hz": 430125000,
+    "lo_readback_hz": 430375000,
+    "lo_error_hz": 0,
+    "mode": "wbfm",
+    "deemphasis_us": 50,
+    "settings_applied": true,
+    "queue_capacity": 32,
+    "queue_depth": 0,
+    "queue_max": 3,
+    "received_pairs": 10026782,
+    "enqueued_blocks": 1002,
+    "processed_blocks": 1001,
+    "processed_pairs": 10010000,
+    "pcm_samples": 480479,
+    "queue_drops": 0,
+    "dropped_pairs": 0,
+    "observed_gaps": 0,
+    "dsp_resets": 0,
+    "muted_samples": 4800,
+    "read_calls": 306,
+    "errors": 0,
+    "cancelled_blocks": 0,
+    "processing_budget_misses": 0,
+    "processing_max_ms": 8.846597,
+    "processing_wall_seconds": 6.212037,
+    "dsp_cpu_seconds": 6.28392,
+    "reader_cpu_seconds": 0.331476,
+    "read_max_ms": 32.910821,
+    "elapsed_seconds": 10.038455,
+    "audio_transport_drops": 0,
+    "hardware_lost_pairs": null,
+    "capabilities": {
+      "version": 1,
+      "available": true,
+      "model": "CaribouLite 6G",
+      "device_id": "c132d0e7-d7dd-457a-b105-4a5cd97e7e80",
+      "host": "pi0a-trixie",
+      "channel": "HiF",
+      "modes": [
+        "nbfm",
+        "wbfm"
+      ],
+      "frequency_ranges_hz": [
+        [
+          70000000,
+          5999750000
+        ]
+      ],
+      "controls": [
+        "rx",
+        "frequency",
+        "mode"
+      ],
+      "audio_rate_hz": 48000,
+      "audio_channels": 1,
+      "tx": false
+    }
+  }
+}

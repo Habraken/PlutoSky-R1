@@ -779,3 +779,48 @@ IPs radio@192.168.6.97 and pi@192.168.6.163, with host-specific trusted SSH sett
 The SSH config's IP targets really connect by IP; hostname aliases are separate.
 The root terminal can be closed after verification. The RF comparison remains
 parked until feature parity and a controlled RF setup are available.
+
+## Pi0a shared-backend deployment (2026-12-30)
+
+Jan requested deployment to pi0a-trixie. Existing trusted SSH identity via
+~/.ssh/id_ed25519_pi0a_trixie reaches pi@pi0a-trixie.local / 192.168.6.69.
+It is aarch64, SDK e6d2cd8, /home/pi/src/cariboulite/build/libcariboulite.so,
+/dev/smi root:pi 660 with pi in the required device groups. An old root-owned
+RX/TX backend was initially present, but disappeared before ownership testing;
+no root stop command was issued (sudo -n requires a password). Later checks
+showed no competing owner. The existing SDK/full application/driver are unchanged.
+No radio account or startup service was created; the shared backend uses pi.
+
+Built natively in ~/src/plutosky-shared-ui-20261230/build/cariboulite-rx-backend
+and installed at /home/pi/.local/bin/cariboulite-rx-backend. Installed checksum
+78a32032f69801c9b252a1e40487df1229a45d149316185b2ec2cead440e4ae1 matches
+pi0a-shared-backend-build.json. Discovery reports CaribouLite 6G, HiF, UUID
+c132d0e7-d7dd-457a-b105-4a5cd97e7e80; no host/board binding was introduced.
+
+Before final installation, the host disappeared from IPv4, IPv6 and mDNS after
+successful initial candidate checks. Pi4f and Pluto remained reachable. Jan
+confirmed LEDs on and power-cycled Pi0a. It returned at the same address; SSH
+was briefly slow during boot and then normal. No persistent previous-boot
+journal exists, so the cause is unknown. Current get_throttled was 0x0 and
+network checks responded normally. This does not rule out a prior power fault
+or establish why connectivity was lost. The interrupted empty SCP output was
+removed and its manifest was fetched successfully after recovery.
+
+After recovery, installed NBFM and WBFM start/stop checks ran ten seconds each
+with discarded audio and zero reported queue/transport drops, observed gaps or
+errors. DSP maximums were 2.981 and 8.847 ms. A 92.6 MHz WBFM configuration-only
+check passed with restored settings and no capture. The actual running UI then
+inspected its saved target and reported the board identity with received_pairs=0.
+Pi0a remained reachable after cleanup, with no receiver backend left running.
+Long audible playback acceptance remains pending. Test evidence:
+pi0a-shared-backend-checks.json (before outage), pi0a-installed-backend-checks.json
+(after recovery), pi0a-profile-discovery-check.json and the build manifest, all
+under local/pluto-controller/.
+
+The local saved connection CaribouLite pi0a uses pi@192.168.6.69 and the installed
+backend path, plus an identity-file reference. Ignored shared-ssh.conf pins its
+existing host identity under HostKeyAlias pi0a-trixie.local. The target appears
+in the running UI without restart. Select it from Saved connection, then Check
+connection / Start. The old full RX/TX backend must remain stopped while this
+backend owns the radio. Pi4f and Pi0a are now deployed; Pi0b and Pi4g remain future
+deployment targets. Not all five-board/four-Pi combinations have been tested.

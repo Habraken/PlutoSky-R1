@@ -106,3 +106,11 @@ This is user-reported sustained playback acceptance in the configured
 92.6-MHz WBFM session, not a separately captured diagnostic snapshot or
 validation of every mode/platform. Evidence:
 `local/pluto-controller/cariboulite-shared-listening-acceptance.json`.
+
+Pi0a-trixie was subsequently built/deployed against its existing SDK `e6d2cd8`
+under the `pi` account. Ten-second NBFM and WBFM receive/stop checks passed after
+a recovery power cycle with zero reported drops, gaps or errors. Installed
+identity discovery and the 92.6-MHz configuration-only check passed too; long
+audible Pi0a playback remains pending. An earlier network disappearance has no
+confirmed cause because prior-boot logs were unavailable. Reports are
+`local/pluto-controller/pi0a-*.json`. Pi0b/Pi4g remain deployment targets.

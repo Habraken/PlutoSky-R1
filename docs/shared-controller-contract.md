@@ -5,8 +5,9 @@
 Jan has **five CaribouLite boards: four reconstructions and one original**.
 They can be installed on **pi0a-trixie, pi0b-trixie, pi4f-trixie or
 pi4g-trixie**. There is no permanent board-to-Pi assignment in the controller.
-Only Pi4f has been validated with the shared adapter so far; listing the other
-hosts does not mean they have been provisioned or tested.
+Pi4f and Pi0a have been deployed and checked with the shared adapter; Pi0b and
+Pi4g have not yet been provisioned or tested for it. This is not validation of
+every board/Pi combination.
 
 A saved connection describes a host endpoint, not a particular board:
 
@@ -90,7 +91,7 @@ to that IP; a separate SSH alias may resolve a hostname.
 ## Accounts and deployment
 
 A uniform `radio` account on the Pis is an optional deployment convention, not a
-controller requirement. Pluto currently uses `radio`; Pi4f uses `pi`. No Pi users
+controller requirement. Pluto currently uses `radio`; Pi4f and Pi0a use `pi`. No Pi users
 were created for this milestone. A future receiver account needs the SDK's
 device permissions and a readable matching library/backend; neither identical
 UIDs across hosts nor unrestricted root access is required. Update the target's

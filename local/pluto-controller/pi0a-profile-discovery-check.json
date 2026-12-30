@@ -1,0 +1,31 @@
+{
+  "profile": "CaribouLite \u00b7 pi0a",
+  "ssh_destination": "pi@192.168.6.69",
+  "checked_without_capture": true,
+  "capabilities": {
+    "version": 1,
+    "available": true,
+    "model": "CaribouLite 6G",
+    "device_id": "c132d0e7-d7dd-457a-b105-4a5cd97e7e80",
+    "host": "pi0a-trixie",
+    "channel": "HiF",
+    "modes": [
+      "nbfm",
+      "wbfm"
+    ],
+    "frequency_ranges_hz": [
+      [
+        70000000,
+        5999750000
+      ]
+    ],
+    "controls": [
+      "rx",
+      "frequency",
+      "mode"
+    ],
+    "audio_rate_hz": 48000,
+    "audio_channels": 1,
+    "tx": false
+  }
+}
