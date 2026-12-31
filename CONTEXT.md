@@ -1104,3 +1104,16 @@ Hardware script /private/tmp/check_advanced_hardware.py supports host lists,
 --installed and --smoke; controller script /private/tmp/check_advanced_receiver.py
 supports explicit host lists. Durable tests are under tools/pluto_controller/ and
 check_frontend_filter.c. Implementation/docs/evidence ready for commit.
+
+## Pluto advanced WBFM endurance (2026-12-31)
+
+Jan reported 34480 seconds (9h34m40s) WBFM with11 playback underruns and6 buffer
+overflows, target300ms. Read-only live UI check at34556.301s confirmed same11/6,
+Pluto92.6MHz WBFM, custom1MS/s DSP/800kHz analogBW/500kHz digital cutoff,
+4MS/s hardware, automatic gain (then63dB). Backend queue drops, audio transport
+drops, observed gaps, DSP resets and errors all0; device underflows0. Actual
+playback buffer303.96ms, target300ms. Max observed packet gap1004.09ms and callback
+gap16.72ms are recorded, not attributed to a specific cause. Hardware lost-pair
+counter remains unavailable. Audibility/event timing not supplied. Reception
+left running with no setting changes. Evidence:
+local/pluto-controller/advanced-wbfm-endurance-20261231.json.

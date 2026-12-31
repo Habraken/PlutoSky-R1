@@ -1,0 +1,89 @@
+{
+  "date": "2026-12-31",
+  "source": "User endurance report plus read-only live controller snapshot; no reception changes",
+  "user_report": {
+    "duration_seconds": 34480,
+    "playback_underruns": 11,
+    "buffer_overflows": 6,
+    "target_buffer_ms": 300
+  },
+  "observed": {
+    "radio_type": "pluto",
+    "signal_hz": 92600000,
+    "mode": "wbfm",
+    "elapsed_seconds": 34556.30122,
+    "frontend": {
+      "requested": "custom",
+      "configured": {
+        "id": "custom",
+        "phy_rate_hz": 4000000,
+        "rate_hz": 1000000,
+        "bandwidth_hz": 800000,
+        "digital_cutoff_hz": 500000
+      },
+      "applied": {
+        "id": "custom",
+        "phy_rate_hz": 4000000,
+        "rate_hz": 1000000,
+        "bandwidth_hz": 800000,
+        "digital_cutoff_hz": 500000
+      }
+    },
+    "gain": {
+      "available": true,
+      "requested": {
+        "mode": "auto",
+        "gain_mdb": null
+      },
+      "applied": {
+        "mode": "auto",
+        "gain_mdb": 63000
+      },
+      "limits": {
+        "min_mdb": -1000,
+        "max_mdb": 73000,
+        "step_mdb": 1000
+      },
+      "limits_frequency_hz": 92849998
+    },
+    "backend_counters": {
+      "queue_drops": 0,
+      "audio_transport_drops": 0,
+      "errors": 0,
+      "observed_gaps": 0,
+      "dsp_resets": 0,
+      "hardware_lost_pairs": null
+    },
+    "playback": {
+      "jitter_underruns": 11,
+      "jitter_overflows": 6,
+      "buffered_ms": 303.9583333333333,
+      "target_ms": 300.0,
+      "base_target_ms": 150.0,
+      "max_target_ms": 300.0,
+      "target_increases": 3,
+      "max_packet_gap_ms": 1004.0922919943114,
+      "max_callback_gap_ms": 16.72125000914093,
+      "dropped_samples": 141981,
+      "last_underrun": {
+        "available_audio_ms": 0.5,
+        "missing_audio_ms": 9.5,
+        "since_last_packet_ms": 307.30083299567923,
+        "callback_gap_ms": 10.06954099284485,
+        "target_before_ms": 300.0
+      }
+    },
+    "device_underflows": 0,
+    "output_stream": {
+      "name": "MacBook Pro Speakers",
+      "device_id": 3,
+      "channels": 1,
+      "samplerate": 48000,
+      "blocksize": 480,
+      "requested_latency": "low",
+      "output_latency_seconds": 0.027375,
+      "previous_open_errors": []
+    }
+  },
+  "limitations": "Counter evidence only; audibility, event causes and event timing were not established."
+}
