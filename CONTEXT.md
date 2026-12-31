@@ -1118,7 +1118,7 @@ counter remains unavailable. Audibility/event timing not supplied. Reception
 left running with no setting changes. Evidence:
 local/pluto-controller/advanced-wbfm-endurance-20261231.json.
 
-## Numeric RSSI — implemented, Pluto activation pending (2026-12-31)
+## Numeric RSSI — complete (2026-12-31)
 
 Jan requested live numeric readout only. Added read-only source_rssi_get and
 capabilities.rssi v1: unit/reference/calibrated=false/decimal_places. Pluto keeps
@@ -1142,13 +1142,16 @@ Installed Pi4f/Pi0a Receiver-path RSSI/freshness/Stop clearing checks pass.
 SDK/library/driver/original TX application unchanged. Candidates/build metadata
 ~/src/plutosky-shared-ui-rssi-20261231. Pluto candidate tested in RAM:
 f091decdda8e047f9aeb753a631258ea2635ff5fb2cadee6afa5d53aeff4652d
-Persistent bundle staged /tmp/plutosky-rssi-update, waiting Jan manual root step.
+Jan applied the persistent bundle /tmp/plutosky-rssi-update and confirmed it works.
+Installed Pluto hash verified equal to the candidate above; backend non-writable
+by radio, shadow unreadable, flash free220KiB. No reboot test claimed.
 Apply hash b47539622965663bde5dfe88d1d9a5914dda72972f6f49d74d008fb0e189b5e4.
 Installer verifies candidate in root-owned RAM, pins current Advanced release
 receiver-afe66d2578287798 and previous frontend receiver-53af8f31eaf30a38, then
 verifies/deletes ONLY obsolete gain receiver-a36e6c5111b3ef88 to free space.
 Normal atomic install/rollback follows. Manifest rssi-update-manifest.json.
-Do not claim persistent Pluto updated until root completion/runtime hash verified.
+Root activation verified on2026-12-31. Current release receiver-c12db2ce9b46bd13.
+Future updates need deliberate obsolete-backup review/pruning to meet256KiB minimum.
 
 Old UI44369 at63812 cleanly stopped. RSSI UI1916 running at127.0.0.1:58363
 (private token in terminal), final HTML loaded, reception stopped.
@@ -1156,13 +1159,15 @@ Latest saved pre-stop session ui-pre-rssi-state.json is Pi0a92.6WBFM, custom
 1MS/s/800kHz/500kHz, outputdevice3 and43% volume; squelch requested400/700 true
 but WBFM bypasses it. Ignored launcher preserves station/output/volume.
 Fresh sessions use default wide/auto gain/squelch off; no automatic broadcast start.
-Final checked target is Pi0a. Both Pis negotiate RSSI dBm metadata; old Pluto
-negotiates cleanly with RSSI hidden, awaiting manual install. Served RSSI HTML
+Initial checked target was Pi0a. Both Pis negotiate nominal RSSI dBm metadata.
+After activation Jan started Pluto92.6WBFM/Wide and confirmed the readout works.
+Live UI check: RSSI95.75dB relative, reply age845.87ms, elapsed252.24s, backend
+errors0. Reception left running unchanged. All3 deployed RSSI capability now
 verified. No user passwords/root keys known.
-Implementation, docs and current evidence are ready to commit. Pending root
-answer, installed Pluto runtime hash/protections/controller check
-(/private/tmp/check_rssi_receiver.py HOST), refresh Pluto readonly UI negotiation
-and update this pending status. No UI restart needed after Pluto install. Hardware script /private/tmp/check_rssi_hardware.py
-supports explicit hosts / --installed; candidate checks already complete.
+Implementation/docs/evidence committed as55d2356; activation evidence recorded
+in rssi-pluto-activation-checks.json. Installed Pluto Stop check was not repeated
+to avoid interrupting the confirmed live session; candidate Stop clearing was
+already covered. Hardware script /private/tmp/check_rssi_hardware.py supports
+explicit hosts / --installed; candidate checks complete.
 Reports rssi-{native,hardware-candidate,installed-controller,ui-negotiation}-checks.json,
 rssi-{pi0a,pi4f}-build.json; native/ARM manifests local/pluto-rx-backend.

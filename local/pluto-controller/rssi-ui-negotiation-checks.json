@@ -1,7 +1,14 @@
 {
   "PlutoSky \u00b7 LAN": {
-    "rssi_feature": null,
-    "stopped": true
+    "rssi_feature": {
+      "version": 1,
+      "unit": "dB",
+      "reference": "relative",
+      "calibrated": false,
+      "decimal_places": 2
+    },
+    "stopped": false,
+    "verification": "Live installed UI reception; left running"
   },
   "CaribouLite \u00b7 pi4f": {
     "rssi_feature": {

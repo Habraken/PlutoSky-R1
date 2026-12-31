@@ -1,0 +1,27 @@
+{
+  "date": "2026-12-31",
+  "installed_binary_sha256": "f091decdda8e047f9aeb753a631258ea2635ff5fb2cadee6afa5d53aeff4652d",
+  "backend_protected": true,
+  "shadow_protected": true,
+  "flash_free_kib": 220,
+  "user_report": "RSSI is working",
+  "observation": {
+    "connected": true,
+    "state": "receiving",
+    "radio_type": "pluto",
+    "mode": "wbfm",
+    "signal_hz": 92600000,
+    "elapsed_seconds": 252.241639,
+    "feature": {
+      "version": 1,
+      "unit": "dB",
+      "reference": "relative",
+      "calibrated": false,
+      "decimal_places": 2
+    },
+    "value": 95.75,
+    "backend_age_ms": 845.866624993505,
+    "errors": 0
+  },
+  "reception": "Left running unchanged; installed Stop test not repeated to avoid interrupting listening. Candidate Stop clearing and installed Pi Stop clearing already verified."
+}
