@@ -7,18 +7,18 @@ from controller import Session
 from jitter import JitterBuffer
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--report',type=Path);a=p.parse_args();report={}
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('binary',type=Path);p.add_argument('--report',type=Path);p.add_argument('--hardware-rate',type=int,choices=(3000000,4000000),default=4000000);a=p.parse_args();report={}
  with tempfile.TemporaryDirectory() as tmp:
-  root=Path(tmp);rate=4000000;n=np.arange(rate,dtype=float)
+  root=Path(tmp);rate=a.hardware_rate;n=np.arange(rate,dtype=float)
   for mode,offset,dev in [('nbfm',50000,2500),('wbfm',250000,50000)]:
    phase=-2*np.pi*offset*n/rate+dev/1000*np.sin(2*np.pi*1000*n/rate)
    z=1000*np.exp(1j*phase);np.column_stack((z.real,z.imag)).round().astype('<i2').tofile(root/(mode+'.iq'))
   del phase,z,n
   cases=[('nbfm',1000000,200000,250000),('nbfm',1000000,350000,375000),('nbfm',1000000,1000000,500000),('nbfm',500000,200000,125000),('nbfm',500000,500000,175000),('wbfm',1000000,800000,500000),('wbfm',1000000,900000,500000),('wbfm',1000000,1000000,500000)]
   for mode,dsp,bw,cut in cases:
-   pcm=root/'audio.pcm';s=Session([str(a.binary.resolve()),'--stdio','--input',str(root/(mode+'.iq')),'--input-rate','4000000','--pcm',str(pcm)],JitterBuffer())
+   pcm=root/'audio.pcm';s=Session([str(a.binary.resolve()),'--stdio','--input',str(root/(mode+'.iq')),'--input-rate',str(rate),'--pcm',str(pcm)],JitterBuffer())
    try:
-    command=f'configure 430275000 {mode} custom {dsp} {bw} {cut}'
+    command=f'configure 430275000 {mode} custom {dsp} {bw} {cut} {rate}'
     r=s.command(command);assert not r.get('error'),r
     assert r['frontend']['configured']['digital_cutoff_hz']==cut,r
     r=s.command('start');assert r['state']=='running',r

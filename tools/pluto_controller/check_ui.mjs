@@ -53,6 +53,23 @@ elements.mode.value='nbfm';elements.frontend.value='voice';elements.frontend.onc
 assert.equal(elements.frontendRate.value,'500000');assert.equal(elements.frontendCutoff.value,'175000');
 elements.frontend.value='custom';elements.frontend.onchange();assert.equal(run('readFrontend().digital_cutoff_hz'),175000);
 context.sample.frontend_controls=null;run('renderFrontend(sample,true)');assert.equal(elements.frontendAdvanced.hidden,true);assert.equal(elements.frontend.options.length,2);
+context.sample.hardware_rate_feature={version:1,default_hz:4000000,rates_hz:[3000000,4000000]};
+context.sample.frontend_controls={version:1,restart_required:true,options:[
+ {modes:['nbfm'],phy_rate_hz:4000000,rate_hz:1000000,bandwidths_hz:[200000,350000,1000000],digital_cutoffs_hz:[250000,375000,500000]},
+ {modes:['nbfm'],phy_rate_hz:4000000,rate_hz:500000,bandwidths_hz:[200000,350000,1000000],digital_cutoffs_hz:[125000,175000]},
+ {modes:['wbfm'],phy_rate_hz:4000000,rate_hz:1000000,bandwidths_hz:[800000,1000000],digital_cutoffs_hz:[500000]}]};
+elements.mode.value='nbfm';run('renderFrontend(sample,true)');assert.equal(elements.hardwareRateLabel.hidden,false);
+elements.frontendHardware.value='3000000';elements.frontendHardware.onchange();assert.equal(run('readFrontend().phy_rate_hz'),3000000);
+elements.frontendRate.value='500000';elements.frontendRate.onchange();assert.equal(run('readFrontend().phy_rate_hz'),3000000);
+elements.mode.value='wbfm';run('renderFrontend(sample,true)');assert.equal(run('readFrontend().phy_rate_hz'),3000000);assert.equal(run('readFrontend().rate_hz'),1000000);
+elements.frontend.value='wide';elements.frontend.onchange();assert.equal(elements.frontendHardware.value,'4000000');
+context.sample.hardware_rate_feature=null;run('renderFrontend(sample,true)');assert.equal(elements.hardwareRateLabel.hidden,true);
+context.sample.backend.capabilities={clock_chain:{version:1}};context.sample.backend_age_ms=100;context.sample.backend.rate_hz=500000;context.sample.backend.software_decimation=6;
+context.sample.backend.clocks={kind:'ad9361_driver',rx_hz:[1152000000,36000000,12000000,6000000,3000000,3000000],tx_hz:[1152000000,36000000,12000000,6000000,3000000,3000000],capture_hz:3000000,rx_fir:false,tx_fir:false};
+run('renderClocks(sample)');assert.match(elements.clockRx.textContent,/ADC 36 MS\/s/);assert.match(elements.clockOutput.textContent,/DSP 0.5 MS\/s/);assert.match(elements.clockTx.textContent,/RX FIR bypassed/);
+context.sample.backend.clocks={kind:'at86rf215_fixed_sdk',rx_hz:[32000000,4000000,500000],tx_hz:[],capture_hz:500000,rx_fir:null,tx_fir:null};
+run('renderClocks(sample)');assert.match(elements.clockTx.textContent,/device architecture/);
+context.sample.backend_age_ms=3000;run('renderClocks(sample)');assert.equal(elements.clockOutput.textContent,'');context.sample.backend_age_ms=100;
 context.sample.rssi_feature={version:1,unit:'dB',reference:'relative',calibrated:false,decimal_places:2};
 context.sample.backend_age_ms=100;context.sample.backend.rssi={value:123.25};
 run('renderRssi(sample)');assert.equal(elements.rssiMetric.hidden,false);assert.equal(elements.rssiValue.textContent,'123.25 dB');assert.match(elements.rssiNote.textContent,/Relative/);

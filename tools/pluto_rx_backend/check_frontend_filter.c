@@ -17,9 +17,9 @@ static void check_variant(const int16_t *taps,unsigned factor,unsigned rate,unsi
     assert(abs(sum-32768)<=4);assert((int64_t)bound*32768<INT32_MAX);
     enum {N=64000};iq16_t *x=malloc(N*sizeof(*x));assert(x);
     for(int test=0;test<2;test++) {
-        double hz=test?(factor==4?750000:300000):60000;
+        double hz=test?(factor>2?750000:300000):60000;
         for(int j=0;j<N;j++)x[j]=(iq16_t){(int16_t)lround(10000*cos(2*acos(-1.0)*hz*j/rate)),0};
-        rx_decimator d={0};size_t n=factor==4?decimator_select(&d,x,N,cutoff):decimator_half_select(&d,x,N,cutoff);
+        rx_decimator d={0};size_t n=factor==3?decimator_input(&d,x,N,cutoff,3000000):factor==4?decimator_select(&d,x,N,cutoff):decimator_half_select(&d,x,N,cutoff);
         assert(n==N/factor);double power=0;
         for(size_t j=100;j<n;j++)power+=(double)x[j].i*x[j].i;
         double amplitude=sqrt(2*power/(n-100))/10000;
@@ -35,7 +35,16 @@ static void check_variant(const int16_t *taps,unsigned factor,unsigned rate,unsi
     if(cutoff==175000&&factor==2){memcpy(reference,input,sizeof(input));size_t n=decimator_half_process(&c,reference,1001);assert(n==total&&!memcmp(whole,reference,n*sizeof(*input)));}
     free(x);
 }
+static double response_3m(double hz) {
+    double re=0,im=0;
+    for(int j=0;j<64;j++){double a=2*acos(-1.0)*hz*j/3000000;re+=decimator_3m_500000[j]*cos(a);im+=decimator_3m_500000[j]*sin(a);}
+    return 20*log10(hypot(re,im)/32768);
+}
 int main(void) {
+    assert(fabs(response_3m(350000))<.1);assert(response_3m(650000)< -50);
+    check_variant(decimator_3m_250000,3,3000000,250000);
+    check_variant(decimator_3m_375000,3,3000000,375000);
+    check_variant(decimator_3m_500000,3,3000000,500000);
     check_variant(decimator_taps,4,4000000,500000);
     check_variant(decimator_half_taps,2,1000000,175000);
     check_variant(decimator_250_taps,4,4000000,250000);

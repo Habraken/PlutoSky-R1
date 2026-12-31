@@ -92,3 +92,21 @@ static inline size_t decimator_select(rx_decimator *d,iq16_t *x,size_t n,unsigne
 static inline size_t decimator_half_select(rx_decimator *d,iq16_t *x,size_t n,unsigned cutoff) {
     return decimator_stage(d,x,n,cutoff==125000?decimator_half_125_taps:decimator_half_taps,2);
 }
+
+static const int16_t decimator_3m_250000[64]={
+0,0,0,2,6,9,10,6,-8,-30,-54,-71,-68,-32,40,136,229,281,251,111,-134,-443,-728,-878,-779,-349,434,1509,2738,3929,4873,5395,5395,4873,3929,2738,1509,434,-349,-779,-878,-728,-443,-134,111,251,281,229,136,40,-32,-68,-71,-54,-30,-8,6,10,9,6,2,0,0,0
+};
+
+static const int16_t decimator_3m_375000[64]={
+0,0,-1,-1,2,9,14,8,-12,-39,-52,-28,37,113,142,73,-91,-269,-328,-165,199,578,696,348,-422,-1246,-1547,-816,1085,3757,6365,7974,7974,6365,3757,1085,-816,-1547,-1246,-422,348,696,578,199,-165,-328,-269,-91,73,142,113,37,-28,-52,-39,-12,8,14,9,2,-1,-1,0,0
+};
+
+static const int16_t decimator_3m_500000[64]={
+0,0,-1,-3,-3,5,15,11,-15,-42,-28,37,96,61,-77,-192,-119,146,355,215,-260,-626,-377,455,1102,674,-837,-2133,-1417,2033,6890,10420,10420,6890,2033,-1417,-2133,-837,674,1102,455,-377,-626,-260,215,355,146,-119,-192,-77,61,96,37,-28,-42,-15,11,15,5,-3,-3,-1,0,0
+};
+
+static inline size_t decimator_input(rx_decimator *d,iq16_t *x,size_t n,unsigned cutoff,unsigned input_rate) {
+    if(input_rate==4000000)return decimator_select(d,x,n,cutoff);
+    const int16_t *taps=cutoff==250000?decimator_3m_250000:cutoff==375000?decimator_3m_375000:decimator_3m_500000;
+    return decimator_stage(d,x,n,taps,3);
+}

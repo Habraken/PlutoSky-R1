@@ -1,0 +1,140 @@
+{
+  "checks": [
+    {
+      "mode": "nbfm",
+      "hardware_hz": 3000000,
+      "dsp_hz": 500000,
+      "elapsed": 3.1958230000000003,
+      "pairs_per_second": 498997.910710324,
+      "pcm_per_second": 47912.5408384632,
+      "reader_cpu_fraction": 0.664033333510648,
+      "dsp_cpu_fraction": 0.4723925574100943,
+      "clocks": {
+        "kind": "ad9361_driver",
+        "rx_hz": [
+          1152000000,
+          36000000,
+          12000000,
+          6000000,
+          3000000,
+          3000000
+        ],
+        "tx_hz": [
+          1152000000,
+          36000000,
+          12000000,
+          6000000,
+          3000000,
+          3000000
+        ],
+        "capture_hz": 3000000,
+        "rx_fir": false,
+        "tx_fir": false
+      },
+      "status_bytes": 3797
+    },
+    {
+      "mode": "wbfm",
+      "hardware_hz": 4000000,
+      "dsp_hz": 1000000,
+      "elapsed": 20.114099,
+      "pairs_per_second": 999456.5503530633,
+      "pcm_per_second": 48014.08206253733,
+      "reader_cpu_fraction": 0.5580898254502974,
+      "dsp_cpu_fraction": 0.9780626017600889,
+      "clocks": {
+        "kind": "ad9361_driver",
+        "rx_hz": [
+          1024000000,
+          32000000,
+          16000000,
+          8000000,
+          4000000,
+          4000000
+        ],
+        "tx_hz": [
+          1024000000,
+          32000000,
+          16000000,
+          8000000,
+          4000000,
+          4000000
+        ],
+        "capture_hz": 4000000,
+        "rx_fir": false,
+        "tx_fir": false
+      },
+      "status_bytes": 3775
+    },
+    {
+      "mode": "wbfm",
+      "hardware_hz": 3000000,
+      "dsp_hz": 1000000,
+      "elapsed": 20.169765,
+      "pairs_per_second": 1000759.7014640477,
+      "pcm_per_second": 47976.761256266494,
+      "reader_cpu_fraction": 0.4951322437321406,
+      "dsp_cpu_fraction": 0.9614219600476257,
+      "clocks": {
+        "kind": "ad9361_driver",
+        "rx_hz": [
+          1152000000,
+          36000000,
+          12000000,
+          6000000,
+          3000000,
+          3000000
+        ],
+        "tx_hz": [
+          1152000000,
+          36000000,
+          12000000,
+          6000000,
+          3000000,
+          3000000
+        ],
+        "capture_hz": 3000000,
+        "rx_fir": false,
+        "tx_fir": false
+      },
+      "status_bytes": 3773
+    },
+    {
+      "mode": "wbfm",
+      "hardware_hz": 4000000,
+      "dsp_hz": 1000000,
+      "elapsed": 20.253358000000002,
+      "pairs_per_second": 999865.0100393228,
+      "pcm_per_second": 47992.04161601251,
+      "reader_cpu_fraction": 0.5588229369174237,
+      "dsp_cpu_fraction": 0.9757663889612773,
+      "clocks": {
+        "kind": "ad9361_driver",
+        "rx_hz": [
+          1024000000,
+          32000000,
+          16000000,
+          8000000,
+          4000000,
+          4000000
+        ],
+        "tx_hz": [
+          1024000000,
+          32000000,
+          16000000,
+          8000000,
+          4000000,
+          4000000
+        ],
+        "capture_hz": 4000000,
+        "rx_fir": false,
+        "tx_fir": false
+      },
+      "status_bytes": 3774
+    }
+  ],
+  "configuration_restored": true,
+  "saved_configuration": "in_voltage_sampling_frequency 30720000\nout_voltage_sampling_frequency 30720000\nin_voltage_rf_bandwidth 18000000\nout_voltage_rf_bandwidth 18000000\nin_voltage_filter_fir_en 0\nout_voltage_filter_fir_en 0\n30720000\n",
+  "audio": "discarded; 430MHz test-band only",
+  "benchmark_binary_sha256": "dced5b35936b96851e0bb0dd65cb91d7876205f9d01038f7e35ed9040dfdcac5"
+}

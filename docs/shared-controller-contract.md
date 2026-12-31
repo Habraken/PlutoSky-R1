@@ -333,3 +333,50 @@ This addition contains only the live numeric readout: no level bar, trend,
 S-meter, RSSI squelch, signal-quality inference or calibration facility. Readings
 from the two radio families are not presented as calibrated antenna-power
 comparisons.
+
+### Hardware I/Q rate and clock diagnostics, version 1
+
+Optional `capabilities.hardware_iq_rates` contains `version:1`, `default_hz` and
+sorted unique `rates_hz`. Pluto advertises 3 and 4 MS/s; 4 MS/s remains the preset and
+fresh-session baseline. CaribouLite reports null: its hardware rate continues to
+follow the existing 500k/1M DSP-rate groups. The Advanced frontend Hardware I/Q
+output rate selector appears only for supported metadata. Editing it selects
+Custom; presets reset to their existing hardware rates.
+
+The extended request is `configure HZ MODE custom DSP_HZ BW_HZ CUTOFF_HZ [PHY_HZ]`.
+Without PHY_HZ the existing per-mode/group hardware rate is used. HTTP custom
+frontend objects may include integer `phy_rate_hz`; explicit unsupported values
+are rejected before stopping RX. The controller sends the extra argument only
+when advertised by a compatible backend, and verifies the applied hardware rate.
+Older preset/advanced backends retain their previous command syntax. This is one
+atomic frontend update, with the same restart/counter-reset semantics as before.
+
+Pluto uses 3 MS/s with a compiled 64-tap Q15 Blackman factor3 filter producing 1 MS/s;
+500kS/s adds the existing factor2 stage. All previous analog/cutoff options remain
+supported at 3 and 4 MS/s. New first-stage coefficients cover 250/375/500 kHz nominal
+cutoffs; DSP/audio/channel filtering after acquisition is unchanged. RX and TX
+programmable FIRs remain bypassed; no FIR bank is loaded or enabled. The adapter
+requires matching saved RX/TX rates and bypassed FIRs before changing configuration,
+verifies RX/TX/capture rates after setup, and verifies saved TX rate/bandwidth and
+both FIR states after restoring RX settings. It does not write TX attributes.
+This supports a bounded additional configuration, not arbitrary sampling clocks.
+
+`capabilities.clock_chain:{version:1}` enables read-only `clocks` status, null
+when idle/file or unavailable. AD9361 `kind:"ad9361_driver"` contains six-element
+`rx_hz` [BBPLL,ADC,R2,R1,RF,RXSAMP] and `tx_hz` [BBPLL,DAC,T2,T1,TF,TXSAMP],
+`capture_hz`, and boolean `rx_fir`/`tx_fir`. Values come from driver path-rate,
+FIR-state and acquisition-rate readback. TX clock reporting does not indicate
+that the application is transmitting. Current 3 MS/s configuration reads ADC 36 MS/s
+with 36→12→6→3 MS/s; 4 MS/s reads ADC 32 MS/s with 32→16→8→4 MS/s.
+CaribouLite `kind:"at86rf215_fixed_sdk"` uses three-element `rx_hz`
+[32000000,4000000,HARDWARE_RATE], empty `tx_hz`, null FIR flags and verified SDK
+`capture_hz`. Its first two rates describe fixed chip architecture, not independent
+clock measurements. No CaribouLite clock configuration was added.
+
+The Clock & filter chain details show actual hardware state separately from
+planned frontend settings, clear stale/busy/idle/disconnected values, and hide
+unsupported/file metadata. Existing `hardware_decimation:1` continues to mean the
+FPGA acquisition path has no additional decimation; it does not describe the
+AD9361's internal converter-to-I/Q decimation. If a status reply exceeds the 4096-
+byte wire limit, the serializer returns a complete fault response rather than
+truncated JSON.

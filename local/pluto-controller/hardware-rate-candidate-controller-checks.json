@@ -1,0 +1,190 @@
+{
+  "radio@192.168.6.97": {
+    "checks": [
+      {
+        "mode": "nbfm",
+        "frontend": {
+          "id": "custom",
+          "phy_rate_hz": 3000000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 125000
+        },
+        "clocks": {
+          "kind": "ad9361_driver",
+          "rx_hz": [
+            1152000000,
+            36000000,
+            12000000,
+            6000000,
+            3000000,
+            3000000
+          ],
+          "tx_hz": [
+            1152000000,
+            36000000,
+            12000000,
+            6000000,
+            3000000,
+            3000000
+          ],
+          "capture_hz": 3000000,
+          "rx_fir": false,
+          "tx_fir": false
+        },
+        "rssi": {
+          "value": 123.75
+        }
+      },
+      {
+        "mode": "wbfm",
+        "frontend": {
+          "id": "custom",
+          "phy_rate_hz": 3000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "clocks": {
+          "kind": "ad9361_driver",
+          "rx_hz": [
+            1152000000,
+            36000000,
+            12000000,
+            6000000,
+            3000000,
+            3000000
+          ],
+          "tx_hz": [
+            1152000000,
+            36000000,
+            12000000,
+            6000000,
+            3000000,
+            3000000
+          ],
+          "capture_hz": 3000000,
+          "rx_fir": false,
+          "tx_fir": false
+        },
+        "rssi": {
+          "value": 118.5
+        }
+      }
+    ],
+    "stop_cleanup_confirmed": true,
+    "audio": "discarded; test-band only"
+  },
+  "pi@192.168.6.163": {
+    "checks": [
+      {
+        "mode": "nbfm",
+        "frontend": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 125000
+        },
+        "clocks": {
+          "kind": "at86rf215_fixed_sdk",
+          "rx_hz": [
+            32000000,
+            4000000,
+            500000
+          ],
+          "tx_hz": [],
+          "capture_hz": 500000,
+          "rx_fir": null,
+          "tx_fir": null
+        },
+        "rssi": {
+          "value": -99.0
+        }
+      },
+      {
+        "mode": "wbfm",
+        "frontend": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "clocks": {
+          "kind": "at86rf215_fixed_sdk",
+          "rx_hz": [
+            32000000,
+            4000000,
+            1000000
+          ],
+          "tx_hz": [],
+          "capture_hz": 1000000,
+          "rx_fir": null,
+          "tx_fir": null
+        },
+        "rssi": {
+          "value": -112.0
+        }
+      }
+    ],
+    "stop_cleanup_confirmed": true,
+    "audio": "discarded; test-band only"
+  },
+  "pi@192.168.6.69": {
+    "checks": [
+      {
+        "mode": "nbfm",
+        "frontend": {
+          "id": "custom",
+          "phy_rate_hz": 500000,
+          "rate_hz": 500000,
+          "bandwidth_hz": 200000,
+          "digital_cutoff_hz": 125000
+        },
+        "clocks": {
+          "kind": "at86rf215_fixed_sdk",
+          "rx_hz": [
+            32000000,
+            4000000,
+            500000
+          ],
+          "tx_hz": [],
+          "capture_hz": 500000,
+          "rx_fir": null,
+          "tx_fir": null
+        },
+        "rssi": {
+          "value": -98.0
+        }
+      },
+      {
+        "mode": "wbfm",
+        "frontend": {
+          "id": "custom",
+          "phy_rate_hz": 1000000,
+          "rate_hz": 1000000,
+          "bandwidth_hz": 800000,
+          "digital_cutoff_hz": 500000
+        },
+        "clocks": {
+          "kind": "at86rf215_fixed_sdk",
+          "rx_hz": [
+            32000000,
+            4000000,
+            1000000
+          ],
+          "tx_hz": [],
+          "capture_hz": 1000000,
+          "rx_fir": null,
+          "tx_fir": null
+        },
+        "rssi": {
+          "value": -110.0
+        }
+      }
+    ],
+    "stop_cleanup_confirmed": true,
+    "audio": "discarded; test-band only"
+  }
+}

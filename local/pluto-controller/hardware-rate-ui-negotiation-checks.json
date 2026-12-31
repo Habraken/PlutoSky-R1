@@ -1,0 +1,24 @@
+{
+  "PlutoSky \u00b7 LAN": {
+    "clock_chain_version": 1,
+    "hardware_iq_rates": {
+      "version": 1,
+      "default_hz": 4000000,
+      "rates_hz": [
+        3000000,
+        4000000
+      ]
+    },
+    "stopped": true
+  },
+  "CaribouLite \u00b7 pi4f": {
+    "clock_chain_version": 1,
+    "hardware_iq_rates": null,
+    "stopped": true
+  },
+  "CaribouLite \u00b7 pi0a": {
+    "clock_chain_version": 1,
+    "hardware_iq_rates": null,
+    "stopped": true
+  }
+}

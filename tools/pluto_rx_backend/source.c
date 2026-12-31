@@ -35,6 +35,12 @@ const source_frontend_options *source_frontend_choices(size_t *count) {
 #undef N
     *count=sizeof(options)/sizeof(options[0]);return options;
 }
+const unsigned *source_hardware_rates(size_t *count) {
+    static const unsigned rates[]={3000000,4000000};*count=2;return rates;
+}
+bool source_hardware_rate_valid(unsigned nominal,unsigned requested) {
+    return nominal==4000000&&(requested==3000000||requested==4000000);
+}
 bool source_identify(char *model,size_t model_size,char *device_id,size_t id_size) {
     snprintf(model,model_size,"PlutoSky / AD9361");
     if(id_size)device_id[0]=0;
@@ -53,14 +59,15 @@ struct radio_source {
     int fd;
     long long lo_readback;
     const source_frontend *frontend;
-    bool decimate;
+    unsigned input_rate;
     rx_decimator decimator,half_decimator;
 #ifdef WITH_IIO
     struct iio_context *ctx;
-    struct iio_device *adc;
-    struct iio_channel *rx, *lo, *i, *q;
+    struct iio_device *adc,*phy;
+    struct iio_channel *rx, *tx, *lo, *i, *q;
     struct iio_buffer *buffer;
-    long long rate, adc_rate, frequency, bandwidth;
+    long long rate, adc_rate, frequency, bandwidth,tx_rate,tx_bandwidth;
+    int rx_fir,tx_fir;
     long long buffer_length, watermark;
     char mode[64], port[64];
     double gain;
@@ -70,6 +77,19 @@ struct radio_source {
 #endif
 };
 #ifdef WITH_IIO
+static int read_fir(radio_source *s,const char *name,int *out) {
+    char path[256];snprintf(path,sizeof(path),"/sys/bus/iio/devices/%s/%s",iio_device_get_id(s->phy),name);
+    FILE *f=fopen(path,"r");int value=-1;if(!f)return -1;
+    int n=fscanf(f,"%d",&value);fclose(f);if(n!=1||(value!=0&&value!=1))return -1;*out=value;return 0;
+}
+static int read_path(radio_source *s,const char *attribute,bool tx,unsigned long long *out) {
+    char text[256],tail;int rc=iio_device_attr_read(s->phy,attribute,text,sizeof(text)-1);
+    if(rc<0)return -1;text[rc]=0;
+    int n=tx?sscanf(text,"BBPLL:%llu DAC:%llu T2:%llu T1:%llu TF:%llu TXSAMP:%llu %c",out,out+1,out+2,out+3,out+4,out+5,&tail):
+             sscanf(text,"BBPLL:%llu ADC:%llu R2:%llu R1:%llu RF:%llu RXSAMP:%llu %c",out,out+1,out+2,out+3,out+4,out+5,&tail);
+    if(n!=6)return -1;for(unsigned j=0;j<6;j++)if(!out[j]||out[j]>2000000000ULL)return -1;
+    return 0;
+}
 static void enable_path(radio_source *s,struct iio_channel *c,char *path,size_t size) {
     snprintf(path,size,"/sys/bus/iio/devices/%s/scan_elements/%s_%s_en",
         iio_device_get_id(s->adc),iio_channel_is_output(c)?"out":"in",iio_channel_get_id(c));
@@ -129,6 +149,11 @@ int source_close(radio_source *s) {
         char mode[64];
         if(iio_channel_attr_read(s->rx,"gain_control_mode",mode,sizeof(mode))<0||strcmp(mode,s->mode))error=-EIO;
         if(iio_channel_attr_read(s->rx,"rf_port_select",mode,sizeof(mode))<0||strcmp(mode,s->port))error=-EIO;
+        int rf,tf;
+        if(iio_channel_attr_read_longlong(s->tx,"sampling_frequency",&value)<0||value!=s->tx_rate||
+           iio_channel_attr_read_longlong(s->tx,"rf_bandwidth",&value)<0||value!=s->tx_bandwidth||
+           read_fir(s,"in_voltage_filter_fir_en",&rf)||rf!=s->rx_fir||
+           read_fir(s,"out_voltage_filter_fir_en",&tf)||tf!=s->tx_fir)error=-EIO;
         double gain;
         if(!strcmp(s->mode,"manual")&&(iio_channel_attr_read_double(s->rx,"hardwaregain",&gain)<0||fabs(gain-s->gain)>.001))error=-EIO;
     }
@@ -139,6 +164,18 @@ int source_close(radio_source *s) {
     free(s);return error;
 }
 long long source_lo_readback(const radio_source *s){return s?s->lo_readback:0;}
+int source_clocks_get(radio_source *s,source_clocks *out) {
+#ifdef WITH_IIO
+    if(!s||!s->phy||s->fd>=0)return -1;
+    source_clocks c={.kind="ad9361_driver",.rx_count=6,.tx_count=6};long long capture;
+    if(read_path(s,"rx_path_rates",false,c.rx)||read_path(s,"tx_path_rates",true,c.tx)||
+       read_fir(s,"in_voltage_filter_fir_en",&c.rx_fir)||read_fir(s,"out_voltage_filter_fir_en",&c.tx_fir)||
+       iio_channel_attr_read_longlong(s->i,"sampling_frequency",&capture)<0||capture<=0||capture>64000000)return -1;
+    c.capture_hz=(unsigned)capture;*out=c;return 0;
+#else
+    (void)s;(void)out;return -1;
+#endif
+}
 int source_frontend_get(radio_source *s,source_frontend_state *out) {
 #ifdef WITH_IIO
     if(!s||!s->rx||s->fd>=0)return -1;
@@ -225,7 +262,8 @@ radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,b
     char detail[128];
     if(file) {
         if(gain_request&&!gain_request->automatic){why="Hardware gain unavailable for file input";goto fail;}
-        s->decimate=input_rate==4000000;
+        s->input_rate=input_rate;
+        if(input_rate!=1000000&&input_rate!=frontend->phy_rate_hz){why="Replay hardware I/Q rate mismatch";goto fail;}
         s->fd=open(file,O_RDONLY);
         struct stat st;
         if(s->fd<0||fstat(s->fd,&st)||!S_ISREG(st.st_mode)||st.st_size%4) {
@@ -236,7 +274,7 @@ radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,b
 #ifdef WITH_IIO
     s->ctx=iio_create_context_from_uri("local:");
     if(!s->ctx){why="cannot open local IIO context";goto fail;}
-    struct iio_device *phy=iio_context_find_device(s->ctx,"ad9361-phy");
+    struct iio_device *phy=iio_context_find_device(s->ctx,"ad9361-phy");s->phy=phy;
     s->adc=iio_context_find_device(s->ctx,"cf-ad9361-lpc");
     if(!phy||!s->adc){why="AD9361 IIO devices not found";goto fail;}
     /* Check kernel ownership before changing any attributes. Other clients must
@@ -249,29 +287,34 @@ radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,b
     s->buffer_saved=true;
     s->watermark_saved=iio_device_buffer_attr_read_longlong(s->adc,"watermark",&s->watermark)==0;
     s->rx=iio_device_find_channel(phy,"voltage0",false);
+    s->tx=iio_device_find_channel(phy,"voltage0",true);
     s->lo=iio_device_find_channel(phy,"altvoltage0",true);
     s->i=iio_device_find_channel(s->adc,"voltage0",false);
     s->q=iio_device_find_channel(s->adc,"voltage1",false);
-    if(!s->rx||!s->lo||!s->i||!s->q){why="RX channels missing";goto fail;}
+    if(!s->rx||!s->tx||!s->lo||!s->i||!s->q){why="RX channels missing";goto fail;}
     if(iio_channel_attr_read_longlong(s->rx,"sampling_frequency",&s->rate)<0||
        iio_channel_attr_read_longlong(s->i,"sampling_frequency",&s->adc_rate)<0||
        iio_channel_attr_read_longlong(s->lo,"frequency",&s->frequency)<0||
        iio_channel_attr_read_longlong(s->rx,"rf_bandwidth",&s->bandwidth)<0||
        iio_channel_attr_read(s->rx,"gain_control_mode",s->mode,sizeof(s->mode))<0||
        iio_channel_attr_read(s->rx,"rf_port_select",s->port,sizeof(s->port))<0||
-       iio_channel_attr_read_double(s->rx,"hardwaregain",&s->gain)<0){why="cannot save RX configuration";goto fail;}
+       iio_channel_attr_read_double(s->rx,"hardwaregain",&s->gain)<0||
+       iio_channel_attr_read_longlong(s->tx,"sampling_frequency",&s->tx_rate)<0||
+       iio_channel_attr_read_longlong(s->tx,"rf_bandwidth",&s->tx_bandwidth)<0||
+       read_fir(s,"in_voltage_filter_fir_en",&s->rx_fir)||read_fir(s,"out_voltage_filter_fir_en",&s->tx_fir)){why="cannot save RX configuration";goto fail;}
+    if(s->rate!=s->tx_rate||s->rx_fir||s->tx_fir){why="Current RX/TX rate or FIR state is unsupported; configuration unchanged";goto fail;}
     s->saved=true;
-    /* Bypass the board's mismatched advertised FPGA decimation. Filter and
-     * decimate 4 MS/s to 1 MS/s in this acquisition thread instead. */
-    s->decimate=true;
-    if(iio_channel_attr_write_longlong(s->rx,"sampling_frequency",4000000)<0||
-       iio_channel_attr_write_longlong(s->i,"sampling_frequency",4000000)<0||
+    /* Keep FPGA acquisition undecimated. Filter the selected 3/4 MS/s
+     * hardware stream to 1 MS/s, then optionally to 500 kS/s in software. */
+    s->input_rate=frontend->phy_rate_hz;
+    if(iio_channel_attr_write_longlong(s->rx,"sampling_frequency",frontend->phy_rate_hz)<0||
+       iio_channel_attr_write_longlong(s->i,"sampling_frequency",frontend->phy_rate_hz)<0||
        iio_channel_attr_write_longlong(s->lo,"frequency",lo_hz)<0||
        iio_channel_attr_write_longlong(s->rx,"rf_bandwidth",frontend->bandwidth_hz)<0||
        iio_channel_attr_write(s->rx,"gain_control_mode","fast_attack")<0||
        iio_channel_attr_write(s->rx,"rf_port_select","A_BALANCED")<0){why="RX configuration rejected";goto fail;}
-    if(verify_channel(s->rx,"sampling_frequency","PHY rate",4000000,0,detail,sizeof(detail))<0||
-       verify_channel(s->i,"sampling_frequency","FPGA rate",4000000,0,detail,sizeof(detail))<0||
+    if(verify_channel(s->rx,"sampling_frequency","PHY rate",frontend->phy_rate_hz,0,detail,sizeof(detail))<0||
+       verify_channel(s->i,"sampling_frequency","FPGA rate",frontend->phy_rate_hz,0,detail,sizeof(detail))<0||
        verify_channel(s->lo,"frequency","RX LO",lo_hz,RX_LO_READBACK_TOLERANCE_HZ,detail,sizeof(detail))<0||
        verify_channel(s->rx,"rf_bandwidth","RX bandwidth",frontend->bandwidth_hz,0,detail,sizeof(detail))<0) {
         why=detail;goto fail;
@@ -287,6 +330,9 @@ radio_source *source_open(const char *file,long long lo_hz,unsigned input_rate,b
     if(gain_request&&!gain_request->automatic&&source_gain_set(s,*gain_request,error,capacity)) {
         why="Manual RX gain invalid or unverified at this frequency; restart with automatic gain";goto fail;
     }
+    source_clocks clocks;
+    if(source_clocks_get(s,&clocks)||clocks.rx[5]!=frontend->phy_rate_hz||clocks.tx[5]!=frontend->phy_rate_hz||
+       clocks.capture_hz!=frontend->phy_rate_hz||clocks.rx_fir||clocks.tx_fir){why="RX/TX clock-chain verification failed";goto fail;}
     if(!capture)return s;
     s->channels=iio_device_get_channels_count(s->adc);
     s->enabled=calloc(s->channels,sizeof(bool));if(!s->enabled)goto fail;
@@ -328,7 +374,7 @@ ssize_t source_read(radio_source *s,iq16_t *out,size_t capacity) {
             if(!n)break;used+=(size_t)n;
         }
         if(used%4)return -EINVAL;
-        size_t n=s->decimate?decimator_select(&s->decimator,out,used/4,s->frontend->rate_hz==1000000?s->frontend->digital_cutoff_hz:500000):used/4;
+        size_t n=s->input_rate>1000000?decimator_input(&s->decimator,out,used/4,s->frontend->rate_hz==1000000?s->frontend->digital_cutoff_hz:500000,s->input_rate):used/4;
         if(s->frontend->rate_hz==500000)n=decimator_half_select(&s->half_decimator,out,n,s->frontend->digital_cutoff_hz);
         return (ssize_t)n;
     }
@@ -344,7 +390,7 @@ ssize_t source_read(radio_source *s,iq16_t *out,size_t capacity) {
         iio_channel_convert(s->i,&vi,i);iio_channel_convert(s->q,&vq,q);
         out[j]=(iq16_t){vi,vq};
     }
-    n=decimator_select(&s->decimator,out,n,s->frontend->rate_hz==1000000?s->frontend->digital_cutoff_hz:500000);
+    n=decimator_input(&s->decimator,out,n,s->frontend->rate_hz==1000000?s->frontend->digital_cutoff_hz:500000,s->input_rate);
     if(s->frontend->rate_hz==500000)n=decimator_half_select(&s->half_decimator,out,n,s->frontend->digital_cutoff_hz);
     return (ssize_t)n;
 #else

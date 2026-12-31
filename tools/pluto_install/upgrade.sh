@@ -19,8 +19,19 @@ if pidof backend >/dev/null; then
     echo 'Stop reception and close receiver connections before updating.' >&2
     exit 1
 fi
-available=$(df -k /mnt/jffs2 | awk 'END {print $4}')
-test "$available" -ge 256 || { echo 'Insufficient flash space for update and rollback' >&2; exit 1; }
+# BEGIN bounded flash-space check
+# JFFS2 can report reclaimed blocks asynchronously after a verified old release
+# is removed. Keep the minimum-space guard, but allow a brief GC delay.
+space_attempt=0
+while :; do
+    available=$(df -k /mnt/jffs2 | awk 'END {print $4}')
+    test "$available" -ge 256 && break
+    space_attempt=$((space_attempt + 1))
+    test "$space_attempt" -lt 10 || { echo 'Insufficient flash space for update and rollback' >&2; exit 1; }
+    sync
+    sleep 1
+done
+# END bounded flash-space check
 umask 077
 stage=$(mktemp -d /tmp/plutosky-upgrade.XXXXXX)
 trap 'rm -rf "$stage"' EXIT

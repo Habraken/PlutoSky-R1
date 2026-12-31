@@ -1171,3 +1171,82 @@ already covered. Hardware script /private/tmp/check_rssi_hardware.py supports
 explicit hosts / --installed; candidate checks complete.
 Reports rssi-{native,hardware-candidate,installed-controller,ui-negotiation}-checks.json,
 rssi-{pi0a,pi4f}-build.json; native/ARM manifests local/pluto-rx-backend.
+
+## Pluto hardware I/Q rate + clock diagnostics (2026-12-31)
+
+Jan approved actual clock-chain diagnostics followed by one additional validated
+hardware-rate option. Added Pluto3MS/s alongside proven4MS/s (preset/fresh default).
+Caribou independent hardware selection remains absent;500k/1M DSP setting manages
+its modem output. Native1MS/s hardware/FIR loading remains future work. No kernel,
+FPGA, SDK/driver, FIR-bank loading or original TX application changes.
+
+Read-only clock_chain v1 exposes AD9361 driver RX/TX path arrays [BBPLL,ADC/DAC,
+R2/T2,R1/T1,RF/TF,RXSAMP/TXSAMP], actual capture rate and FIR booleans. Caribou
+kind at86rf215_fixed_sdk reports documented32→4MS/s fixed architecture and SDK-
+verified500k/1M output, empty TX path, null programmable-FIR flags. UI Clock &
+filter chain details distinguish these bases and clear stale/idle/busy/file/
+disconnected data. Hardware I/Q selector appears only with advertised metadata;
+presets choose4MS/s, editing selectsCustom, DSP rate/filter controls remain linked.
+
+Optional hardware_iq_rates v1 advertises default_hz and exact rates_hz. Configure
+syntax adds optional PHY_HZ after custom DSP/BW/cutoff. JSON custom frontend may
+include integer phy_rate_hz; older backends keep their legacy command when no
+independent rate is supported. Invalid/unadvertised values rejected before stop;
+applied hardware rate verified. Capture restart resets counters/audio epoch.
+
+Pluto3MS/s driver readback: BBPLL1152MHz, ADC36MS/s,36→12→6→3MS/s, TX same rate,
+RX/TX programmable FIR bypassed.4MS/s reads BBPLL1024MHz, ADC32MS/s,32→16→8→4.
+3MS/s uses original new64-tap Q15 Blackman factor3 coefficients250/375/500kHz to
+1MS/s, then existing factor2 stage for500kS/s. Baseline4M path remains bit-identical.
+Adapter saves TX rate/BW/FIR flags, requires equal saved RX/TX rates and bypassed
+FIRs before changing anything, restores RX/capture settings and verifies coupled
+TX rate/BW/FIR state. No direct writes to TX attributes. Reversible sysfs preflight
+and capture tests verified original30.72MS/s/18MHz RX/TX state restored afterward.
+
+Validation:60 Python tests including metadata/types, extended/legacy serialization,
+prevalidation/default roundtrip and hardware-readback mismatch cleanup. JS DOM-
+model tests hardware selector3/4, mode/DSP changes, preset restoration, managed
+Caribou mode, clock kinds/stale states and RSSI/gain/frontend regressions pass.
+No rendered-browser claim. Native generated1kHz FM through all software cutoffs
+at3M and4M passes; malformed inputs rejected. C FIR tests symmetry/DC/int32 bound,
+complex chunk invariance and baseline bit identity pass.3M WBFM filter checked
+at350kHz passband and650kHz stopband. Actual status serializer capacity test emits
+complete fault JSON instead of truncation. Observed live status payloads<3.8KiB
+against4096-byte wire limit. Caribou candidate/installed checks pass, RSSI preserved.
+
+Short test-band WBFM A–B–A benchmark (20s each, audio discarded):4M reader CPU
+0.5581,3M0.4951,4M0.5588 of one core. DSP CPU0.9781/0.9614/0.9758.3M delivered
+~1MS/s post-decimation and48kPCM/s, NBFM500k also verified. No I/Q/transport drops,
+gaps or backend errors. This indicates~11.3% lower reader CPU, modest total CPU
+saving, and25% lower hardware I/Q traffic. ADC clock increases32→36MS/s; no power
+consumption claim. Benchmark exact candidate hash is recorded; final binary adds
+only the status-capacity guard afterward and passes installed controller checks.
+No long3MS/s soak/listening acceptance yet;4MS/s remains baseline.
+
+All3 backends deployed. Pis atomic install with .pre-rate rollback retained;
+identical hashes901993894df773139a283e197ebdccbb8f8401ada827c5d4efef4bdd045dc3d8.
+Pluto installed hashcc27524b4e963b9e4fe778fafa67a4948def3fa6f3e2956e68b88b34200a03a6.
+Non-root backend/shadow protections verified. Jan ran persistent root installer;
+first attempt verified/deleted ONLY older frontend receiver-53af8f31eaf30a38 then
+stopped at minimum-space guard because JFFS2 had not yet reported reclaimed blocks.
+Runtime RSSI version remained intact. Once312KiB free was visible, Jan reran the
+same verified installer and it completed. Current release receiver-5d7896ff306bbaaf;
+prior RSSI receiver-c12db2ce9b46bd13 and Advanced receiver-afe66d2578287798 retained.
+Flash now216KiB: next update needs deliberate obsolete-backup review/pruning.
+Canonical upgrade.sh now waits up to9 one-second pauses for space, still requires
+256KiB, and fails boundedly. check_upgrade_space.py simulates ready/delayed/low
+space; tests pass. This fix is for future bundles: this deployed apply.sh used
+the original immediate guard and succeeded on retry. Future private prepare
+scripts must move the entire new marked bounded-space block after verified prune,
+rather than match the old two-line guard. No reboot/cold-boot claim.
+
+Final UI85561 at http://127.0.0.1:61597/ (private token in terminal output), stopped
+on original Pluto92.6WBFM, saved output/43% volume. All3 readonly UI capability
+checks pass; final checked targetPluto. Actual installed controller path3MS/s
+NBFM/WBFM and both managed-rate Pis verified; cleanStop confirmed. User starts
+reception; no automatic broadcast playback. Root terminal may be closed.
+Reports hardware-rate-{preflight,pluto-candidate,candidate-controller,
+installed-controller,ui-negotiation,native-3m,native-4m}-checks.json (preflight
+file is hardware-rate-preflight.json), hardware-rate-{pi0a,pi4f}-build.json and
+hardware-rate-update-manifest.json. Build manifests under local/pluto-rx-backend.
+Private QA scripts /private/tmp/check_rate_hardware.py and check_rate_receiver.py.

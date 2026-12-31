@@ -112,3 +112,11 @@ power-supply model. Do not remove or alter the boot SD card for this deployment.
 Verify after cold start: unchanged server identity, non-root UID/groups,
 persisted passwords/key, root-controller-key rejection, stable MAC/hostname,
 DHCP address, RX permissions, RX start/retune/stop and restored radio settings.
+
+The updater waits briefly (up to nine one-second pauses) for JFFS2 to report
+reclaimed space, while retaining the 256-KiB minimum and bounded failure. The
+hardware-rate rollout exposed delayed accounting after a verified obsolete
+backup was removed: the first attempt stopped safely at the space guard, and a
+retry succeeded once 312 KiB was reported. This wait does not delete backups or
+relax the required free space. Run `python3 tools/pluto_install/check_upgrade_space.py`
+to verify immediate space, delayed reclamation and persistent low-space failure.

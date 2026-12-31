@@ -50,6 +50,8 @@ const source_frontend_options *source_frontend_choices(size_t *count) {
 #undef N
     *count=sizeof(options)/sizeof(options[0]);return options;
 }
+const unsigned *source_hardware_rates(size_t *count){*count=0;return NULL;}
+bool source_hardware_rate_valid(unsigned nominal,unsigned requested){return nominal==requested;}
 bool source_identify(char *model,size_t model_size,char *device_id,size_t id_size) {
     cariboulite_version_en version=cariboulite_unknown;
     char name[64]={0},uuid[128]={0};
@@ -89,6 +91,11 @@ int source_frontend_get(radio_source *s,source_frontend_state *out) {
        fabs(rate-s->frontend->rate_hz)>1||fabs(bw-s->frontend->bandwidth_hz)>1||
        cut!=frontend_cutoff(s->frontend))return -1;
     *out=(source_frontend_state){(unsigned)lround(rate),(unsigned)lround(rate),(unsigned)lround(bw),s->frontend->digital_cutoff_hz};return 0;
+}
+int source_clocks_get(radio_source *s,source_clocks *out) {
+    source_frontend_state f;if(source_frontend_get(s,&f))return -1;
+    *out=(source_clocks){.kind="at86rf215_fixed_sdk",.rx={32000000,4000000,f.phy_rate_hz},.rx_count=3,
+                         .capture_hz=f.phy_rate_hz,.rx_fir=-1,.tx_fir=-1};return 0;
 }
 int source_rssi_get(radio_source *s,double *value) {
     float measured;

@@ -70,25 +70,42 @@ def frontend_controls(caps):
     return value
 
 
-def frontend_custom(value,mode,controls):
+def hardware_rate_feature(caps):
+    value=caps.get('hardware_iq_rates') if caps else None
+    if not isinstance(value,dict) or type(value.get('version')) is not int or value['version']!=1:return None
+    rates=value.get('rates_hz');default=value.get('default_hz')
+    if not isinstance(rates,list) or not 1<=len(rates)<=8 or any(type(n) is not int or not 1<=n<=64000000 for n in rates):return None
+    if rates!=sorted(set(rates)) or type(default) is not int or default not in rates:return None
+    return value
+
+
+def frontend_custom(value,mode,controls,hardware=None):
     if controls is None:raise ValueError('Advanced frontend controls are unavailable in this backend/controller pair')
     keys=('rate_hz','bandwidth_hz','digital_cutoff_hz')
-    if not isinstance(value,dict) or set(value)!=set(keys) or any(type(value[k]) is not int for k in keys):
+    if not isinstance(value,dict) or set(value) not in (set(keys),set(keys)|{'phy_rate_hz'}) or any(type(value[k]) is not int for k in value):
         raise ValueError('Provide integer sample rate, analog bandwidth and digital cutoff in Hz')
     for o in controls['options']:
         if mode in o['modes'] and value['rate_hz']==o['rate_hz'] and value['bandwidth_hz'] in o['bandwidths_hz'] and value['digital_cutoff_hz'] in o['digital_cutoffs_hz']:
-            return {'id':'custom','phy_rate_hz':o['phy_rate_hz'],**value}
+            phy=value.get('phy_rate_hz',o['phy_rate_hz'])
+            if phy<value['rate_hz']:raise ValueError('Hardware I/Q rate cannot be below DSP input rate')
+            if phy!=o['phy_rate_hz'] and (hardware is None or phy not in hardware['rates_hz']):
+                raise ValueError('Hardware I/Q rate is unavailable for this radio')
+            if hardware is not None and phy not in hardware['rates_hz']:raise ValueError('Unsupported hardware I/Q rate')
+            selected={'id':'custom','phy_rate_hz':phy,**value}
+            if 'phy_rate_hz' in value and hardware is not None:selected['hardware_rate_explicit']=True
+            return selected
     raise ValueError('Frontend combination unavailable for this receive mode')
 
 
 def frontend_command(selected):
     if selected is None:return ''
     if selected['id']!='custom':return ' '+selected['id']
-    return ' custom '+str(selected['rate_hz'])+' '+str(selected['bandwidth_hz'])+' '+str(selected['digital_cutoff_hz'])
+    command=' custom '+str(selected['rate_hz'])+' '+str(selected['bandwidth_hz'])+' '+str(selected['digital_cutoff_hz'])
+    return command+(' '+str(selected['phy_rate_hz']) if selected.get('hardware_rate_explicit') else '')
 
 
-def frontend_choice(value,mode,feature,controls=None):
-    if isinstance(value,dict):return frontend_custom(value,mode,controls)
+def frontend_choice(value,mode,feature,controls=None,hardware=None):
+    if isinstance(value,dict):return frontend_custom(value,mode,controls,hardware)
     if feature is None:
         if value is not None:raise ValueError('Frontend profiles are unavailable in this backend/controller pair')
         return None
@@ -241,7 +258,7 @@ class Receiver:
                           'defaults': self.defaults, 'devices': devices,
                           'audio_error': audio_error, 'test_sink': discard,
                           'squelch_feature': None,
-                          'gain_feature': None, 'frontend_feature':None, 'frontend_controls':None, 'rssi_feature':None,
+                          'gain_feature': None, 'frontend_feature':None, 'frontend_controls':None, 'rssi_feature':None, 'hardware_rate_feature':None,
                           'file_input': bool(input_file)}
         self._backend_updated=None
         self._caps = None
@@ -317,7 +334,7 @@ class Receiver:
                               backend=session.latest if session else self.snapshot()['backend'])
 
     def _connect(self, data):
-        self._publish(checked_target=None, squelch_feature=None, gain_feature=None, frontend_feature=None, frontend_controls=None, rssi_feature=None)
+        self._publish(checked_target=None, squelch_feature=None, gain_feature=None, frontend_feature=None, frontend_controls=None, rssi_feature=None, hardware_rate_feature=None)
         radio = data.get('radio', self.defaults['radio'])
         if radio not in RADIOS:raise ValueError('Choose PlutoSky or CaribouLite')
         self.jitter = JitterBuffer()
@@ -347,7 +364,7 @@ class Receiver:
             raise RuntimeError('The selected radio does not match the remote backend. Check the SSH destination and backend path.')
         self._caps = capabilities(reply)
         self._publish(backend=reply, squelch_feature=squelch_feature(self._caps),
-                      gain_feature=gain_feature(self._caps), frontend_feature=frontend_feature(self._caps), frontend_controls=frontend_controls(self._caps), rssi_feature=rssi_feature(self._caps),
+                      gain_feature=gain_feature(self._caps), frontend_feature=frontend_feature(self._caps), frontend_controls=frontend_controls(self._caps), rssi_feature=rssi_feature(self._caps), hardware_rate_feature=hardware_rate_feature(self._caps),
                       checked_target={key: data.get(key, self.defaults.get(key, '')) for key in
                       ('radio', 'host', 'backend', 'identity_file')})
 
@@ -378,7 +395,7 @@ class Receiver:
             selected_frontend=None
             if action=='tune':
                 supported(settings,self._caps)
-                selected_frontend=frontend_choice(data.get('frontend'),settings[1],frontend_feature(self._caps),frontend_controls(self._caps))
+                selected_frontend=frontend_choice(data.get('frontend'),settings[1],frontend_feature(self._caps),frontend_controls(self._caps),hardware_rate_feature(self._caps))
             if action == 'tune' and self.session and any(
                 key in data and data[key] != self.defaults.get(key, '')
                 for key in ('radio', 'host', 'backend', 'identity_file')):
@@ -417,7 +434,7 @@ class Receiver:
                     if not self.session:
                         self._connect(data)
                     supported(settings, self._caps)
-                    selected_frontend=frontend_choice(data.get('frontend'),settings[1],frontend_feature(self._caps),frontend_controls(self._caps))
+                    selected_frontend=frontend_choice(data.get('frontend'),settings[1],frontend_feature(self._caps),frontend_controls(self._caps),hardware_rate_feature(self._caps))
                     if not self.sink:
                         device = data.get('device', '')
                         device = int(device) if str(device).isdecimal() else device or None
@@ -437,7 +454,7 @@ class Receiver:
                     if reply['state'] != 'running':
                         raise RuntimeError('Receiver did not start')
                     if not self.input_file:verify_frontend(reply,selected_frontend)
-                    self.defaults = {**self.defaults, 'frontend':({k:selected_frontend[k] for k in ('rate_hz','bandwidth_hz','digital_cutoff_hz')} if selected_frontend and selected_frontend['id']=='custom' else selected_frontend['id'] if selected_frontend else None), **{k: data[k] for k in
+                    self.defaults = {**self.defaults, 'frontend':({k:selected_frontend[k] for k in (('rate_hz','bandwidth_hz','digital_cutoff_hz','phy_rate_hz') if selected_frontend.get('hardware_rate_explicit') else ('rate_hz','bandwidth_hz','digital_cutoff_hz'))} if selected_frontend and selected_frontend['id']=='custom' else selected_frontend['id'] if selected_frontend else None), **{k: data[k] for k in
                                      ('host', 'backend', 'device', 'radio', 'identity_file') if k in data},
                                      'frequency_mhz': str(hz / 1e6), 'mode': mode, 'volume': volume}
                     if action == 'start' and sq is not None:self.defaults={**self.defaults,'squelch':sq}

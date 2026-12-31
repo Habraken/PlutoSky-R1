@@ -437,3 +437,16 @@ radio or squelch settings. Backend reply age is not an internal hardware RSSI
 measurement timestamp.
 
 `check_rssi.py NATIVE_BACKEND` verifies file replay never invents an RSSI value.
+
+Pluto now offers validated 3 MS/s and 4 MS/s Hardware I/Q output rates under Advanced
+frontend. Presets retain 4 MS/s. DSP input remains 500 kS/s or 1 MS/s as allowed by mode;
+selecting a hardware rate does not change it. Apply station & frontend verifies
+and restarts the complete configuration. 3 MS/s reduces internal I/Q traffic 25%;
+short hardware benchmarks showed about 11% less acquisition-thread CPU, with
+similar demodulation load. This is not a promise of 25% lower total CPU use.
+
+Clock & filter chain details show driver-reported RX/TX stages, FIR bypass state,
+acquisition rate and software decimation. CaribouLite shows documented fixed ADC/
+first-stage rates and SDK-verified I/Q output. Its hardware sample rate still
+follows the DSP-rate selector. The new milestone leaves the programmable AD9361
+FIR disabled; native 1 MS/s hardware output remains future work.

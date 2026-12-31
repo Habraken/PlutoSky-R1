@@ -280,6 +280,23 @@ static void start_backend(backend *b) {
 }
 static void status(backend *b,char *out,size_t cap) {
     const source_profile *profile=source_get_profile();
+    char clocks_json[480]="null",hardware_json[180]="null";source_clocks clocks;
+    if(b->active&&!b->input&&!source_clocks_get(b->source,&clocks)) {
+        size_t used=0;bool ok=append_json(clocks_json,sizeof(clocks_json),&used,"{\"kind\":\"%s\",\"rx_hz\":[",clocks.kind);
+        for(unsigned j=0;j<clocks.rx_count&&ok;j++)ok=append_json(clocks_json,sizeof(clocks_json),&used,"%s%llu",j?",":"",clocks.rx[j]);
+        if(ok)ok=append_json(clocks_json,sizeof(clocks_json),&used,"],\"tx_hz\":[");
+        for(unsigned j=0;j<clocks.tx_count&&ok;j++)ok=append_json(clocks_json,sizeof(clocks_json),&used,"%s%llu",j?",":"",clocks.tx[j]);
+        if(ok)ok=append_json(clocks_json,sizeof(clocks_json),&used,"],\"capture_hz\":%u,\"rx_fir\":%s,\"tx_fir\":%s}",clocks.capture_hz,
+            clocks.rx_fir<0?"null":clocks.rx_fir?"true":"false",clocks.tx_fir<0?"null":clocks.tx_fir?"true":"false");
+        if(!ok)strcpy(clocks_json,"null");
+    }
+    size_t hardware_count;const unsigned *hardware_rates=source_hardware_rates(&hardware_count);
+    if(hardware_count) {
+        size_t used=0;bool ok=append_json(hardware_json,sizeof(hardware_json),&used,"{\"version\":1,\"default_hz\":4000000,\"rates_hz\":[");
+        for(size_t j=0;j<hardware_count&&ok;j++)ok=append_json(hardware_json,sizeof(hardware_json),&used,"%s%u",j?",":"",hardware_rates[j]);
+        if(ok)ok=append_json(hardware_json,sizeof(hardware_json),&used,"]}");
+        if(!ok)strcpy(hardware_json,"null");
+    }
     double rssi;char rssi_value[40]="null";
     if(b->active&&!b->input&&!source_rssi_get(b->source,&rssi)&&isfinite(rssi)&&rssi>=-1000&&rssi<=1000)
         snprintf(rssi_value,sizeof(rssi_value),"%.2f",rssi);
@@ -347,7 +364,7 @@ static void status(backend *b,char *out,size_t cap) {
         snprintf(lo_actual,sizeof(lo_actual),"%lld",actual);
         snprintf(lo_error,sizeof(lo_error),"%lld",actual-b->signal_hz-offset_hz(b));
     }
-    snprintf(out,cap,"{\"schema_version\":1,\"receiver_control_version\":1,\"radio_type\":\"%s\",\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":%u,\"phy_rate_hz\":%u,\"hardware_decimation\":1,\"software_decimation\":%u,\"lo_hz\":%lld,"
+    int written=snprintf(out,cap,"{\"schema_version\":1,\"receiver_control_version\":1,\"radio_type\":\"%s\",\"state\":\"%s\",\"error\":\"%s\",\"rate_hz\":%u,\"phy_rate_hz\":%u,\"hardware_decimation\":1,\"software_decimation\":%u,\"lo_hz\":%lld,"
         "\"signal_hz\":%lld,\"lo_readback_hz\":%s,\"lo_error_hz\":%s,\"mode\":\"%s\",\"deemphasis_us\":%d,\"settings_applied\":%s,\"queue_capacity\":%zu,\"queue_depth\":%zu,\"queue_max\":%zu,"
         "\"received_pairs\":%"PRIu64",\"enqueued_blocks\":%"PRIu64",\"processed_blocks\":%"PRIu64","
         "\"processed_pairs\":%"PRIu64",\"pcm_samples\":%"PRIu64",\"queue_drops\":%"PRIu64",\"dropped_pairs\":%"PRIu64","
@@ -355,10 +372,11 @@ static void status(backend *b,char *out,size_t cap) {
         "\"read_calls\":%"PRIu64",\"errors\":%"PRIu64",\"cancelled_blocks\":%"PRIu64","
         "\"processing_budget_misses\":%"PRIu64",\"processing_max_ms\":%.6f,"
         "\"processing_wall_seconds\":%.6f,\"dsp_cpu_seconds\":%.6f,\"reader_cpu_seconds\":%.6f,"
-        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,\"rssi\":{\"value\":%s},\"squelch\":%s,\"gain\":%s,\"frontend\":%s,"
+        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,\"clocks\":%s,\"rssi\":{\"value\":%s},\"squelch\":%s,\"gain\":%s,\"frontend\":%s,"
         "\"capabilities\":{\"version\":1,\"available\":%s,\"model\":\"%s\",\"device_id\":\"%s\",\"host\":\"%s\","
         "\"channel\":\"%s\",\"modes\":[\"nbfm\",\"wbfm\"],\"frequency_ranges_hz\":[[70000000,5999750000]],"
         "\"controls\":[\"rx\",\"frequency\",\"mode\",\"noise_squelch\",\"rx_gain\",\"frontend_profiles\",\"frontend_controls\"],"
+        "\"clock_chain\":{\"version\":1},\"hardware_iq_rates\":%s,"
         "\"rssi\":{\"version\":1,\"unit\":\"%s\",\"reference\":\"%s\",\"calibrated\":false,\"decimal_places\":%u},"
         "\"frontend_controls\":{\"version\":1,\"restart_required\":true,\"options\":[%s]},"
         "\"frontend_profiles\":{\"version\":1,\"default\":\"wide\",\"restart_required\":true,\"profiles\":[%s]},"
@@ -373,10 +391,11 @@ static void status(backend *b,char *out,size_t cap) {
         b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
         s.drops,s.dropped_pairs,s.gaps,s.resets,s.muted,s.reads,s.errors,s.cancelled,
         s.budget_misses,s.dsp_max*1000,s.dsp_wall,s.dsp_cpu,s.reader_cpu,s.read_max*1000,
-        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),rssi_value,sq_report,gain_report,frontend_report,
+        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),clocks_json,rssi_value,sq_report,gain_report,frontend_report,
         (b->input||available)?"true":"false",model,device_id,hostname,
-        !strcmp(profile->name,"cariboulite")?"HiF":"RX1",profile->rssi_unit,profile->rssi_reference,profile->rssi_decimal_places,frontend_options,frontend_profiles,defaults.open_milli,defaults.close_milli);
+        !strcmp(profile->name,"cariboulite")?"HiF":"RX1",hardware_json,profile->rssi_unit,profile->rssi_reference,profile->rssi_decimal_places,frontend_options,frontend_profiles,defaults.open_milli,defaults.close_milli);
     pthread_mutex_unlock(&b->mutex);
+    if(written<0||(size_t)written>=cap)snprintf(out,cap,"{\"state\":\"fault\",\"error\":\"Status payload exceeds wire capacity\"}");
 }
 static int address(const char *path,struct sockaddr_un *a) {
     if(strlen(path)>=sizeof(a->sun_path))return -1;
@@ -432,19 +451,20 @@ static bool dispatch(backend *b,const char *command,bool *quit) {
     else if(!strncmp(command,"configure ",10)) {
         char *end;audio_demod_mode_t parsed;errno=0;
         long long hz=strtoll(command+10,&end,10);
-        char mode[8],id[24],numbers[3][24],tail;
-        int fields=sscanf(end," %7s %23s %23s %23s %23s %c",mode,id,numbers[0],numbers[1],numbers[2],&tail);
+        char mode[8],id[24],numbers[4][24],tail;
+        int fields=sscanf(end," %7s %23s %23s %23s %23s %23s %c",mode,id,numbers[0],numbers[1],numbers[2],numbers[3],&tail);
         if(errno||command[10]<'0'||command[10]>'9'||*end!=' '||hz<70000000||hz>5999750000LL||
-           (fields!=1&&fields!=2&&fields!=5)||!audio_demod_mode_parse(mode,&parsed)||
+           (fields!=1&&fields!=2&&fields!=5&&fields!=6)||!audio_demod_mode_parse(mode,&parsed)||
            (parsed!=AUDIO_DEMOD_NBFM&&parsed!=AUDIO_DEMOD_WBFM))return false;
         const source_frontend *selected=fields==1?b->frontend:find_frontend(id);
         source_frontend custom={.id="custom",.label="Custom",.nbfm=true,.wbfm=true};
-        if(fields==5) {
+        if(fields==5||fields==6) {
             if(strcmp(id,"custom")||!decimal_unsigned(numbers[0],&custom.rate_hz)||
                !decimal_unsigned(numbers[1],&custom.bandwidth_hz)||!decimal_unsigned(numbers[2],&custom.digital_cutoff_hz))return false;
             size_t count;const source_frontend_options *options=source_frontend_choices(&count);
             for(size_t j=0;j<count;j++)if(options[j].rate_hz==custom.rate_hz&&
                 (parsed==AUDIO_DEMOD_WBFM?options[j].wbfm:options[j].nbfm))custom.phy_rate_hz=options[j].phy_rate_hz;
+            if(fields==6&&!decimal_unsigned(numbers[3],&custom.phy_rate_hz))return false;
             selected=&custom;
         }
         if(!selected||(parsed==AUDIO_DEMOD_NBFM?!selected->nbfm:!selected->wbfm)||
@@ -524,6 +544,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(key,"--input-rate")) {
             if(!strcmp(value,"1000000"))b.input_rate=1000000;
             else if(!strcmp(value,"4000000"))b.input_rate=4000000;
+            else if(!strcmp(value,"3000000"))b.input_rate=3000000;
             else goto usage;
         }
         else {
