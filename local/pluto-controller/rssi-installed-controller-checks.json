@@ -1,0 +1,32 @@
+{
+  "pi@192.168.6.163": {
+    "sample": {
+      "feature": {
+        "version": 1,
+        "unit": "dBm",
+        "reference": "nominal_input",
+        "calibrated": false,
+        "decimal_places": 0
+      },
+      "value": -97.0,
+      "backend_age_ms": 425.50829199899454
+    },
+    "stop_clears_value": true,
+    "audio": "discarded; test-band only"
+  },
+  "pi@192.168.6.69": {
+    "sample": {
+      "feature": {
+        "version": 1,
+        "unit": "dBm",
+        "reference": "nominal_input",
+        "calibrated": false,
+        "decimal_places": 0
+      },
+      "value": -96.0,
+      "backend_age_ms": 806.8823750072625
+    },
+    "stop_clears_value": true,
+    "audio": "discarded; test-band only"
+  }
+}

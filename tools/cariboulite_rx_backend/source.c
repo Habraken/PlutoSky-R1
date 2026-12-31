@@ -27,7 +27,7 @@ struct radio_source {
     size_t sample_capacity;
 };
 const source_profile *source_get_profile(void) {
-    static const source_profile profile={"cariboulite",1000000,1};
+    static const source_profile profile={"cariboulite",1000000,1,"dBm","nominal_input",0};
     return &profile;
 }
 const source_frontend *source_frontends(size_t *count) {
@@ -89,6 +89,13 @@ int source_frontend_get(radio_source *s,source_frontend_state *out) {
        fabs(rate-s->frontend->rate_hz)>1||fabs(bw-s->frontend->bandwidth_hz)>1||
        cut!=frontend_cutoff(s->frontend))return -1;
     *out=(source_frontend_state){(unsigned)lround(rate),(unsigned)lround(rate),(unsigned)lround(bw),s->frontend->digital_cutoff_hz};return 0;
+}
+int source_rssi_get(radio_source *s,double *value) {
+    float measured;
+    /* SDK returns the previous number on failure: honor its return status. */
+    if(!s||!s->radio||cariboulite_radio_get_rssi(s->radio,&measured)||
+       !isfinite(measured)||measured< -127||measured>4)return -1;
+    *value=measured;return 0;
 }
 int source_gain_get(radio_source *s,rx_gain_state *out) {
     *out=(rx_gain_state){0};if(!s||!s->radio)return 1;

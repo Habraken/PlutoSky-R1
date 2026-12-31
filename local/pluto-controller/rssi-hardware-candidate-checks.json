@@ -1,0 +1,140 @@
+{
+  "radio@192.168.6.97": {
+    "feature": {
+      "version": 1,
+      "unit": "dB",
+      "reference": "relative",
+      "calibrated": false,
+      "decimal_places": 2
+    },
+    "checks": [
+      {
+        "mode": "nbfm",
+        "readings": [
+          125.25,
+          125.25,
+          125.25,
+          125.25,
+          125.25,
+          125.25,
+          125.25,
+          125.25
+        ],
+        "manual_reading": 91.75,
+        "readings_preserve_settings_and_epoch": true,
+        "stop_clears_value": true,
+        "max_status_bytes": 3471
+      },
+      {
+        "mode": "wbfm",
+        "readings": [
+          123.75,
+          123.75,
+          123.75,
+          123.75,
+          123.75,
+          123.75,
+          123.75,
+          123.75
+        ],
+        "manual_reading": 91.75,
+        "readings_preserve_settings_and_epoch": true,
+        "stop_clears_value": true,
+        "max_status_bytes": 3440
+      }
+    ],
+    "audio": "discarded; 430MHz test-band only"
+  },
+  "pi@192.168.6.163": {
+    "feature": {
+      "version": 1,
+      "unit": "dBm",
+      "reference": "nominal_input",
+      "calibrated": false,
+      "decimal_places": 0
+    },
+    "checks": [
+      {
+        "mode": "nbfm",
+        "readings": [
+          -97.0,
+          -97.0,
+          -97.0,
+          -97.0,
+          -97.0,
+          -97.0,
+          -96.0,
+          -97.0
+        ],
+        "manual_reading": -71.0,
+        "readings_preserve_settings_and_epoch": true,
+        "stop_clears_value": true,
+        "max_status_bytes": 3502
+      },
+      {
+        "mode": "wbfm",
+        "readings": [
+          -110.0,
+          -112.0,
+          -111.0,
+          -111.0,
+          -109.0,
+          -110.0,
+          -111.0,
+          -110.0
+        ],
+        "manual_reading": -89.0,
+        "readings_preserve_settings_and_epoch": true,
+        "stop_clears_value": true,
+        "max_status_bytes": 3471
+      }
+    ],
+    "audio": "discarded; 430MHz test-band only"
+  },
+  "pi@192.168.6.69": {
+    "feature": {
+      "version": 1,
+      "unit": "dBm",
+      "reference": "nominal_input",
+      "calibrated": false,
+      "decimal_places": 0
+    },
+    "checks": [
+      {
+        "mode": "nbfm",
+        "readings": [
+          -96.0,
+          -96.0,
+          -96.0,
+          -96.0,
+          -96.0,
+          -96.0,
+          -96.0,
+          -96.0
+        ],
+        "manual_reading": -69.0,
+        "readings_preserve_settings_and_epoch": true,
+        "stop_clears_value": true,
+        "max_status_bytes": 3502
+      },
+      {
+        "mode": "wbfm",
+        "readings": [
+          -108.0,
+          -110.0,
+          -108.0,
+          -109.0,
+          -110.0,
+          -109.0,
+          -107.0,
+          -109.0
+        ],
+        "manual_reading": -89.0,
+        "readings_preserve_settings_and_epoch": true,
+        "stop_clears_value": true,
+        "max_status_bytes": 3473
+      }
+    ],
+    "audio": "discarded; 430MHz test-band only"
+  }
+}

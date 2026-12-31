@@ -1,0 +1,13 @@
+{
+  "file_rssi_value_always_null": true,
+  "capability": {
+    "version": 1,
+    "unit": "dB",
+    "reference": "relative",
+    "calibrated": false,
+    "decimal_places": 2
+  },
+  "reads_preserve_epoch": true,
+  "max_status_bytes": 3287,
+  "audio": "zero IQ; discarded"
+}

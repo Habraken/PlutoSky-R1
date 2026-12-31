@@ -17,6 +17,15 @@ class CommandRejected(ValueError):
     """A framed request rejection; the existing stream is still usable."""
 
 
+def rssi_feature(caps):
+    value=caps.get('rssi') if caps else None
+    if not isinstance(value,dict) or type(value.get('version')) is not int or value['version']!=1:return None
+    if value.get('calibrated') is not False or type(value.get('decimal_places')) is not int:return None
+    known={('dB','relative',2),('dBm','nominal_input',0)}
+    if any(not isinstance(value.get(k),str) for k in ('unit','reference')):return None
+    return value if (value['unit'],value['reference'],value['decimal_places']) in known else None
+
+
 def frontend_feature(caps):
     value=caps.get('frontend_profiles') if caps else None
     if not isinstance(value,dict) or type(value.get('version')) is not int or value['version']!=1:return None
@@ -232,8 +241,9 @@ class Receiver:
                           'defaults': self.defaults, 'devices': devices,
                           'audio_error': audio_error, 'test_sink': discard,
                           'squelch_feature': None,
-                          'gain_feature': None, 'frontend_feature':None, 'frontend_controls':None,
+                          'gain_feature': None, 'frontend_feature':None, 'frontend_controls':None, 'rssi_feature':None,
                           'file_input': bool(input_file)}
+        self._backend_updated=None
         self._caps = None
         self._shutdown = threading.Event()
         self._monitor = threading.Thread(target=self._poll, daemon=True)
@@ -241,10 +251,12 @@ class Receiver:
 
     def snapshot(self):
         with self._snapshot_lock:
-            return dict(self._snapshot)
+            age=None if self._backend_updated is None else max(0,(time.monotonic()-self._backend_updated)*1000)
+            return {**self._snapshot,'backend_age_ms':age}
 
     def _publish(self, **changes):
         with self._snapshot_lock:
+            if 'backend' in changes:self._backend_updated=time.monotonic()
             self._snapshot = {**self._snapshot, **changes}
 
     def _command(self, text, timeout=None):
@@ -305,7 +317,7 @@ class Receiver:
                               backend=session.latest if session else self.snapshot()['backend'])
 
     def _connect(self, data):
-        self._publish(checked_target=None, squelch_feature=None, gain_feature=None, frontend_feature=None, frontend_controls=None)
+        self._publish(checked_target=None, squelch_feature=None, gain_feature=None, frontend_feature=None, frontend_controls=None, rssi_feature=None)
         radio = data.get('radio', self.defaults['radio'])
         if radio not in RADIOS:raise ValueError('Choose PlutoSky or CaribouLite')
         self.jitter = JitterBuffer()
@@ -335,7 +347,7 @@ class Receiver:
             raise RuntimeError('The selected radio does not match the remote backend. Check the SSH destination and backend path.')
         self._caps = capabilities(reply)
         self._publish(backend=reply, squelch_feature=squelch_feature(self._caps),
-                      gain_feature=gain_feature(self._caps), frontend_feature=frontend_feature(self._caps), frontend_controls=frontend_controls(self._caps),
+                      gain_feature=gain_feature(self._caps), frontend_feature=frontend_feature(self._caps), frontend_controls=frontend_controls(self._caps), rssi_feature=rssi_feature(self._caps),
                       checked_target={key: data.get(key, self.defaults.get(key, '')) for key in
                       ('radio', 'host', 'backend', 'identity_file')})
 

@@ -300,3 +300,36 @@ values and selects an advertised replacement for incompatible ones. All changes
 remain pending until Start or Apply station & frontend; status polling preserves
 pending edits. The applied-state line continues to report actual readback while
 edits are staged. File replay hides hardware controls.
+
+### Numeric RSSI telemetry, version 1
+
+Optional `capabilities.rssi` describes `version:1`, `unit`, `reference`,
+`calibrated:false`, and `decimal_places`. Supported combinations are Pluto
+`dB / relative / 2` and CaribouLite `dBm / nominal_input / 0`. The latter is the
+SDK's nominal modem-input report; neither family has end-to-end calibration at
+the antenna connector. The positive AD9361 relative word is preserved directly,
+without negation or conversion to dBm. This is a measurement capability, not a
+new entry in the writable-controls list.
+
+Each status contains `rssi:{value:NUMBER_OR_NULL}`. While live capture is active,
+the control thread reads the hardware attribute/register before taking the I/Q
+queue mutex. No RSSI measurement is invented for idle, failed, or file input.
+Invalid/nonfinite/failed reads produce null without faulting RX or reusing an old
+value. In particular, the Caribou SDK returns a cached number on failure; the
+adapter honors its failure status and discards that number. No RSSI setter,
+calibration, measurement-mode, gain, squelch, clock or filter changes are made.
+
+The desktop exposes validated `rssi_feature` metadata and `backend_age_ms`, using
+a local monotonic clock since the last backend reply. Unrelated UI changes do
+not reset the age. This is reply age, not a timestamp of the chip's internal RSSI
+measurement; hardware reporting follows the existing driver/SDK configuration.
+The numeric readout updates with normal status polling. Unknown/legacy metadata
+or file input hides it. Idle, busy, missing, stale (>2500ms) or disconnected data
+clears the number. Units and an explicit Relative/Nominal, uncalibrated label are
+shown beside valid values. Zero is a valid number. UI connection failure clears
+the readout immediately. Read failures leave reception running.
+
+This addition contains only the live numeric readout: no level bar, trend,
+S-meter, RSSI squelch, signal-quality inference or calibration facility. Readings
+from the two radio families are not presented as calibrated antenna-power
+comparisons.

@@ -427,3 +427,13 @@ this feature is not presented as a remedy for it.
 
 `check_advanced_frontend.py NATIVE_BACKEND` exercises every Pluto digital-cutoff
 choice using generated 1-kHz FM input at 4 MS/s and checks malformed combinations.
+
+RSSI appears under Receiver health when the backend advertises the measurement.
+Pluto shows the driver's relative dB word; CaribouLite shows nominal modem-input
+dBm. Both are explicitly uncalibrated. Values are read during active reception;
+missing, stale, idle or disconnected readings clear to a dash. File replay and
+legacy backends hide the field. This adds a numeric readout only and changes no
+radio or squelch settings. Backend reply age is not an internal hardware RSSI
+measurement timestamp.
+
+`check_rssi.py NATIVE_BACKEND` verifies file replay never invents an RSSI value.

@@ -1,0 +1,11 @@
+{
+  "backend.gz": "c12db2ce9b46bd133b81147aa1a8511b0cd1b124cac84798e84d93d2681bf3bb",
+  "boot.sh": "82b98be013b5732efa41a563b9d9d3a433625c8b09b6f82abf2aa5f3bb365a1f",
+  "apply.sh": "b47539622965663bde5dfe88d1d9a5914dda72972f6f49d74d008fb0e189b5e4",
+  "backend": "f091decdda8e047f9aeb753a631258ea2635ff5fb2cadee6afa5d53aeff4652d",
+  "pruned_release": "receiver-a36e6c5111b3ef88",
+  "retained_before_update": [
+    "receiver-afe66d2578287798",
+    "receiver-53af8f31eaf30a38"
+  ]
+}

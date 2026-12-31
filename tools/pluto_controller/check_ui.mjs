@@ -53,4 +53,19 @@ elements.mode.value='nbfm';elements.frontend.value='voice';elements.frontend.onc
 assert.equal(elements.frontendRate.value,'500000');assert.equal(elements.frontendCutoff.value,'175000');
 elements.frontend.value='custom';elements.frontend.onchange();assert.equal(run('readFrontend().digital_cutoff_hz'),175000);
 context.sample.frontend_controls=null;run('renderFrontend(sample,true)');assert.equal(elements.frontendAdvanced.hidden,true);assert.equal(elements.frontend.options.length,2);
-console.log('Gain/frontend visibility, advanced constraints, preset/custom transitions, pending edits and legacy/file hiding passed (DOM model).');
+context.sample.rssi_feature={version:1,unit:'dB',reference:'relative',calibrated:false,decimal_places:2};
+context.sample.backend_age_ms=100;context.sample.backend.rssi={value:123.25};
+run('renderRssi(sample)');assert.equal(elements.rssiMetric.hidden,false);assert.equal(elements.rssiValue.textContent,'123.25 dB');assert.match(elements.rssiNote.textContent,/Relative/);
+context.sample.rssi_feature={version:1,unit:'dBm',reference:'nominal_input',calibrated:false,decimal_places:0};context.sample.backend.rssi.value=-75;
+run('renderRssi(sample)');assert.equal(elements.rssiValue.textContent,'-75 dBm');assert.match(elements.rssiNote.textContent,/Nominal/);
+for(const bad of [null,undefined,'-75',false,NaN,Infinity,-1001]){context.sample.backend.rssi.value=bad;run('renderRssi(sample)');assert.equal(elements.rssiValue.textContent,'—');assert.equal(elements.rssiNote.textContent,'Unavailable');}
+context.sample.backend.rssi.value=0;run('renderRssi(sample)');assert.equal(elements.rssiValue.textContent,'0 dBm');
+context.sample.backend_age_ms=2501;run('renderRssi(sample)');assert.equal(elements.rssiValue.textContent,'—');assert.match(elements.rssiNote.textContent,/stale/);
+context.sample.backend_age_ms=100;run('renderRssi(sample)');assert.equal(elements.rssiValue.textContent,'0 dBm');
+context.sample.busy=true;run('renderRssi(sample)');assert.equal(elements.rssiValue.textContent,'—');context.sample.busy=false;
+context.sample.connected=false;run('renderRssi(sample)');assert.equal(elements.rssiValue.textContent,'—');assert.equal(elements.rssiNote.textContent,'Start reception');
+context.sample.connected=true;context.sample.file_input=true;run('renderRssi(sample)');assert.equal(elements.rssiMetric.hidden,true);
+context.sample.file_input=false;context.sample.rssi_feature=null;run('renderRssi(sample)');assert.equal(elements.rssiMetric.hidden,true);
+context.sample.rssi_feature={version:1,unit:'dB',reference:'relative',calibrated:false,decimal_places:2};context.sample.backend.rssi.value=123;
+run('renderRssi(sample)');await run('poll()');assert.equal(elements.rssiValue.textContent,'—');assert.equal(elements.rssiNote.textContent,'UI disconnected');
+console.log('Frontend/gain and numeric RSSI units, zero/null/invalid values, stale/busy/idle/file/legacy states and disconnect clearing passed (DOM model).');

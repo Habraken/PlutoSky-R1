@@ -12,7 +12,7 @@
 #include <unistd.h>
 #include <sys/stat.h>
 const source_profile *source_get_profile(void) {
-    static const source_profile profile={"pluto",4000000,4};
+    static const source_profile profile={"pluto",4000000,4,"dB","relative",2};
     return &profile;
 }
 const source_frontend *source_frontends(size_t *count) {
@@ -150,6 +150,16 @@ int source_frontend_get(radio_source *s,source_frontend_state *out) {
     *out=(source_frontend_state){(unsigned)phy,s->frontend->rate_hz,(unsigned)bw,s->frontend->digital_cutoff_hz};return 0;
 #else
     (void)s;(void)out;return -1;
+#endif
+}
+int source_rssi_get(radio_source *s,double *value) {
+#ifdef WITH_IIO
+    double measured;
+    if(!s||!s->rx||s->fd>=0||iio_channel_attr_read_double(s->rx,"rssi",&measured)<0||
+       !isfinite(measured)||measured< -1000||measured>1000)return -1;
+    *value=measured;return 0;
+#else
+    (void)s;(void)value;return -1;
 #endif
 }
 int source_gain_get(radio_source *s,rx_gain_state *out) {

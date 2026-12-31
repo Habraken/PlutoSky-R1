@@ -8,6 +8,8 @@ typedef struct radio_source radio_source;
 typedef struct {
     const char *name;
     unsigned phy_rate_hz, software_decimation;
+    const char *rssi_unit,*rssi_reference;
+    unsigned rssi_decimal_places;
 } source_profile;
 /* Rates are complex I/Q pairs/s. bandwidth_hz is full analog bandwidth;
  * digital_cutoff_hz is the one-sided nominal digital low-pass cutoff. */
@@ -51,6 +53,9 @@ radio_source *source_open(const char *file, long long lo_hz, unsigned input_rate
 /* Read fresh hardware state/limits. These calls are owned by the control thread.
  * Set returns 0 verified, 1 rejected or verified rollback, -1 uncertain hardware.
  * Gain never changes sample rate, frequency or bandwidth. */
+/* A successful attribute/register read, not an absolute-power calibration.
+ * Failure must not stop RX or reuse the last good value. */
+int source_rssi_get(radio_source *,double *value);
 int source_gain_get(radio_source *, rx_gain_state *);
 int source_gain_set(radio_source *, rx_gain_settings, char *error, size_t capacity);
 /* Zero for file input; hardware value verified before capture is enabled. */

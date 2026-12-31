@@ -38,6 +38,7 @@ input[type=range]{padding:12px 0;accent-color:#7ee1c2}.notice{color:#ffdc91}a{co
 <label>Volume <span id="volumeValue">40%</span><input id="volume" type="range" min="0" max="100" value="40"></label><button id="mute" aria-pressed="false">Mute</button></div>
 <p class="muted">Audio plays on the computer running the controller. Choose the output before starting.</p></section>
 <section><h2>Receiver health</h2><div class="metrics">
+<div class="metric" id="rssiMetric" hidden>RSSI<b id="rssiValue">—</b><span id="rssiNote" class="muted"></span></div>
 <div class="metric">Audio buffer<b id="buffer">—</b><span id="bufferTarget" class="muted"></span></div><div class="metric">I/Q queue drops<b id="iqDrops">—</b></div><div class="metric">Transport drops<b id="drops">—</b></div><div class="metric">Playback underruns<b id="underruns">—</b></div><div class="metric">Device underruns<b id="deviceUnderruns">—</b></div><div class="metric">Buffer overflows<b id="overflows">—</b></div><div class="metric">Session duration<b id="elapsed">—</b></div>
 <details><summary>Diagnostics</summary><pre id="diagnostics"></pre></details></section>
 <p class="muted">Use Stop before closing this page. Closing a browser tab does not stop reception. To exit the controller, press Ctrl+C in its terminal.</p>
@@ -58,6 +59,14 @@ if(s.connected&&squelchDirty&&squelchUsable)$('squelchState').textContent+=' · 
 $('squelchNoise').textContent=s.connected&&Number.isFinite(sq.noise_rms)?'Measured noise RMS: '+sq.noise_rms.toFixed(3):'';}
 function readSquelch(){if($('squelchPanel').hidden||$('mode').value!=='nbfm')return {enabled:false,open_milli:200,close_milli:300};const values=['squelchOpen','squelchClose'].map(id=>Number($(id).value)*1000);if(values.some(n=>!Number.isFinite(n)||Math.abs(n-Math.round(n))>1e-6))throw Error('Use noise thresholds in steps of 0.001 RMS');return {enabled:$('squelchEnabled').value==='on',open_milli:Math.round(values[0]),close_milli:Math.round(values[1])};}
 function fillFrontendSelect(id,values,preferred){const field=$(id);if(JSON.stringify([...field.options].map(o=>Number(o.value)))!==JSON.stringify(values)){field.replaceChildren();for(const n of values)field.add(new Option(`${n/1000} ${id==='frontendRate'?'kS/s':'kHz'}`,String(n)));}const chosen=String(values.includes(Number(preferred))?Number(preferred):values[0]);if(field.value!==chosen)field.value=chosen;return Number(field.value);}
+function renderRssi(s){const feature=s.file_input?null:s.rssi_feature;$('rssiMetric').hidden=!feature;$('rssiValue').textContent='—';$('rssiNote').textContent='';if(!feature)return;
+const label=feature.reference==='relative'?'Relative · uncalibrated':'Nominal · uncalibrated';
+if(!s.connected){$('rssiNote').textContent='Start reception';return;}
+if(s.busy){$('rssiNote').textContent='Applying…';return;}
+if(!Number.isFinite(s.backend_age_ms)||s.backend_age_ms>2500){$('rssiNote').textContent='Reading stale';return;}
+const value=((s.backend||{}).rssi||{}).value;
+if(typeof value!=='number'||!Number.isFinite(value)||value< -1000||value>1000){$('rssiNote').textContent='Unavailable';return;}
+$('rssiValue').textContent=value.toFixed(feature.decimal_places)+' '+feature.unit;$('rssiNote').textContent=label;}
 function renderFrontend(s,checked){const f=checked&&!s.file_input?s.frontend_feature:null,b=s.backend||{},controls=checked&&!s.file_input?s.frontend_controls:null;frontendUsable=!!f;frontendAdvancedUsable=!!controls&&!!f;$('frontendPanel').hidden=!f;$('frontendAdvanced').hidden=!frontendAdvancedUsable;if(!f)return;
 const signature=JSON.stringify([f,controls]);if(frontendSignature!==signature){$('frontend').replaceChildren();for(const p of f.profiles)$('frontend').add(new Option(p.label,p.id));if(frontendAdvancedUsable)$('frontend').add(new Option('Custom','custom'));frontendSignature=signature;frontendDirty=false;frontendDraft=null;}
 for(const option of $('frontend').options)option.disabled=option.value!=='custom'&&!f.profiles.find(p=>p.id===option.value).modes.includes($('mode').value);
@@ -86,7 +95,7 @@ if(!c){$('radioIdentity').textContent='Connected backend: '+(b.radio_type||'Plut
 $('radioIdentity').textContent=[c.model,c.channel,c.host&&'Host '+c.host,c.device_id?'Board ID '+c.device_id:'Board ID unavailable'].filter(Boolean).join(' · ');
 $('capabilityInfo').textContent='Supported here: '+c.modes.map(m=>m.toUpperCase()).join(', ')+' · '+c.frequency_ranges_hz.map(r=>r.map(n=>n/1e6).join('–')+' MHz').join(', ')+'.';}
 function buttons(busy){$('frontend').disabled=busy||!frontendUsable;for(const id of ['frontendRate','frontendBandwidth','frontendCutoff'])$(id).disabled=busy||!frontendAdvancedUsable;$('applyFrontend').disabled=busy||!connected||!frontendUsable;$('gainMode').disabled=busy||!gainUsable;$('gainValue').disabled=busy||!gainManual||$('gainMode').value!=='manual';$('applyGain').disabled=busy||!gainUsable||($('gainMode').value==='manual'&&!gainManual);$('start').disabled=busy||connected;$('tune').disabled=busy||!connected;$('stop').disabled=busy||!connected;for(const id of ['radio','host','backend','device','identity_file','profile','profileName','newProfile','saveProfile','inspect'])$(id).disabled=busy||connected;$('deleteProfile').disabled=busy||connected||!$('profile').value;for(const id of ['squelchEnabled','squelchOpen','squelchClose'])$(id).disabled=busy||!squelchUsable;$('applySquelch').disabled=busy||!connected||!squelchUsable;}
-function render(s){lastState=s;connected=s.connected;renderProfiles(s.connection_profiles||[]);
+function render(s){lastState=s;connected=s.connected;renderRssi(s);renderProfiles(s.connection_profiles||[]);
 if(!initialized){const d=s.defaults;for(const device of s.devices){const option=document.createElement('option');option.value=device.id;option.textContent=device.name;$('device').append(option);}for(const id of ['radio','host','backend','mode','identity_file'])$(id).value=d[id]||'';const selected=s.devices.find(device=>String(device.id)===String(d.device)||device.name===d.device);$('device').value=selected?selected.id:'';$('frequency').value=d.frequency_mhz;$('volume').value=Math.round(d.volume*100);$('volumeValue').textContent=$('volume').value+'%';const saved=profiles.find(p=>sameConnection(p,d));if(saved){$('profile').value=saved.id;$('profileName').value=saved.name;}initialized=true;modeNote();}
 $('state').textContent=s.busy?'Applying…':s.state==='receiving'?'Receiving':s.state==='checked'?'Connection checked':s.state==='error'?'Receiver error':s.state==='completed'?'Replay complete':'Stopped';radioInfo(s);
 $('error').textContent=s.error||actionError||s.audio_error||(s.test_sink?'Development mode: audio is discarded.':s.file_input?'Development mode: replaying IQ, not live RF.':'');
@@ -121,6 +130,6 @@ $('frequency').onfocus=e=>e.target.select();
 $('frequency').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();act(connected?'tune':'start');}};
 $('volume').oninput=()=>{$('volumeValue').textContent=$('volume').value+'%';muted=false;$('mute').textContent='Mute';$('mute').setAttribute('aria-pressed','false');clearTimeout(volumeTimer);volumeTimer=setTimeout(()=>act('volume'),180);};
 $('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'Unmute':'Mute';$('mute').setAttribute('aria-pressed',String(muted));act('volume');};
-async function poll(){try{render(await api('/api/state'));}catch(e){$('state').textContent='UI disconnected';$('error').textContent=e.message;buttons(true);}setTimeout(poll,1000);}poll();
+async function poll(){try{render(await api('/api/state'));}catch(e){$('state').textContent='UI disconnected';$('rssiValue').textContent='—';$('rssiNote').textContent='UI disconnected';$('error').textContent=e.message;buttons(true);}setTimeout(poll,1000);}poll();
 </script>
 </html>

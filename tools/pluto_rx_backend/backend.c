@@ -280,6 +280,9 @@ static void start_backend(backend *b) {
 }
 static void status(backend *b,char *out,size_t cap) {
     const source_profile *profile=source_get_profile();
+    double rssi;char rssi_value[40]="null";
+    if(b->active&&!b->input&&!source_rssi_get(b->source,&rssi)&&isfinite(rssi)&&rssi>=-1000&&rssi<=1000)
+        snprintf(rssi_value,sizeof(rssi_value),"%.2f",rssi);
     rx_gain_state gain={0};source_frontend_state frontend_state={0};
     bool frontend_applied=b->active&&!b->input&&!source_frontend_get(b->source,&frontend_state);
     char frontend_report[640],frontend_values[256]="null",frontend_configured[256],frontend_profiles[1400]="",frontend_options[1024]="";
@@ -352,10 +355,11 @@ static void status(backend *b,char *out,size_t cap) {
         "\"read_calls\":%"PRIu64",\"errors\":%"PRIu64",\"cancelled_blocks\":%"PRIu64","
         "\"processing_budget_misses\":%"PRIu64",\"processing_max_ms\":%.6f,"
         "\"processing_wall_seconds\":%.6f,\"dsp_cpu_seconds\":%.6f,\"reader_cpu_seconds\":%.6f,"
-        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,\"squelch\":%s,\"gain\":%s,\"frontend\":%s,"
+        "\"read_max_ms\":%.6f,\"elapsed_seconds\":%.6f,\"audio_transport_drops\":%"PRIu64",\"hardware_lost_pairs\":null,\"rssi\":{\"value\":%s},\"squelch\":%s,\"gain\":%s,\"frontend\":%s,"
         "\"capabilities\":{\"version\":1,\"available\":%s,\"model\":\"%s\",\"device_id\":\"%s\",\"host\":\"%s\","
         "\"channel\":\"%s\",\"modes\":[\"nbfm\",\"wbfm\"],\"frequency_ranges_hz\":[[70000000,5999750000]],"
         "\"controls\":[\"rx\",\"frequency\",\"mode\",\"noise_squelch\",\"rx_gain\",\"frontend_profiles\",\"frontend_controls\"],"
+        "\"rssi\":{\"version\":1,\"unit\":\"%s\",\"reference\":\"%s\",\"calibrated\":false,\"decimal_places\":%u},"
         "\"frontend_controls\":{\"version\":1,\"restart_required\":true,\"options\":[%s]},"
         "\"frontend_profiles\":{\"version\":1,\"default\":\"wide\",\"restart_required\":true,\"profiles\":[%s]},"
         "\"rx_gain\":{\"version\":1,\"modes\":[\"auto\",\"manual\"],\"default_mode\":\"auto\",\"units\":\"milli_db\",\"live\":true,\"limits_scope\":\"running_station\"},"
@@ -369,9 +373,9 @@ static void status(backend *b,char *out,size_t cap) {
         b->capacity,depth,s.max_depth,s.received,s.enqueued,s.processed,s.processed_pairs,s.pcm,
         s.drops,s.dropped_pairs,s.gaps,s.resets,s.muted,s.reads,s.errors,s.cancelled,
         s.budget_misses,s.dsp_max*1000,s.dsp_wall,s.dsp_cpu,s.reader_cpu,s.read_max*1000,
-        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),sq_report,gain_report,frontend_report,
+        b->active?now(CLOCK_MONOTONIC)-b->started:s.elapsed,wire_audio_drops(b->remote),rssi_value,sq_report,gain_report,frontend_report,
         (b->input||available)?"true":"false",model,device_id,hostname,
-        !strcmp(profile->name,"cariboulite")?"HiF":"RX1",frontend_options,frontend_profiles,defaults.open_milli,defaults.close_milli);
+        !strcmp(profile->name,"cariboulite")?"HiF":"RX1",profile->rssi_unit,profile->rssi_reference,profile->rssi_decimal_places,frontend_options,frontend_profiles,defaults.open_milli,defaults.close_milli);
     pthread_mutex_unlock(&b->mutex);
 }
 static int address(const char *path,struct sockaddr_un *a) {

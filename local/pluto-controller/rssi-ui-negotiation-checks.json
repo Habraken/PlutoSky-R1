@@ -1,0 +1,26 @@
+{
+  "PlutoSky \u00b7 LAN": {
+    "rssi_feature": null,
+    "stopped": true
+  },
+  "CaribouLite \u00b7 pi4f": {
+    "rssi_feature": {
+      "version": 1,
+      "unit": "dBm",
+      "reference": "nominal_input",
+      "calibrated": false,
+      "decimal_places": 0
+    },
+    "stopped": true
+  },
+  "CaribouLite \u00b7 pi0a": {
+    "rssi_feature": {
+      "version": 1,
+      "unit": "dBm",
+      "reference": "nominal_input",
+      "calibrated": false,
+      "decimal_places": 0
+    },
+    "stopped": true
+  }
+}
